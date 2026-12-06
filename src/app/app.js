@@ -34,9 +34,9 @@ try {
         if(!catalog.some(p=>p.id===projectId&&inCollection(p,page)))throw new Error('This article could not be found in this collection.');
         const data=await loadProject(projectId);
         const event=location.hash.startsWith('#event=')?decodeURIComponent(location.hash.slice(7)):undefined;
-        renderProject(main,data,page,event);
+        const projectView=renderProject(main,data,page,event);
         document.title=`${data.project.title} · ${page==='hike'?'Hike':'Read'} · Baitlas`;
-        if(location.hash==='#map-notes'||location.hash.startsWith('#section-')||location.hash.startsWith('#reference-'))document.getElementById(location.hash.slice(1))?.scrollIntoView();
+        if(location.hash==='#map-notes'||location.hash.startsWith('#section-')||location.hash.startsWith('#reference-'))projectView.openNoteAt(location.hash.slice(1));
       } else if(page==='read'||page==='hike') {
         renderCollection(main,catalog,page);document.title=`${page==='read'?'Read':'Hike'} · Baitlas`;
       } else renderHome(main,catalog);

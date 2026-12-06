@@ -7,3 +7,10 @@
 - `git diff --check` passed.
 
 The expedition remains a historical route study with schematic routes and generalized modern geography. GitHub Pages may redirect slashless directory paths to their trailing-slash form.
+
+# Project Canvas verification — 2026-12-06
+
+- Full content and browser-app builds pass with the original materializer and Leaflet map engine. Lewis & Clark and Big Bend use the same renderer and existing project data.
+- All 16 Node content tests and 20 Playwright desktop/mobile tests pass. The browser suite covers the catalog and About pages; neutral Overview and two-row timeline selection; map-anchored compact/detailed cards and collision placement; story preview, sheet and independent reading position; project and event deep links; reduced motion; Big Bend photos and routes; an empty timeline; map dragging and touch gestures; and viewport changes while a moment and card are selected. The card-placement test also passed six repeated desktop/mobile runs.
+- Screenshots were captured at 1440×900, 1024×768, 390×844, 320×568, 844×390, and 667×375. The original commit was built separately in `/tmp/baitlas-before` for baseline screenshots. Both sets are in ignored `tests/results/` directories.
+- The browser test server uses a local-only HTTP socket. On this host it requires an approved sandbox escalation to bind `127.0.0.1`.

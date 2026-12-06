@@ -26,7 +26,7 @@ export function createMap(element,data,onMarker) {
   for(let lon=Math.ceil(west/5)*5;lon<=east;lon+=5)L.polyline([[south,lon],[north,lon]],{color:'#607976',weight:0.5,opacity:0.16,interactive:false}).addTo(graticule);
   for(let lat=Math.ceil(south/5)*5;lat<=north;lat+=5)L.polyline([[lat,west],[lat,east]],{color:'#607976',weight:0.5,opacity:0.16,interactive:false}).addTo(graticule);
   const regionLayer=L.geoJSON(features,{filter:f=>f.properties.kind==='region',style:f=>({color:f.properties.color,fillColor:f.properties.color,weight:1.5,opacity:0.8,fillOpacity:0.2}),onEachFeature:(f,l)=>l.bindTooltip(`${h(f.properties.title)}${config.regionNote?`<br><small>${h(config.regionNote)}</small>`:''}`) });
-  if(config.regionDefaultVisible)regionLayer.addTo(map);
+  regionLayer.addTo(map);
   const routeFeatures=features.features.filter(f=>f.properties.kind==='route');
   const routeLayer=L.geoJSON(features,{filter:f=>f.properties.kind==='route',style:f=>({color:f.properties.color,weight:f.properties.mode==='drive'?2.5:config.tileLayer?4:3.5,opacity:f.properties.mode==='drive'?0.9:0.95,dashArray:f.properties.mode==='drive'?'6 6':config.tileLayer?null:'7 5'}),onEachFeature:(f,l)=>l.bindTooltip(`${h(f.properties.title)}<br><small>${h(f.properties.mode==='drive'?'Estimated from photo stops and NPS roads':config.routeNote||'')}</small>`)}).addTo(map);
   const markerLayer=L.layerGroup().addTo(map), markers=new Map();
@@ -81,12 +81,43 @@ export function createMap(element,data,onMarker) {
     const {text,style}=feature.properties;
     L.marker(latLng(feature.geometry.coordinates),{interactive:false,keyboard:false,icon:L.divIcon({className:`geographic-label ${style}`,html:h(text).replace(/\n/g,'<br>'),iconSize:[160,30],iconAnchor:[80,15]})}).addTo(labelLayer);
   }
-  const fit=()=>map.fitBounds(config.bounds.map(latLng),{padding:[28,35],animate:false});
-  fit();
+  let padding={top:90,right:35,bottom:90,left:35};
+  const fitOptions=()=>({paddingTopLeft:[padding.left,padding.top],paddingBottomRight:[padding.right,padding.bottom],animate:false});
+  const fit=()=>{map.stop();map.fitBounds(config.bounds.map(latLng),fitOptions());};
+  map.setView(L.latLngBounds(config.bounds.map(latLng)).getCenter(),zoom.min,{animate:false});
   updatePhotos();
   const observer=new ResizeObserver(()=>{map.invalidateSize({pan:false});});observer.observe(element);
   return {
     map,fit,
+    setPadding(next){padding=next;},
+    highlight(id){
+      selectedPhoto=photoMarkers.has(id)?id:null;
+      markers.forEach((marker,key)=>marker.getElement()?.classList.toggle('selected',key===id));
+      for(const marker of new Set(photoMarkers.values()))marker.getElement()?.classList.toggle('selected',photoMarkers.get(id)===marker);
+    },
+    focus(id,routeId){
+      map.stop();
+      const feature=routeFeatures.find(f=>f.properties.id===routeId);
+      if(feature)map.fitBounds(L.latLngBounds(feature.geometry.coordinates.map(latLng)),{...fitOptions(),maxZoom:zoom.selected,animate:!matchMedia('(prefers-reduced-motion: reduce)').matches});
+      else {
+        const marker=markers.get(id)||photoMarkers.get(id);
+        if(marker){
+          const point=marker.getLatLng();
+          map.fitBounds(L.latLngBounds(point,point),{...fitOptions(),maxZoom:zoom.selected,animate:!matchMedia('(prefers-reduced-motion: reduce)').matches});
+          marker.setZIndexOffset(1000);
+        }
+      }
+      this.highlight(id);
+    },
+    ensureVisible(id,area){
+      const target=markers.get(id)||photoMarkers.get(id);
+      if(!target)return;
+      const point=map.latLngToContainerPoint(target.getLatLng());
+      const margin=25;
+      const dx=point.x<area.left+margin?point.x-area.left-margin:point.x>area.right-margin?point.x-area.right+margin:0;
+      const dy=point.y<area.top+margin?point.y-area.top-margin:point.y>area.bottom-margin?point.y-area.bottom+margin:0;
+      if(dx||dy){map.stop();map.panBy([dx,dy],{animate:false});}
+    },
     select(id,focus=true){
       selectedPhoto=photoMarkers.has(id)?id:null;
       markers.forEach((marker,key)=>marker.getElement()?.classList.toggle('selected',key===id));

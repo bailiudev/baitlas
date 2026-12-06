@@ -1,50 +1,141 @@
 import {escapeHTML as h} from './project-loader.js';
 import {createMap} from './map-view.js';
 import {createTimeline} from './timeline-view.js';
-import {createCard} from './card-view.js';
+import {createCard,createCards} from './card-view.js';
 import {renderNotes} from './notes-view.js';
+
 export function renderProject(container,data,collection='read',initialEvent) {
-  const {project,sources,map:mapConfig,features,timeline,cards,notes}=data;
-  const hike=collection==='hike';
-  const layout=mapConfig.layout;
-  const atlasStyle=layout?` style="--atlas-max-width:${layout.maxWidth}px;--map-aspect:${layout.aspectRatio}"`:"";
+  const {project,sources,map:config,features,timeline,cards,notes}=data;
+  document.body.classList.add('project-page');
+  const markerFeatures=features.features.filter(f=>f.properties.kind==='marker');
   const hasRegions=features.features.some(f=>f.properties.kind==='region');
-  container.innerHTML=`<a class="back-link" href="${collection}/">← All ${collection==='hike'?'routes':'stories'}</a><section class="project-heading"><div><p class="eyebrow"><span class="tiny-line"></span> ${h(collection.toUpperCase())} COLLECTION</p><h1>${h(project.title)}</h1><p class="project-subtitle">${h(project.subtitle)}</p></div><div class="project-meta"><span class="period">${h(project.period)}</span><span>${hike?`${timeline.length} trails <span class="meta-dot">·</span> ${mapConfig.photoCount||features.features.filter(f=>f.properties.photo).length} photos`:`${timeline.length} moments <span class="meta-dot">·</span> ${features.features.filter(f=>f.properties.kind==='marker').length} places`}</span></div></section>
-  <section class="atlas${layout?' atlas--sized':''}"${atlasStyle} aria-label="Interactive ${hike?'hike':'expedition'} atlas"><div class="map-column"><div class="map-toolbar"><div><span class="live-dot"></span><span>${hike?'EXPLORE THE HIKES':'EXPLORE THE JOURNEY'}</span></div><button id="reset-map" class="text-button">↖ ${hike?'Full park':'Full expedition'}</button></div><div class="map-frame"><div id="map" tabindex="0" role="region" aria-label="${hike?'Hike':'Expedition'} map. Use plus and minus to zoom, arrow keys to pan, or choose a timeline event."></div><div class="map-caption"><span>${h(mapConfig.caption||project.title)}</span><small>${h(mapConfig.period||project.period)}</small></div><div class="compass" aria-hidden="true">N<span>↑</span></div><aside id="place-card" class="place-card" aria-label="Place details" aria-live="polite" hidden></aside></div><div class="map-bottom"><div class="legend" aria-label="Route legend">${features.features.filter(f=>f.properties.kind==='route').sort((a,b)=>(a.properties.legend_order??Infinity)-(b.properties.legend_order??Infinity)).map(({properties:p})=>`<span><i style="--swatch:${h(p.color)}"${p.mode==='drive'?' class="drive-legend"':''}></i>${h(p.legend_label||p.title)}</span>`).join('')}</div><div class="layer-controls" aria-label="Map layers"><label><input type="checkbox" data-layer="routes" checked> Routes</label><label><input type="checkbox" data-layer="markers" checked> Places</label>${hike?'<label><input type="checkbox" data-layer="photos" checked> Photos</label>':''}${hasRegions?`<label><input type="checkbox" data-layer="regions"${mapConfig.regionDefaultVisible?' checked':''}> Park region</label>`:''}</div></div><p class="map-disclaimer">${h(mapConfig.disclaimer||'')} <a href="${h(location.pathname+location.search)}#map-notes" id="map-notes-link">About this map ↗</a></p></div>
-  </section><section class="timeline-panel" aria-label="${hike?'Hike':'Expedition'} timeline"><div class="timeline-header"><div><p class="eyebrow">${hike?'FOLLOW THE TRAILS':'FOLLOW THE STORY'}</p><h2>${hike?'The recorded hikes.':'The journey, moment by moment.'}</h2><p class="timeline-hint">${hike?'Select a trail to see its full route. Zoom in for photos.':'Select a moment to locate it on the map.'}</p></div><span class="event-count">${String(timeline.length).padStart(2,'0')}</span></div><div class="timeline-scroll"><ol id="timeline" class="timeline"></ol></div><div class="timeline-navigation"><span id="event-progress" aria-live="polite">${hike?'Choose a trail to begin':'Choose a moment to begin'}</span><button class="text-button" id="view-selected-map" hidden>View on map ↑</button><div><button id="previous-event" aria-label="Previous event" disabled>←</button><button id="next-event" aria-label="Next event">→</button></div></div></section>
-  <section id="map-notes" class="notes-section" aria-label="${hike?'Hike':'Expedition'} notes"></section>`;
-  let selected=-1;
-  const card=createCard(container.querySelector('#place-card'));
-  const byId=new Map(features.features.filter(f=>f.properties.kind==='marker').map(f=>[f.properties.id,f]));
+  const noteSource=document.createElement('div');noteSource.innerHTML=notes;
+  const narrativeTitle=noteSource.querySelector('h1,h2')?.textContent?.trim()||project.title;
+  const lead=noteSource.querySelector('p')?.textContent?.trim()||project.description||project.subtitle;
+  const routeFeatures=features.features.filter(f=>f.properties.kind==='route').sort((a,b)=>(a.properties.legend_order??Infinity)-(b.properties.legend_order??Infinity));
+  container.innerHTML=`<section class="project-canvas" aria-label="${h(project.title)} project canvas">
+    <div id="map" class="canvas-map" role="region" tabindex="0" aria-label="Interactive map of ${h(project.title)}"></div>
+    <div class="canvas-header"><a class="back-link" href="${collection}/">← All ${collection==='hike'?'routes':'stories'}</a><div class="project-heading"><h1>${h(project.title)}</h1><span>${h(project.period||'')}<span class="subtitle-separator"> · </span>${h(project.subtitle||'')}</span></div></div>
+    <div class="canvas-controls"><button id="reset-map" type="button" aria-label="Fit complete project map and clear selected moment">Fit / Overview</button><details class="layer-menu"><summary>Map layers</summary><div class="layer-controls" aria-label="Map layers"><label><input type="checkbox" data-layer="routes" checked> Routes</label><label><input type="checkbox" data-layer="markers" checked> Places</label>${collection==='hike'?'<label><input type="checkbox" data-layer="photos" checked> Photos</label>':''}${hasRegions?'<label><input type="checkbox" data-layer="regions" checked> Regions</label>':''}</div></details></div>
+    <div id="info-cards" class="info-cards" aria-label="Map information cards"></div>
+    <aside id="place-card" class="place-card" aria-label="Photo details" hidden></aside>
+    <div class="canvas-legend" aria-label="Route legend">${routeFeatures.map(({properties:p})=>`<span><i style="--swatch:${h(p.color)}"${p.mode==='drive'?' class="drive-legend"':''}></i>${h(p.legend_label||p.title)}</span>`).join('')}</div>
+    <button class="story-peek" type="button" aria-label="Open The story: ${h(narrativeTitle)}"><span class="peek-label">The story <b aria-hidden="true">⌃</b></span><strong>${h(narrativeTitle)}</strong><span class="peek-excerpt">${h(lead)}</span></button>
+    <section id="map-notes" class="notes-section" aria-label="The story"><div class="note-toolbar"><span>The story</span><div><button type="button" class="note-expand" aria-label="Expand story to full reading">Expand</button><button type="button" class="note-collapse" aria-label="Collapse story">${'×'}</button></div></div><div class="note-content"></div></section>
+    <button class="story-reopen" type="button">The story <span aria-hidden="true">↗</span></button>
+    <div class="timeline-panel" aria-label="Project timeline"><div class="timeline-scroll"><ol id="timeline" class="timeline"></ol></div></div>
+    <p class="map-disclaimer">${h(config.disclaimer||'')}</p>
+  </section>`;
+  const root=container.querySelector('.project-canvas');
+  const notePanel=root.querySelector('#map-notes');
+  const peek=root.querySelector('.story-peek');
+  const timelinePanel=root.querySelector('.timeline-panel');
+  const byId=new Map(markerFeatures.map(f=>[f.properties.id,f]));
+  let selectedMomentId=null;
+  let cameraMode='overview';
+  let noteCollapsed=false;
+  let sheetMode='peek';
+  let layoutMode='';
   let currentPhotos=null;
-  const map=createMap(container.querySelector('#map'),data,selection=>{
+  const photoCard=createCard(root.querySelector('#place-card'));
+  let cardsView;
+  const map=createMap(root.querySelector('#map'),data,selection=>{
     const ids=Array.isArray(selection)?selection:[selection];
     const photos=ids.map(id=>byId.get(id));
-    if(photos.every(feature=>feature?.properties.photo)){
-      currentPhotos=ids;map.select(ids[0],false);
-      if(photos.length>1)card.showGallery(photos,project.id);
-      else card.show(photos[0],cards[ids[0]]);
-    } else select(timeline.find(e=>e.marker===selection)?.id);
+    if(photos.length&&photos.every(f=>f?.properties.photo)){
+      currentPhotos=ids;map.highlight(ids[0]);
+      if(photos.length>1)photoCard.showGallery(photos,project.id);
+      else photoCard.show(photos[0],cards[ids[0]]);
+    } else if(byId.has(selection)){
+      photoCard.close();currentPhotos=null;map.highlight(selection);cardsView.open(selection);
+    }
   });
-  map.map.on('zoomend',()=>{if(currentPhotos?.some(id=>!map.photoVisible(id))){currentPhotos=null;card.close();}});
-  const timelineView=createTimeline(container.querySelector('#timeline'),timeline,select);
-  function select(id) {
-    const index=timeline.findIndex(e=>e.id===id);if(index<0)return;
-    selected=index;currentPhotos=null;const event=timeline[index],feature=byId.get(event.marker);
-    map.select(event.marker,!event.route);if(event.route)map.focusRoute(event.route);timelineView.select(event.id);card.show(feature,cards[feature.properties.id],event);
-    container.querySelector('#event-progress').textContent=`${hike?'Trail':'Moment'} ${index+1} of ${timeline.length}`;
-    container.querySelector('#previous-event').disabled=index===0;
-    container.querySelector('#next-event').disabled=index===timeline.length-1;
-    container.querySelector('#view-selected-map').hidden=false;
-    history.replaceState(null,'',`${location.pathname}${location.search}#event=${encodeURIComponent(event.id)}`);
+  map.map.on('zoomend',()=>{if(currentPhotos?.some(id=>!map.photoVisible(id))){currentPhotos=null;photoCard.close();}});
+  const timelineView=createTimeline(root.querySelector('#timeline'),timeline,selectMoment);
+  const notesView=renderNotes(root.querySelector('.note-content'),notes,sources,collection);
+  function focusRect(){
+    const r=root.getBoundingClientRect();
+    const header=document.querySelector('.site-header').getBoundingClientRect();
+    const title=root.querySelector('.canvas-header').getBoundingClientRect();
+    const timeline=timelinePanel.getBoundingClientRect();
+    const side=layoutMode==='side'&&!noteCollapsed;
+    const note=notePanel.getBoundingClientRect();
+    const preview=peek.getBoundingClientRect();
+    return {left:Math.max(24,parseFloat(getComputedStyle(root).getPropertyValue('--safe-left'))||24),top:Math.max(header.bottom,title.bottom)-r.top+18,right:(side?note.left-r.left-16:r.width-25),bottom:(layoutMode==='stack'&&sheetMode==='peek'&&!noteCollapsed?preview.top-r.top-12:timeline.top-r.top-12)};
   }
-  container.querySelector('#view-selected-map').onclick=()=>container.querySelector('.map-frame').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});
-  container.querySelector('#previous-event').onclick=()=>select(timeline[Math.max(0,selected-1)].id);
-  container.querySelector('#next-event').onclick=()=>select(timeline[Math.min(timeline.length-1,selected+1)].id);
-  container.querySelector('#reset-map').onclick=()=>{currentPhotos=null;map.fit();card.close();};
-  container.querySelectorAll('[data-layer]').forEach(input=>input.addEventListener('change',()=>{map.toggle(input.dataset.layer,input.checked);if(input.dataset.layer==='photos'&&!input.checked&&currentPhotos){currentPhotos=null;card.close();}}));
-  container.querySelector('#map-notes-link').onclick=e=>{e.preventDefault();history.replaceState(null,'',e.currentTarget.href);container.querySelector('#map-notes').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});};
-  const notesView=renderNotes(container.querySelector('#map-notes'),notes,sources,collection);
-  if(initialEvent)select(initialEvent);
-  return {destroy(){map.destroy();notesView.destroy();}};
+  function updatePadding(){
+    const area=focusRect(),w=root.clientWidth,h=root.clientHeight;
+    map.setPadding({left:Math.max(12,area.left),top:Math.max(12,area.top),right:Math.max(12,w-area.right),bottom:Math.max(12,h-area.bottom)});
+    root.style.setProperty('--control-right',`${Math.max(12,w-area.right)}px`);
+    root.style.setProperty('--control-bottom',`${Math.max(12,h-area.bottom)}px`);
+    cardsView?.place();
+  }
+  function updateNote(){
+    root.dataset.layout=layoutMode;
+    root.dataset.note=noteCollapsed?'collapsed':sheetMode;
+    root.querySelector('.note-expand').hidden=layoutMode==='side'||sheetMode==='full';
+    root.querySelector('.note-expand').textContent=sheetMode==='half'?'Full reading':'Expand';
+    root.querySelector('.note-collapse').setAttribute('aria-label',layoutMode==='side'?'Collapse The story':'Return to story preview');
+    updatePadding();
+    if(cameraMode==='overview'&&!selectedMomentId)map.fit();
+    else if(cameraMode==='focus'&&selectedMomentId){
+      const event=timeline.find(e=>e.id===selectedMomentId);
+      if(event)map.ensureVisible(event.marker,focusRect());
+    }
+  }
+  function layout(){
+    const w=root.clientWidth,h=root.clientHeight;
+    const next=w>=760&&((w>h&&h<=500)||w>=768)?'side':'stack';
+    if(next!==layoutMode){layoutMode=next;if(next==='stack'&&sheetMode!=='full'&&sheetMode!=='half')sheetMode='peek';}
+    map.map.invalidateSize({pan:false});
+    updateNote();
+  }
+  function selectMoment(id){
+    if(selectedMomentId===id){overview();return;}
+    const event=timeline.find(e=>e.id===id);if(!event)return;
+    selectedMomentId=id;cameraMode='focus';currentPhotos=null;photoCard.close();
+    timelineView.select(id);map.focus(event.marker,event.route);
+    history.replaceState(null,'',`${location.pathname}${location.search}#event=${encodeURIComponent(id)}`);
+  }
+  function overview(){
+    selectedMomentId=null;cameraMode='overview';currentPhotos=null;photoCard.close();
+    timelineView.select(null);map.highlight(null);map.fit();
+    history.replaceState(null,'',`${location.pathname}${location.search}`);
+  }
+  function setSheet(next){sheetMode=next;noteCollapsed=false;updateNote();}
+  peek.onclick=()=>setSheet('half');
+  root.querySelector('.story-reopen').onclick=()=>{noteCollapsed=false;sheetMode='peek';updateNote();};
+  root.querySelector('.note-expand').onclick=()=>setSheet(sheetMode==='half'?'full':'half');
+  root.querySelector('.note-collapse').onclick=()=>{if(layoutMode==='side'){noteCollapsed=true;}else sheetMode='peek';updateNote();};
+  root.querySelector('#reset-map').onclick=overview;
+  root.querySelectorAll('[data-layer]').forEach(input=>input.addEventListener('change',()=>{map.toggle(input.dataset.layer,input.checked);if(input.dataset.layer==='photos'&&!input.checked&&currentPhotos){currentPhotos=null;photoCard.close();}}));
+  map.map.on('dragstart',()=>{cameraMode='free';});
+  root.querySelector('#map').addEventListener('wheel',()=>{cameraMode='free';},{passive:true});
+  let touchY=null;
+  for(const target of [peek,notePanel]){
+    target.addEventListener('touchstart',e=>{touchY=e.touches[0]?.clientY??null;},{passive:true});
+    target.addEventListener('touchend',e=>{
+      if(layoutMode!=='stack'||touchY===null)return;
+      const delta=touchY-(e.changedTouches[0]?.clientY??touchY);touchY=null;
+      if(delta>55)setSheet(sheetMode==='peek'?'half':'full');
+      else if(delta< -55)setSheet('peek');
+    },{passive:true});
+  }
+  cardsView=createCards(root.querySelector('#info-cards'),markerFeatures,cards,map.map,focusRect);
+  const resize=new ResizeObserver(layout);resize.observe(root);
+  layout();
+  if(initialEvent)selectMoment(initialEvent);
+  function openNoteAt(hash){
+    noteCollapsed=false;if(layoutMode==='stack')sheetMode='full';updateNote();
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if(hash!=='map-notes')notePanel.querySelector(`#${CSS.escape(hash)}`)?.scrollIntoView({block:'start',behavior:'instant'});
+    }));
+  }
+  const onHashChange=()=>{
+    const hash=decodeURIComponent(location.hash.slice(1));
+    if(hash.startsWith('event='))selectMoment(hash.slice(6));
+    else if(hash==='map-notes'||hash.startsWith('section-')||hash.startsWith('reference-'))openNoteAt(hash);
+  };
+  window.addEventListener('hashchange',onHashChange);
+  return {openNoteAt,destroy(){window.removeEventListener('hashchange',onHashChange);resize.disconnect();cardsView.destroy();notesView.destroy();map.destroy();document.body.classList.remove('project-page');}};
 }

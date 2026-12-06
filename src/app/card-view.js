@@ -38,3 +38,76 @@ export function createCard(container) {
     container.hidden=false;
   }};
 }
+
+// Map anchored cards share the marker feature IDs and keep expansion separate from timeline selection.
+export function createCards(layer,features,htmlById,map,getFocusRect) {
+  const entries=new Map();
+  const expanded=new Set();
+  let activeId=null;
+  let moveFrame=0;
+  const overlaps=(a,b)=>a.left<b.right+7&&a.right+7>b.left&&a.top<b.bottom+7&&a.bottom+7>b.top;
+  for(const feature of features.filter(f=>f.properties.kind==='marker'&&!f.properties.photo)) {
+    const {id,title}=feature.properties;
+    const source=htmlById[id]||'';
+    const body=document.createElement('div');body.innerHTML=source;
+    const summary=body.querySelector('p')?.textContent?.trim()||title;
+    const node=document.createElement('section');
+    node.className='info-card';node.dataset.card=id;node.setAttribute('aria-label',`${title} information`);
+    node.innerHTML=`<button class="info-compact" type="button" aria-label="Expand ${h(title)}"><strong>${h(title)}</strong><span>${h(summary)}</span><b aria-hidden="true">↗</b></button><div class="info-detail" hidden><button class="info-collapse" type="button" aria-label="Collapse ${h(title)}">×</button><div class="prose card-body">${source}</div></div>`;
+    node.querySelector('.info-compact').addEventListener('click',()=>open(id));
+    node.querySelector('.info-collapse').addEventListener('click',()=>close(id));
+    node.addEventListener('keydown',e=>{if(e.key==='Escape'&&expanded.has(id)){close(id);node.querySelector('.info-compact').focus();}});
+    layer.append(node);entries.set(id,{feature,node,last:null});
+  }
+  function place(){
+    const area=getFocusRect();
+    const occupied=[];
+    const ordered=[...entries].sort(([a],[b])=>(a===activeId?-1:b===activeId?1:0));
+    const markers=[...entries].map(([key,{feature}])=>({key,point:map.latLngToContainerPoint([feature.geometry.coordinates[1],feature.geometry.coordinates[0]])}));
+    for(const [id,entry] of ordered){
+      const {feature,node}=entry;
+      const point=map.latLngToContainerPoint([feature.geometry.coordinates[1],feature.geometry.coordinates[0]]);
+      // A suppressed card has no layout box; measure it invisibly before collision tests.
+      const wasHidden=node.hidden;
+      if(wasHidden){node.hidden=false;node.style.visibility='hidden';}
+      const width=node.offsetWidth,height=node.offsetHeight;
+      if(wasHidden){node.hidden=true;node.style.visibility='';}
+      const candidates=[[18,-height/2],[-width-18,-height/2],[-width/2,-height-18],[-width/2,18],[18,-height-18],[-width-18,18]];
+      if(entry.last?.width===width&&entry.last?.height===height)candidates.unshift([entry.last.dx,entry.last.dy]);
+      let result=null;
+      for(const [dx,dy] of candidates){
+        const box={left:point.x+dx,top:point.y+dy,right:point.x+dx+width,bottom:point.y+dy+height};
+        if(box.left<area.left||box.right>area.right||box.top<area.top||box.bottom>area.bottom)continue;
+        if(occupied.some(other=>overlaps(box,other)))continue;
+        if(markers.some(m=>m.key!==id&&m.point.x>box.left-7&&m.point.x<box.right+7&&m.point.y>box.top-7&&m.point.y<box.bottom+7))continue;
+        result={dx,dy,box};break;
+      }
+      if(!result&&id===activeId){
+        const left=Math.max(area.left,Math.min(area.right-width,point.x-width/2));
+        const top=point.y-height-20>=area.top?point.y-height-20:
+          point.y+20+height<=area.bottom?point.y+20:
+          Math.max(area.top,Math.min(area.bottom-height,point.y-height/2));
+        result={dx:left-point.x,dy:top-point.y,box:{left,top,right:left+width,bottom:top+height}};
+      }
+      if(result){entry.last={dx:result.dx,dy:result.dy,width,height};node.style.left=`${result.box.left}px`;node.style.top=`${result.box.top}px`;node.hidden=false;occupied.push(result.box);}
+      else node.hidden=true;
+    }
+  }
+  function schedule(){cancelAnimationFrame(moveFrame);moveFrame=requestAnimationFrame(place);}
+  function open(id){
+    if(!entries.has(id))return;
+    for(const other of [...expanded])if(other!==id)close(other,false);
+    expanded.add(id);activeId=id;
+    const {node}=entries.get(id);node.classList.add('expanded');node.querySelector('.info-compact').hidden=true;node.querySelector('.info-detail').hidden=false;
+    place();
+  }
+  function close(id,update=true){
+    if(!expanded.has(id))return;
+    expanded.delete(id);if(activeId===id)activeId=null;
+    const {node}=entries.get(id);node.classList.remove('expanded');node.querySelector('.info-detail').hidden=true;node.querySelector('.info-compact').hidden=false;
+    if(update)place();
+  }
+  map.on('move zoom resize',schedule);
+  schedule();
+  return {open,close,place:schedule,get expandedIds(){return [...expanded];},destroy(){cancelAnimationFrame(moveFrame);map.off('move zoom resize',schedule);}};
+}
