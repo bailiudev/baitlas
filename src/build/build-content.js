@@ -41,6 +41,7 @@ for(const entry of (await readdir(projectsDir,{withFileTypes:true})).sort((a,b)=
   validateContent(project,map,timeline,features,cards,sources);
   const basemap=await prepareBasemap(dir,map);
   const runtimeAssets=new Set();
+  for(const f of features)if(f.properties.photo)runtimeAssets.add(f.properties.thumbnail);
   map.basemap=`resources/projects/${id}/maps/basemap.geojson`;
   for(const html of [...Object.values(cards),notes]) for(const m of html.matchAll(/src="([^"]+)"/g)) {
     const prefix=`resources/projects/${id}/`;

@@ -33,6 +33,8 @@ export function validateContent(project, map, timeline, features, cards, sources
       if(g?.type!=='Point') throw new Error(`${kind} ${id} must be a Point`);
       coordinate(g.coordinates);
       if(kind==='marker' && !cards[id]) throw new Error(`Missing card for ${id}`);
+      if(kind==='marker' && f.properties.photo && !/^images\/[a-zA-Z0-9_.-]+\.jpe?g$/.test(f.properties.image||'')) throw new Error(`Invalid photo image for ${id}`);
+      if(kind==='marker' && f.properties.photo && !/^images\/thumb_[a-zA-Z0-9_.-]+\.jpe?g$/.test(f.properties.thumbnail||'')) throw new Error(`Invalid photo thumbnail for ${id}`);
       if(kind==='label' && (typeof f.properties.text!=='string' || !f.properties.text.trim() || !['ocean','mountain','river'].includes(f.properties.style))) throw new Error(`Invalid label: ${id}`);
     } else {
       if(!/^#[0-9a-f]{6}$/i.test(f.properties.color)) throw new Error(`Invalid color for ${id}`);
@@ -52,6 +54,7 @@ export function validateContent(project, map, timeline, features, cards, sources
     }
   }
   const markers=new Set(features.filter(f=>f.properties.kind==='marker').map(f=>f.properties.id));
+  const routes=new Set(features.filter(f=>f.properties.kind==='route').map(f=>f.properties.id));
   for(const id of Object.keys(cards))if(!markers.has(id))throw new Error(`Card has no marker: ${id}`);
   for(const id of Object.keys(map.markerAnchors||{}))if(!markers.has(id))throw new Error(`Unknown marker anchor: ${id}`);
   const eventIds=new Set();
@@ -60,5 +63,6 @@ export function validateContent(project, map, timeline, features, cards, sources
     const date=new Date(`${e.date}T00:00:00Z`);
     if(Number.isNaN(date.valueOf()) || date.toISOString().slice(0,10)!==e.date) throw new Error(`Invalid date: ${e.date}`);
     if(!markers.has(e.marker)) throw new Error(`Missing marker ${e.marker} for ${e.id}`);
+    if(e.route && !routes.has(e.route)) throw new Error(`Missing route ${e.route} for ${e.id}`);
   }
 }

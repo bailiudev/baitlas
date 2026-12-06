@@ -1,25 +1,333 @@
 markers:
   - id: emory-peak
-    title: Emory Peak
+    title: Emory Peak loop
     coordinates: [-103.30519, 29.24602]
-    category: Summit
-    location_note: GPS high point near the summit; positioning can vary by several meters.
-    source: https://www.nps.gov/bibe/planyourvisit/mountain_hikes.htm
-  - id: south-rim
-    title: South Rim
-    coordinates: [-103.30480, 29.22520]
-    category: Rim overlook
-    location_note: Southernmost point on the recorded loop.
-    source: https://www.nps.gov/bibe/planyourvisit/mountain_hikes.htm
+    category: Trail
+    route: emory
   - id: lost-mine
-    title: Lost Mine overlook
+    title: Lost Mine Trail
     coordinates: [-103.26667, 29.26703]
-    category: Overlook
-    location_note: Turnaround area of the recorded Lost Mine hike.
-    source: https://www.nps.gov/bibe/planyourvisit/mountain_hikes.htm
+    category: Trail
+    route: lost
   - id: santa-elena
-    title: Santa Elena Canyon
+    title: Santa Elena Canyon Trail
     coordinates: [-103.61981, 29.16306]
-    category: River canyon
-    location_note: Interior turnaround area of the recorded canyon walk.
-    source: https://www.nps.gov/bibe/planyourvisit/river_hikes.htm
+    category: Trail
+    route: santa
+  - id: photo-img-3662
+    title: "Emory Peak via South Rim and Boot Springs · 10:08 AM"
+    coordinates: [-103.30537, 29.24605]
+    category: Trail photograph
+    photo: true
+    image: images/img_3662.jpg
+    thumbnail: images/thumb_img_3662.jpg
+    trail: emory
+  - id: photo-img-3667
+    title: "Emory Peak via South Rim and Boot Springs · 10:10 AM"
+    coordinates: [-103.30537, 29.24605]
+    category: Trail photograph
+    photo: true
+    image: images/img_3667.jpg
+    thumbnail: images/thumb_img_3667.jpg
+    trail: emory
+  - id: photo-img-3668
+    title: "Emory Peak via South Rim and Boot Springs · 10:12 AM"
+    coordinates: [-103.30537, 29.24605]
+    category: Trail photograph
+    photo: true
+    image: images/img_3668.jpg
+    thumbnail: images/thumb_img_3668.jpg
+    trail: emory
+  - id: photo-img-3673
+    title: "Emory Peak via South Rim and Boot Springs · 10:23 AM"
+    coordinates: [-103.30537, 29.24605]
+    category: Trail photograph
+    photo: true
+    image: images/img_3673.jpg
+    thumbnail: images/thumb_img_3673.jpg
+    trail: emory
+  - id: photo-img-3676
+    title: "Emory Peak via South Rim and Boot Springs · 10:39 AM"
+    coordinates: [-103.30503, 29.24605]
+    category: Trail photograph
+    photo: true
+    image: images/img_3676.jpg
+    thumbnail: images/thumb_img_3676.jpg
+    trail: emory
+  - id: photo-img-3677
+    title: "Emory Peak via South Rim and Boot Springs · 10:50 AM"
+    coordinates: [-103.30315, 29.24677]
+    category: Trail photograph
+    photo: true
+    image: images/img_3677.jpg
+    thumbnail: images/thumb_img_3677.jpg
+    trail: emory
+  - id: photo-img-3680
+    title: "Emory Peak via South Rim and Boot Springs · 11:26 AM"
+    coordinates: [-103.29347, 29.24877]
+    category: Trail photograph
+    photo: true
+    image: images/img_3680.jpg
+    thumbnail: images/thumb_img_3680.jpg
+    trail: emory
+  - id: photo-img-3682
+    title: "Emory Peak via South Rim and Boot Springs · 11:38 AM"
+    coordinates: [-103.29813, 29.24474]
+    category: Trail photograph
+    photo: true
+    image: images/img_3682.jpg
+    thumbnail: images/thumb_img_3682.jpg
+    trail: emory
+  - id: photo-img-3687
+    title: "Emory Peak via South Rim and Boot Springs · 11:55 AM"
+    coordinates: [-103.29979, 29.23597]
+    category: Trail photograph
+    photo: true
+    image: images/img_3687.jpg
+    thumbnail: images/thumb_img_3687.jpg
+    trail: emory
+  - id: photo-img-3693
+    title: "Emory Peak via South Rim and Boot Springs · 12:26 PM"
+    coordinates: [-103.29737, 29.22818]
+    category: Trail photograph
+    photo: true
+    image: images/img_3693.jpg
+    thumbnail: images/thumb_img_3693.jpg
+    trail: emory
+  - id: photo-img-3696
+    title: "Emory Peak via South Rim and Boot Springs · 12:27 PM"
+    coordinates: [-103.29724, 29.22818]
+    category: Trail photograph
+    photo: true
+    image: images/img_3696.jpg
+    thumbnail: images/thumb_img_3696.jpg
+    trail: emory
+  - id: photo-img-3703
+    title: "Emory Peak via South Rim and Boot Springs · 12:37 PM"
+    coordinates: [-103.29724, 29.22818]
+    category: Trail photograph
+    photo: true
+    image: images/img_3703.jpg
+    thumbnail: images/thumb_img_3703.jpg
+    trail: emory
+  - id: photo-img-3706
+    title: "Emory Peak via South Rim and Boot Springs · 12:52 PM"
+    coordinates: [-103.30182, 29.22545]
+    category: Trail photograph
+    photo: true
+    image: images/img_3706.jpg
+    thumbnail: images/thumb_img_3706.jpg
+    trail: emory
+  - id: photo-img-3711
+    title: "Emory Peak via South Rim and Boot Springs · 1:44 PM"
+    coordinates: [-103.30996, 29.24122]
+    category: Trail photograph
+    photo: true
+    image: images/img_3711.jpg
+    thumbnail: images/thumb_img_3711.jpg
+    trail: emory
+  - id: photo-img-3713
+    title: "Lost Mine Trail · 4:09 PM"
+    coordinates: [-103.27621, 29.27028]
+    category: Trail photograph
+    photo: true
+    image: images/img_3713.jpg
+    thumbnail: images/thumb_img_3713.jpg
+    trail: lost
+  - id: photo-img-3715
+    title: "Lost Mine Trail · 4:45 PM"
+    coordinates: [-103.26755, 29.26758]
+    category: Trail photograph
+    photo: true
+    image: images/img_3715.jpg
+    thumbnail: images/thumb_img_3715.jpg
+    trail: lost
+  - id: photo-img-3716
+    title: "Lost Mine Trail · 4:45 PM"
+    coordinates: [-103.26726, 29.26760]
+    category: Trail photograph
+    photo: true
+    image: images/img_3716.jpg
+    thumbnail: images/thumb_img_3716.jpg
+    trail: lost
+  - id: photo-img-3717
+    title: "Lost Mine Trail · 4:47 PM"
+    coordinates: [-103.26667, 29.26703]
+    category: Trail photograph
+    photo: true
+    image: images/img_3717.jpg
+    thumbnail: images/thumb_img_3717.jpg
+    trail: lost
+  - id: photo-img-3718
+    title: "Lost Mine Trail · 4:48 PM"
+    coordinates: [-103.26667, 29.26703]
+    category: Trail photograph
+    photo: true
+    image: images/img_3718.jpg
+    thumbnail: images/thumb_img_3718.jpg
+    trail: lost
+  - id: photo-img-3731
+    title: "Park road stop · 10:47 AM"
+    coordinates: [-103.50753, 29.30102]
+    category: Roadside photograph
+    photo: true
+    image: images/img_3731.jpg
+    thumbnail: images/thumb_img_3731.jpg
+  - id: photo-img-3734
+    title: "Park road stop · 11:28 AM"
+    coordinates: [-103.37109, 29.27919]
+    category: Roadside photograph
+    photo: true
+    image: images/img_3734.jpg
+    thumbnail: images/thumb_img_3734.jpg
+  - id: photo-img-3753
+    title: "Park road stop · 12:03 PM"
+    coordinates: [-103.48701, 29.14960]
+    category: Roadside photograph
+    photo: true
+    image: images/img_3753.jpg
+    thumbnail: images/thumb_img_3753.jpg
+  - id: photo-img-3759
+    title: "Park road stop · 12:23 PM"
+    coordinates: [-103.53832, 29.14646]
+    category: Roadside photograph
+    photo: true
+    image: images/img_3759.jpg
+    thumbnail: images/thumb_img_3759.jpg
+  - id: photo-img-3760
+    title: "Park road stop · 12:37 PM"
+    coordinates: [-103.57993, 29.15446]
+    category: Roadside photograph
+    photo: true
+    image: images/img_3760.jpg
+    thumbnail: images/thumb_img_3760.jpg
+  - id: photo-img-3771
+    title: "Santa Elena Canyon Trail · 1:34 PM"
+    coordinates: [-103.61927, 29.16273]
+    category: Trail photograph
+    photo: true
+    image: images/img_3771.jpg
+    thumbnail: images/thumb_img_3771.jpg
+    trail: santa
+  - id: photo-img-3777
+    title: "Santa Elena Canyon Trail · 1:36 PM"
+    coordinates: [-103.61926, 29.16317]
+    category: Trail photograph
+    photo: true
+    image: images/img_3777.jpg
+    thumbnail: images/thumb_img_3777.jpg
+    trail: santa
+  - id: photo-img-3780
+    title: "Santa Elena Canyon Trail · 1:48 PM"
+    coordinates: [-103.61290, 29.16569]
+    category: Trail photograph
+    photo: true
+    image: images/img_3780.jpg
+    thumbnail: images/thumb_img_3780.jpg
+    trail: santa
+  - id: photo-img-3781
+    title: "Santa Elena Canyon Trail · 2:00 PM"
+    coordinates: [-103.61129, 29.16570]
+    category: Trail photograph
+    photo: true
+    image: images/img_3781.jpg
+    thumbnail: images/thumb_img_3781.jpg
+    trail: santa
+  - id: photo-img-3788
+    title: "Santa Elena Canyon Trail · 2:04 PM"
+    coordinates: [-103.61013, 29.16723]
+    category: Trail photograph
+    photo: true
+    image: images/img_3788.jpg
+    thumbnail: images/thumb_img_3788.jpg
+    trail: santa
+  - id: photo-img-3793
+    title: "Park road stop · 2:14 PM"
+    coordinates: [-103.60409, 29.16842]
+    category: Roadside photograph
+    photo: true
+    image: images/img_3793.jpg
+    thumbnail: images/thumb_img_3793.jpg
+  - id: photo-img-3796
+    title: "Park road stop · 2:15 PM"
+    coordinates: [-103.60409, 29.16844]
+    category: Roadside photograph
+    photo: true
+    image: images/img_3796.jpg
+    thumbnail: images/thumb_img_3796.jpg
+  - id: photo-img-3799
+    title: "Park road stop · 3:06 PM"
+    coordinates: [-103.43541, 29.16634]
+    category: Roadside photograph
+    photo: true
+    image: images/img_3799.jpg
+    thumbnail: images/thumb_img_3799.jpg
+  - id: photo-img-3813
+    title: "Park road stop · 3:09 PM"
+    coordinates: [-103.43543, 29.16636]
+    category: Roadside photograph
+    photo: true
+    image: images/img_3813.jpg
+    thumbnail: images/thumb_img_3813.jpg
+  - id: photo-img-3817
+    title: "Park road stop · 3:17 PM"
+    coordinates: [-103.43048, 29.18032]
+    category: Roadside photograph
+    photo: true
+    image: images/img_3817.jpg
+    thumbnail: images/thumb_img_3817.jpg
+  - id: photo-img-3820
+    title: "Park road stop · 3:30 PM"
+    coordinates: [-103.37750, 29.21475]
+    category: Roadside photograph
+    photo: true
+    image: images/img_3820.jpg
+    thumbnail: images/thumb_img_3820.jpg
+  - id: photo-pxl-20260221-160048981
+    title: "Emory Peak via South Rim and Boot Springs · 10:00 AM"
+    coordinates: [-103.30537, 29.24605]
+    category: Trail photograph
+    photo: true
+    image: images/pxl_20260221_160048981.jpg
+    thumbnail: images/thumb_pxl_20260221_160048981.jpg
+    trail: emory
+  - id: photo-pxl-20260221-160110924
+    title: "Emory Peak via South Rim and Boot Springs · 10:01 AM"
+    coordinates: [-103.30537, 29.24605]
+    category: Trail photograph
+    photo: true
+    image: images/pxl_20260221_160110924.jpg
+    thumbnail: images/thumb_pxl_20260221_160110924.jpg
+    trail: emory
+  - id: photo-pxl-20260221-160930182
+    title: "Emory Peak via South Rim and Boot Springs · 10:09 AM"
+    coordinates: [-103.30537, 29.24605]
+    category: Trail photograph
+    photo: true
+    image: images/pxl_20260221_160930182.jpg
+    thumbnail: images/thumb_pxl_20260221_160930182.jpg
+    trail: emory
+  - id: photo-pxl-20260221-161748340
+    title: "Emory Peak via South Rim and Boot Springs · 10:17 AM"
+    coordinates: [-103.30537, 29.24605]
+    category: Trail photograph
+    photo: true
+    image: images/pxl_20260221_161748340.jpg
+    thumbnail: images/thumb_pxl_20260221_161748340.jpg
+    trail: emory
+  - id: photo-pxl-20260221-230427441
+    title: "Lost Mine Trail · 5:04 PM"
+    coordinates: [-103.26667, 29.26703]
+    category: Trail photograph
+    photo: true
+    image: images/pxl_20260221_230427441.jpg
+    thumbnail: images/thumb_pxl_20260221_230427441.jpg
+    trail: lost
+  - id: photo-pxl-20260222-193326173
+    title: "Santa Elena Canyon Trail · 1:33 PM"
+    coordinates: [-103.61940, 29.16310]
+    category: Trail photograph
+    photo: true
+    image: images/pxl_20260222_193326173.jpg
+    thumbnail: images/thumb_pxl_20260222_193326173.jpg
+    trail: santa

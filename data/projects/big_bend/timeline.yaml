@@ -1,25 +1,22 @@
 events:
   - id: emory-peak
     date: 2026-02-21
-    title: Emory Peak
+    title: Emory Peak, South Rim & Boot Springs
     marker: emory-peak
-    summary: The first recorded hike climbs from the Chisos Basin to the park's highest summit.
-    source: https://www.nps.gov/bibe/planyourvisit/mountain_hikes.htm
-  - id: south-rim
-    date: 2026-02-21
-    title: Along the South Rim
-    marker: south-rim
-    summary: The long loop continues to the rim before returning through Boot Canyon.
+    route: emory
+    summary: The full 16.7-mile recorded loop from Chisos Basin, over Emory Peak and along the South Rim.
     source: https://www.nps.gov/bibe/planyourvisit/mountain_hikes.htm
   - id: lost-mine
     date: 2026-02-21
-    title: Lost Mine in the evening
+    title: Lost Mine Trail
     marker: lost-mine
-    summary: A second walk follows Lost Mine Trail to its open overlook and back.
+    route: lost
+    summary: A separate 5.1-mile recorded out-and-back to the overlook.
     source: https://www.nps.gov/bibe/planyourvisit/mountain_hikes.htm
   - id: santa-elena
     date: 2026-02-22
-    title: Into Santa Elena Canyon
+    title: Santa Elena Canyon Trail
     marker: santa-elena
-    summary: The final supplied track follows the Rio Grande into the narrow canyon.
+    route: santa
+    summary: The 2.5-mile recorded walk into Santa Elena Canyon and back.
     source: https://www.nps.gov/bibe/planyourvisit/river_hikes.htm

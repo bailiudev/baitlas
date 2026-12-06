@@ -44,8 +44,28 @@ I had heard about the park's rich wildlife and dark skies. I saw just that one r
 
 ### About this map
 
-The three colored lines come from the supplied AllTrails GPX activity recordings, simplified for display. They preserve the route shape but may include ordinary GPS positioning error. The photographs were matched by capture time and embedded coordinates; some were taken away from the recorded trails. The map shows the three recorded walks, not every mile of the visit.
+The three solid colored lines come from the supplied AllTrails GPX activity recordings, simplified for display. The dashed blue lines are **estimated drives** on February 21 and 22, traced through photo locations over National Park Service road centerlines. The drive is an inference, not a recorded GPS track, and does not establish every turn or stop. The photos use their embedded GPS coordinates; those within 100 meters of a recorded hike are placed on the nearest displayed trail point. Zoom to level 14 or closer to see and open individual photo cards.
 
-The map viewport uses the National Park Service boundary dataset's published geographic extent: **103.782242°W–102.839989°W, 28.9718876°N–29.6950912°N**. This is a bounding rectangle around the park, rather than a traced boundary line. [NPS boundary dataset](https://catalog.data.gov/dataset/big-bend-national-park-tract-and-boundary-data)
+The shaded park shape uses [National Park Service boundary geometry](https://services6.arcgis.com/YPZZRcK4Jvh09Ovf/ArcGIS/rest/services/Most_Suitable_trails_WFL1/FeatureServer/3). The driving lines use the [NPS public roads dataset](https://mapservices.nps.gov/arcgis/rest/services/NationalDatasets/NPS_Public_Roads_Geographic/MapServer). The map viewport is limited to the park's published geographic extent: **103.782242°W–102.839989°W, 28.9718876°N–29.6950912°N**.
 
 Trail detail is supplied by [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Recorded GPS lines and photo points are personal observations, not a navigation guide.
+
+### Outside the park
+
+The following four photographs were taken beyond the National Park Service boundary, so they are included here without map pins.
+
+![Photograph from the Big Bend trip](images/img_3725.jpg)
+
+*img_3725.heic · 2026:02:21 18:44:06 (local camera time).*
+
+![Photograph from the Big Bend trip](images/img_3727.jpg)
+
+*img_3727.heic · 2026:02:21 19:11:01 (local camera time).*
+
+![Photograph from the Big Bend trip](images/img_3728.jpg)
+
+*img_3728.heic · 2026:02:21 19:17:29 (local camera time).*
+
+![Photograph from the Big Bend trip](images/img_3730.jpg)
+
+*img_3730.heic · 2026:02:22 10:14:47 (local camera time).*

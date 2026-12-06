@@ -38,19 +38,32 @@ test('slashless direct URLs reach their directory pages',async({page})=>{
  }
 });
 
-test('Big Bend shows three GPS routes in a park-sized map',async({page})=>{
+test('Big Bend shows all photos, trail summaries, a shaded park and inferred drives',async({page})=>{
  await page.goto('/hike/big_bend/');
- await expect(page.locator('.legend span')).toHaveCount(3);
- await expect(page.locator('.timeline-event')).toHaveCount(4);
- await expect(page.locator('.place-marker')).toHaveCount(4);
- await expect(page.locator('[data-layer="regions"]')).toHaveCount(0);
+ await expect(page.locator('.legend span')).toHaveCount(5);
+ await expect(page.locator('.timeline-event')).toHaveCount(3);
+ await expect(page.locator('.place-marker')).toHaveCount(3);
+ await expect(page.locator('.photo-marker')).toHaveCount(0);
+ await expect(page.locator('[data-layer="regions"]')).toBeChecked();
+ const payload=await page.evaluate(async()=>await (await fetch('resources/projects/big_bend/project.json')).json());
+ expect(payload.features.features.filter(f=>f.properties.photo)).toHaveLength(41);
+ expect(payload.features.features.filter(f=>f.properties.mode==='drive')).toHaveLength(2);
+ expect(payload.features.features.filter(f=>f.properties.kind==='region')).toHaveLength(1);
+ expect(payload.notes.match(/Outside the park/)).toBeTruthy();
  const overlapping=await page.locator('.place-marker').evaluateAll(markers=>{
   const rects=markers.map(marker=>marker.getBoundingClientRect());
   return rects.some((a,i)=>rects.slice(i+1).some(b=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top));
  });
  expect(overlapping).toBe(false);
  await page.locator('[data-event="santa-elena"]').click();
- await expect(page.locator('#place-card h1')).toHaveText('Santa Elena Canyon');
+ await expect(page.locator('#place-card h1')).toHaveText('Santa Elena Canyon Trail');
+ for(let n=0;n<4&&await page.locator('.photo-marker').count()===0;n++)await page.locator('.leaflet-control-zoom-in').click();
+ await expect(page.locator('.photo-marker')).not.toHaveCount(0);
+ await page.locator('.photo-marker[title*="Santa Elena"] img').first().click({force:true});
+ await expect(page.locator('#place-card img')).toBeVisible();
+ await page.locator('.leaflet-control-zoom-out').click();
+ await page.locator('[data-layer="photos"]').uncheck();
+ await expect(page.locator('.photo-marker')).toHaveCount(0);
  await page.getByRole('button',{name:'Full park'}).click();
  const shape=await page.locator('.map-frame').evaluate(el=>{const r=el.getBoundingClientRect();return r.width/r.height});
  expect(shape).toBeGreaterThan(0.8);

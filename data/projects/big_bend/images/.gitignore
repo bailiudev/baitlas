@@ -1,7 +1,4 @@
-# Retain downloaded source images locally; publish only selected web-ready JPEGs.
+# Retain downloaded source images locally; publish web-ready JPEGs.
 *.b64
 *.heic
-img_3662.jpg
 img_3662_full.jpg
-img_3753.jpg
-img_3799.jpg
