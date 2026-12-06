@@ -7,7 +7,7 @@ export function createMap(element,data,onMarker) {
   const config=data.map;
   const style=config.style;
   const zoom=config.zoom||{min:3,max:9,selected:6};
-  const map=L.map(element,{zoomControl:false,attributionControl:true,preferCanvas:true,minZoom:zoom.min,maxZoom:zoom.max,zoomSnap:0.25,maxBounds:config.extent.map(latLng),maxBoundsViscosity:config.tileLayer?1:0.8,scrollWheelZoom:false});
+  const map=L.map(element,{zoomControl:false,attributionControl:true,preferCanvas:true,minZoom:zoom.min,maxZoom:zoom.max,zoomSnap:0.25,maxBounds:config.extent.map(latLng),maxBoundsViscosity:config.tileLayer?1:0.8,scrollWheelZoom:!!config.photoMinZoom});
   element.style.background=style.ocean;
   L.control.zoom({position:'topright'}).addTo(map);
   L.control.scale({position:'bottomleft',imperial:false,maxWidth:100}).addTo(map);
@@ -39,20 +39,42 @@ export function createMap(element,data,onMarker) {
   });
   const photoLayer=L.layerGroup(),photoMarkers=new Map();
   const photoFeatures=features.features.filter(f=>f.properties.kind==='marker'&&f.properties.photo);
-  const groups=new Map();
-  for(const feature of photoFeatures){const [lon,lat]=feature.geometry.coordinates;const key=`${Math.round(lon*3000)},${Math.round(lat*3000)}`;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(feature);}
-  for(const group of groups.values())group.forEach((feature,index)=>{
-    const p=feature.properties,angle=2*Math.PI*index/group.length;
-    const offset=group.length===1?18:27+(group.length>8?8:0);
-    const dx=Math.cos(angle)*offset,dy=Math.sin(angle)*offset;
+  const photoById=new Map(photoFeatures.map(f=>[f.properties.id,f]));
+  let selectedPhoto=null;
+  const photoIcon=(group)=>{
+    const p=group[0].properties;
     const src=`resources/projects/${h(data.project.id)}/${h(p.thumbnail)}`;
-    const marker=L.marker(latLng(feature.geometry.coordinates),{title:p.title,alt:`Open ${p.title}`,keyboard:true,icon:L.divIcon({className:'photo-marker',html:`<img src="${src}" alt="">`,iconSize:[34,34],iconAnchor:[17-dx,17-dy]})}).addTo(photoLayer);
-    marker.bindTooltip(h(p.title),{direction:'top',offset:[0,-17]});
-    marker.on('click',()=>onMarker(p.id));photoMarkers.set(p.id,marker);
-  });
+    const count=group.length;
+    const type=group.some(f=>f.properties.trail)?' photo-marker--trail':group.every(f=>f.properties.outsidePark)?' photo-marker--outside':'';
+    return L.divIcon({className:`photo-marker${count>1?' photo-cluster':''}${type}`,html:`<img src="${src}" alt=""><span class="photo-badge" data-photo-count="${count}" aria-hidden="true">${count>1?count:'📷'}</span>`,iconSize:[34,34],iconAnchor:[17,17]});
+  };
   let photosEnabled=true;
   const photoMinZoom=config.photoMinZoom??14;
-  const updatePhotos=()=>{if(photosEnabled&&map.getZoom()>=photoMinZoom)photoLayer.addTo(map);else map.removeLayer(photoLayer);};
+  const updatePhotos=()=>{
+    photoLayer.clearLayers();photoMarkers.clear();
+    if(!photosEnabled){map.removeLayer(photoLayer);return;}
+    const visible=photoFeatures.filter(f=>!f.properties.trail||map.getZoom()>=photoMinZoom);
+    const points=visible.map(f=>map.project(latLng(f.geometry.coordinates),map.getZoom()));
+    const groupOf=visible.map((_,i)=>i);
+    const find=i=>groupOf[i]===i?i:(groupOf[i]=find(groupOf[i]));
+    for(let i=0;i<visible.length;i++)for(let j=i+1;j<visible.length;j++)if(points[i].distanceTo(points[j])<44)groupOf[find(j)]=find(i);
+    const groups=new Map();
+    for(let i=0;i<visible.length;i++){const key=find(i);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(i);}
+    for(const indexes of groups.values()){
+      const group=indexes.map(i=>visible[i]);
+      const center=indexes.reduce((sum,i)=>sum.add(points[i]),L.point(0,0)).divideBy(indexes.length);
+      const location=map.unproject(center,map.getZoom());
+      const first=(group.find(f=>f.properties.trail)||group[0]).properties;
+      const title=group.length>1?`Open gallery of ${group.length} photos near ${first.title.split(' · ')[0]}`:`Open ${first.title}`;
+      const marker=L.marker(location,{title,alt:title,keyboard:true,icon:photoIcon(group)}).addTo(photoLayer);
+      marker.bindTooltip(h(title),{direction:'top',offset:[0,-17]});
+      marker.on('click',()=>onMarker(group.map(f=>f.properties.id)));
+      for(const feature of group)photoMarkers.set(feature.properties.id,marker);
+      marker.getElement()?.classList.toggle('selected',group.some(f=>f.properties.id===selectedPhoto));
+    }
+    photoLayer.addTo(map);
+    for(const marker of new Set(photoMarkers.values()))marker.getElement()?.classList.toggle('selected',photoMarkers.get(selectedPhoto)===marker);
+  };
   map.on('zoomend',updatePhotos);
   const labelLayer=L.layerGroup().addTo(map);
   for(const feature of features.features.filter(f=>f.properties.kind==='label')) {
@@ -66,13 +88,14 @@ export function createMap(element,data,onMarker) {
   return {
     map,fit,
     select(id,focus=true){
+      selectedPhoto=photoMarkers.has(id)?id:null;
       markers.forEach((marker,key)=>marker.getElement()?.classList.toggle('selected',key===id));
-      photoMarkers.forEach((marker,key)=>marker.getElement()?.classList.toggle('selected',key===id));
+      for(const marker of new Set(photoMarkers.values()))marker.getElement()?.classList.toggle('selected',photoMarkers.get(id)===marker);
       const target=markers.get(id)||photoMarkers.get(id);
       if(target) {if(focus)map.setView(target.getLatLng(),Math.max(map.getZoom(),zoom.selected),{animate:!matchMedia('(prefers-reduced-motion: reduce)').matches});target.setZIndexOffset(1000);}
     },
     focusRoute(id){const feature=routeFeatures.find(f=>f.properties.id===id);if(feature)map.fitBounds(L.latLngBounds(feature.geometry.coordinates.map(latLng)),{padding:[45,55],maxZoom:zoom.selected,animate:false});},
-    photoVisible(){return photosEnabled&&map.getZoom()>=photoMinZoom;},
+    photoVisible(id){return photosEnabled&&(!photoById.get(id)?.properties.trail||map.getZoom()>=photoMinZoom);},
     toggle(name,visible){if(name==='photos'){photosEnabled=visible;updatePhotos();return;}const layer={routes:routeLayer,regions:regionLayer,markers:markerLayer}[name];if(layer)visible?map.addLayer(layer):map.removeLayer(layer);},
     destroy(){observer.disconnect();map.remove();}
   };

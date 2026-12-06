@@ -44,7 +44,7 @@ I had heard about the park's rich wildlife and dark skies. I saw just that one r
 
 ### About this map
 
-The three solid colored lines come from the supplied AllTrails GPX activity recordings, simplified for display. The dashed blue lines are **estimated drives** on February 21 and 22, traced through photo locations over National Park Service road centerlines. The drive is an inference, not a recorded GPS track, and does not establish every turn or stop. The photos use their embedded GPS coordinates; those within 100 meters of a recorded hike are placed on the nearest displayed trail point. Zoom to level 14 or closer to see and open individual photo cards.
+The three solid colored lines come from the supplied AllTrails GPX activity recordings, simplified for display. The dashed blue lines are **estimated drives** on February 21 and 22, traced through photo locations over National Park Service road centerlines. The drive is an inference, not a recorded GPS track, and does not establish every turn or stop. The photos use their embedded GPS coordinates; those within 100 meters of a recorded hike are placed on the nearest displayed trail point. Roadside photo pins appear on the park map at overview scale. Zoom to level 13 or closer to see photo icons along the trails. Nearby photos share a numbered icon that opens a gallery; individual icons open a photo card.
 
 The shaded park shape uses [National Park Service boundary geometry](https://services6.arcgis.com/YPZZRcK4Jvh09Ovf/ArcGIS/rest/services/Most_Suitable_trails_WFL1/FeatureServer/3). The driving lines use the [NPS public roads dataset](https://mapservices.nps.gov/arcgis/rest/services/NationalDatasets/NPS_Public_Roads_Geographic/MapServer). The map viewport is limited to the park's published geographic extent: **103.782242°W–102.839989°W, 28.9718876°N–29.6950912°N**.
 
@@ -52,7 +52,7 @@ Trail detail is supplied by [OpenStreetMap contributors](https://www.openstreetm
 
 ### Outside the park
 
-The following four photographs were taken beyond the National Park Service boundary, so they are included here without map pins.
+The following four photographs were taken beyond the National Park Service boundary. Their map pins show the original GPS locations outside the shaded park shape, within the map's geographic extent.
 
 ![Photograph from the Big Bend trip](images/img_3725.jpg)
 

@@ -16,17 +16,21 @@ export function renderProject(container,data,collection='read',initialEvent) {
   let selected=-1;
   const card=createCard(container.querySelector('#place-card'));
   const byId=new Map(features.features.filter(f=>f.properties.kind==='marker').map(f=>[f.properties.id,f]));
-  let currentPhoto=null;
-  const map=createMap(container.querySelector('#map'),data,id=>{
-    const feature=byId.get(id);
-    if(feature?.properties.photo){currentPhoto=id;map.select(id);card.show(feature,cards[id]);}
-    else select(timeline.find(e=>e.marker===id)?.id);
+  let currentPhotos=null;
+  const map=createMap(container.querySelector('#map'),data,selection=>{
+    const ids=Array.isArray(selection)?selection:[selection];
+    const photos=ids.map(id=>byId.get(id));
+    if(photos.every(feature=>feature?.properties.photo)){
+      currentPhotos=ids;map.select(ids[0],false);
+      if(photos.length>1)card.showGallery(photos,project.id);
+      else card.show(photos[0],cards[ids[0]]);
+    } else select(timeline.find(e=>e.marker===selection)?.id);
   });
-  map.map.on('zoomend',()=>{if(currentPhoto&&!map.photoVisible()){currentPhoto=null;card.close();}});
+  map.map.on('zoomend',()=>{if(currentPhotos?.some(id=>!map.photoVisible(id))){currentPhotos=null;card.close();}});
   const timelineView=createTimeline(container.querySelector('#timeline'),timeline,select);
   function select(id) {
     const index=timeline.findIndex(e=>e.id===id);if(index<0)return;
-    selected=index;currentPhoto=null;const event=timeline[index],feature=byId.get(event.marker);
+    selected=index;currentPhotos=null;const event=timeline[index],feature=byId.get(event.marker);
     map.select(event.marker,!event.route);if(event.route)map.focusRoute(event.route);timelineView.select(event.id);card.show(feature,cards[feature.properties.id],event);
     container.querySelector('#event-progress').textContent=`${hike?'Trail':'Moment'} ${index+1} of ${timeline.length}`;
     container.querySelector('#previous-event').disabled=index===0;
@@ -37,8 +41,8 @@ export function renderProject(container,data,collection='read',initialEvent) {
   container.querySelector('#view-selected-map').onclick=()=>container.querySelector('.map-frame').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});
   container.querySelector('#previous-event').onclick=()=>select(timeline[Math.max(0,selected-1)].id);
   container.querySelector('#next-event').onclick=()=>select(timeline[Math.min(timeline.length-1,selected+1)].id);
-  container.querySelector('#reset-map').onclick=()=>{currentPhoto=null;map.fit();card.close();};
-  container.querySelectorAll('[data-layer]').forEach(input=>input.addEventListener('change',()=>{map.toggle(input.dataset.layer,input.checked);if(input.dataset.layer==='photos'&&!input.checked&&currentPhoto){currentPhoto=null;card.close();}}));
+  container.querySelector('#reset-map').onclick=()=>{currentPhotos=null;map.fit();card.close();};
+  container.querySelectorAll('[data-layer]').forEach(input=>input.addEventListener('change',()=>{map.toggle(input.dataset.layer,input.checked);if(input.dataset.layer==='photos'&&!input.checked&&currentPhotos){currentPhotos=null;card.close();}}));
   container.querySelector('#map-notes-link').onclick=e=>{e.preventDefault();history.replaceState(null,'',e.currentTarget.href);container.querySelector('#map-notes').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});};
   const notesView=renderNotes(container.querySelector('#map-notes'),notes,sources,collection);
   if(initialEvent)select(initialEvent);

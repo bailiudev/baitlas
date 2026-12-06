@@ -15,7 +15,7 @@ zoom:
   min: 8
   max: 16
   selected: 13
-photoMinZoom: 14
+photoMinZoom: 13
 photoCount: 45
 regionDefaultVisible: true
 layout:
@@ -39,7 +39,7 @@ style:
     opacity: 0.8
 caption: BIG BEND NATIONAL PARK
 period: February 21–22, 2026
-disclaimer: Solid lines are recorded hikes. Dashed lines infer park drives from photo stops and NPS roads. Photos appear at zoom 14+; four photos outside the park appear in the notes.
+disclaimer: Roadside photos appear across the map; zoom in to a trail for its photo icons. Four pins beyond the shaded boundary show photos taken outside the park.
 attribution:
   title: National Park Service park boundary
   url: https://catalog.data.gov/dataset/big-bend-national-park-tract-and-boundary-data

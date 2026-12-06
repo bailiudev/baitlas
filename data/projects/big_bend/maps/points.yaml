@@ -331,3 +331,35 @@ markers:
     image: images/pxl_20260222_193326173.jpg
     thumbnail: images/thumb_pxl_20260222_193326173.jpg
     trail: santa
+  - id: photo-img-3725
+    title: "Beyond the park · 6:44 PM"
+    coordinates: [-103.51956, 29.30564]
+    category: Outside-park photograph
+    photo: true
+    outsidePark: true
+    image: images/img_3725.jpg
+    thumbnail: images/thumb_img_3725.jpg
+  - id: photo-img-3727
+    title: "Beyond the park · 7:11 PM"
+    coordinates: [-103.61020, 29.31760]
+    category: Outside-park photograph
+    photo: true
+    outsidePark: true
+    image: images/img_3727.jpg
+    thumbnail: images/thumb_img_3727.jpg
+  - id: photo-img-3728
+    title: "Beyond the park · 7:17 PM"
+    coordinates: [-103.61099, 29.31841]
+    category: Outside-park photograph
+    photo: true
+    outsidePark: true
+    image: images/img_3728.jpg
+    thumbnail: images/thumb_img_3728.jpg
+  - id: photo-img-3730
+    title: "Beyond the park · 10:14 AM"
+    coordinates: [-103.53444, 29.33228]
+    category: Outside-park photograph
+    photo: true
+    outsidePark: true
+    image: images/img_3730.jpg
+    thumbnail: images/thumb_img_3730.jpg
