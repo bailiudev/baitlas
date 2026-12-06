@@ -92,13 +92,15 @@ body.project-page{overflow:hidden;--canvas-surface:#fdfefa;--canvas-ink:#26352e;
 .project-page .site-header{background:transparent;border-bottom:0;box-shadow:none;backdrop-filter:none;pointer-events:none}
 .project-page .site-header .brand,.project-page .site-header .nav-link{pointer-events:auto}
 .project-page .site-header .nav-link{color:var(--canvas-ink);text-shadow:0 1px 3px #fdfefacc}
-.project-canvas{--canvas-glass:rgba(253,254,250,.52)}
-.project-canvas .canvas-header{background:var(--canvas-glass)}
-.project-canvas .project-heading h1{margin:0}
+.project-canvas{--canvas-glass:rgba(253,254,250,.42)}
+.project-canvas .canvas-header{padding:0;background:transparent;border:0;border-radius:0;box-shadow:none;pointer-events:none}
+.project-canvas .project-heading h1{margin:0;text-shadow:0 1px 3px #fdfefacc}
 .project-canvas .canvas-controls>button,.project-canvas .layer-menu summary,.project-canvas .story-reopen,.project-canvas .layer-menu[open] .layer-controls{background:var(--canvas-glass)}
 .project-canvas .leaflet-control-zoom a{background:var(--canvas-glass)!important}
 .project-canvas .leaflet-control-attribution{background:var(--canvas-glass)!important}
-.project-canvas .canvas-legend,.project-canvas .map-disclaimer,.project-canvas .notes-section,.project-canvas .timeline-panel,.project-canvas .info-card,.project-canvas .info-card.expanded,.project-canvas .place-card,.project-canvas[data-layout] .story-peek{background:var(--canvas-glass)}
+.project-canvas .canvas-legend,.project-canvas .map-disclaimer,.project-canvas .notes-section,.project-canvas .timeline-panel,.project-canvas .place-card,.project-canvas[data-layout] .story-peek{background:var(--canvas-glass)}
+.project-canvas .info-card{background:rgba(253,254,250,.30)}
+.project-canvas .info-card.expanded{background:var(--canvas-glass)}
 .project-canvas .gallery-controls button,.project-canvas .info-collapse{background:var(--canvas-glass)}
-.project-canvas .info-compact:hover,.project-canvas .info-compact:focus-visible{background:rgba(234,241,234,.55)}
-.project-canvas .canvas-header,.project-canvas .canvas-controls>button,.project-canvas .layer-menu summary,.project-canvas .notes-section,.project-canvas .timeline-panel,.project-canvas .info-card,.project-canvas .place-card,.project-canvas[data-layout] .story-peek{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.project-canvas .info-compact:hover,.project-canvas .info-compact:focus-visible{background:rgba(234,241,234,.42)}
+.project-canvas .canvas-header,.project-canvas .canvas-controls>button,.project-canvas .layer-menu summary,.project-canvas .canvas-legend,.project-canvas .notes-section,.project-canvas .timeline-panel,.project-canvas .info-card,.project-canvas .place-card,.project-canvas[data-layout] .story-peek{-webkit-backdrop-filter:none;backdrop-filter:none}

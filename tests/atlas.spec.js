@@ -54,12 +54,20 @@ test('project navigation floats over map and canvas surfaces stay translucent',a
         const color=getComputedStyle(document.querySelector(selector)).backgroundColor;
         return Number(color.match(/rgba?\([^)]*,\s*([\d.]+)\)$/)?.[1]??1);
       };
-      return {header:alpha('.site-header'),title:alpha('.canvas-header'),card:alpha('.info-card'),timeline:alpha('.timeline-panel'),button:alpha('#reset-map'),note:alpha('.notes-section'),pointer:getComputedStyle(document.querySelector('.site-header')).pointerEvents};
+      const titleStyle=getComputedStyle(document.querySelector('.canvas-header'));
+      const cardStyle=getComputedStyle(document.querySelector('.info-card'));
+      return {header:alpha('.site-header'),title:alpha('.canvas-header'),card:alpha('.info-card'),timeline:alpha('.timeline-panel'),button:alpha('#reset-map'),note:alpha('.notes-section'),pointer:getComputedStyle(document.querySelector('.site-header')).pointerEvents,titleBorder:titleStyle.borderTopWidth,titleShadow:titleStyle.boxShadow,cardBlur:cardStyle.backdropFilter};
     });
     expect(styles.header).toBe(0);
     expect(styles.pointer).toBe('none');
-    for(const name of ['title','card','timeline','button','note'])expect(styles[name]).toBeGreaterThanOrEqual(.45);
-    for(const name of ['title','card','timeline','button','note'])expect(styles[name]).toBeLessThanOrEqual(.6);
+    expect(styles.title).toBe(0);
+    expect(styles.titleBorder).toBe('0px');
+    expect(styles.titleShadow).toBe('none');
+    expect(styles.cardBlur).toBe('none');
+    expect(styles.card).toBeGreaterThanOrEqual(.25);
+    expect(styles.card).toBeLessThanOrEqual(.35);
+    for(const name of ['timeline','button','note'])expect(styles[name]).toBeGreaterThanOrEqual(.35);
+    for(const name of ['timeline','button','note'])expect(styles[name]).toBeLessThanOrEqual(.5);
   }
   await page.getByRole('link',{name:'BAItlas home'}).click();
   await expect(page.locator('.featured-story')).toBeVisible();
