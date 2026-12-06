@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 const project='/read/lewis_and_clark_expedition/';
 
-test('homepage links to the Read project; Hike is empty; About has working navigation',async({page})=>{
+test('homepage links to Read and Hike projects; About has working navigation',async({page})=>{
  await page.goto('/');
  await expect(page.locator('h1')).toContainText('Go a little');
  await expect(page.locator('.featured-story')).toContainText('Lewis & Clark Expedition');
@@ -15,8 +15,11 @@ test('homepage links to the Read project; Hike is empty; About has working navig
  await expect(page.locator('.project-heading .eyebrow')).toContainText('READ COLLECTION');
  await page.getByRole('link',{name:'Hike',exact:true}).click();
  await expect(page).toHaveURL('/hike/');
- await expect(page.locator('.article-row')).toHaveCount(0);
- await expect(page.locator('.empty-collection')).toBeVisible();
+ await expect(page.locator('.article-row')).toHaveCount(1);
+ await expect(page.locator('.article-row')).toContainText('Big Bend');
+ await page.locator('.article-row').click();
+ await expect(page).toHaveURL('/hike/big_bend/');
+ await expect(page.locator('.project-heading h1')).toHaveText('Big Bend');
  await page.getByRole('link',{name:'About',exact:true}).click();
  await expect(page).toHaveURL('/about/');
  await expect(page.locator('h1')).toContainText('Every story');
@@ -27,12 +30,33 @@ test('homepage links to the Read project; Hike is empty; About has working navig
 });
 
 test('slashless direct URLs reach their directory pages',async({page})=>{
- for(const [route,selector] of [['/read','.article-row'],['/about','.about-page h1'],['/read/lewis_and_clark_expedition','.project-heading h1']]) {
+ for(const [route,selector] of [['/read','.article-row'],['/hike','.article-row'],['/about','.about-page h1'],['/read/lewis_and_clark_expedition','.project-heading h1'],['/hike/big_bend','.project-heading h1']]) {
   const response=await page.goto(route);
   expect(response.status()).toBe(200);
   await expect(page).toHaveURL(`${route}/`);
   await expect(page.locator(selector)).toBeVisible();
  }
+});
+
+test('Big Bend shows three GPS routes in a park-sized map',async({page})=>{
+ await page.goto('/hike/big_bend/');
+ await expect(page.locator('.legend span')).toHaveCount(3);
+ await expect(page.locator('.timeline-event')).toHaveCount(4);
+ await expect(page.locator('.place-marker')).toHaveCount(4);
+ await expect(page.locator('[data-layer="regions"]')).toHaveCount(0);
+ const overlapping=await page.locator('.place-marker').evaluateAll(markers=>{
+  const rects=markers.map(marker=>marker.getBoundingClientRect());
+  return rects.some((a,i)=>rects.slice(i+1).some(b=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top));
+ });
+ expect(overlapping).toBe(false);
+ await page.locator('[data-event="santa-elena"]').click();
+ await expect(page.locator('#place-card h1')).toHaveText('Santa Elena Canyon');
+ await page.getByRole('button',{name:'Full park'}).click();
+ const shape=await page.locator('.map-frame').evaluate(el=>{const r=el.getBoundingClientRect();return r.width/r.height});
+ expect(shape).toBeGreaterThan(0.8);
+ expect(shape).toBeLessThan(1.6);
+ await page.locator('.notes-copy img').first().scrollIntoViewIfNeeded();
+ await expect.poll(()=>page.locator('.notes-copy img').first().evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
 });
 
 test('independent timeline below map synchronizes cards and layers',async({page})=>{

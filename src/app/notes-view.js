@@ -1,6 +1,7 @@
 import {escapeHTML as h} from './project-loader.js';
-export function renderNotes(container,notes,sources) {
-  container.innerHTML=`<nav class="notes-toc" aria-label="Article sections"><p class="eyebrow">IN THIS ARTICLE</p><ol></ol></nav><div class="notes-reading"><article class="prose notes-copy">${notes}</article><section class="references" id="section-references" tabindex="-1" aria-labelledby="references-heading"><p class="eyebrow">FURTHER READING</p><h2 id="references-heading">References</h2><ol></ol><p class="reference-credit">Historical accounts: National Park Service & National Archives. Map data: Natural Earth.</p></section></div>`;
+export function renderNotes(container,notes,sources,collection='read') {
+  const credit=collection==='hike'?'Tracks and photographs: personal archive. Park information: National Park Service. Trail map: OpenStreetMap.':'Historical accounts: National Park Service & National Archives. Map data: Natural Earth.';
+  container.innerHTML=`<nav class="notes-toc" aria-label="Article sections"><p class="eyebrow">IN THIS ARTICLE</p><ol></ol></nav><div class="notes-reading"><article class="prose notes-copy">${notes}</article><section class="references" id="section-references" tabindex="-1" aria-labelledby="references-heading"><p class="eyebrow">FURTHER READING</p><h2 id="references-heading">References</h2><ol></ol><p class="reference-credit">${credit}</p></section></div>`;
   const article=container.querySelector('.notes-copy');
   const refs=sources.map(s=>({...s}));
   const refIndex=new Map(refs.map((s,i)=>[s.url,i]));

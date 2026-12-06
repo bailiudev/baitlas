@@ -1,0 +1,55 @@
+basemap: natural-earth
+source:
+  title: Natural Earth 1:10 million
+  url: https://www.naturalearthdata.com/
+  license: public domain
+  datasets: [ne_10m_land, ne_10m_lakes, ne_10m_rivers_lake_centerlines]
+  location: data/shared/maps/
+  note: Background geography is generated for offline fallback; the Hike map uses OpenStreetMap tiles for trail detail.
+tileLayer:
+  url: https://tile.openstreetmap.org/{z}/{x}/{y}.png
+  attribution:
+    title: OpenStreetMap contributors
+    url: https://www.openstreetmap.org/copyright
+zoom:
+  min: 8
+  max: 16
+  selected: 13
+layout:
+  maxWidth: 1100
+  aspectRatio: 1.45
+style:
+  ocean: "#e8eadf"
+  land:
+    color: "#b9c2ad"
+    weight: 0.8
+    fillColor: "#f1f0e4"
+    fillOpacity: 1
+  lakes:
+    color: "#acc9cd"
+    weight: 0.5
+    fillColor: "#c7dcdf"
+    fillOpacity: 1
+  rivers:
+    color: "#9ebfc5"
+    weight: 0.85
+    opacity: 0.8
+caption: BIG BEND NATIONAL PARK
+period: February 21–22, 2026
+disclaimer: Three recorded walks; the map does not cover every mile of the three-day visit.
+attribution:
+  title: National Park Service park boundary
+  url: https://catalog.data.gov/dataset/big-bend-national-park-tract-and-boundary-data
+  note: map extent
+markerAnchors:
+  emory-peak: [32, 25]
+  south-rim: [14, 2]
+  lost-mine: [0, 26]
+routeNote: Recorded GPS track
+regionNote: ""
+bounds:
+  - [-103.782242, 28.9718876]
+  - [-102.839989, 29.6950912]
+extent:
+  - [-103.782242, 28.9718876]
+  - [-102.839989, 29.6950912]

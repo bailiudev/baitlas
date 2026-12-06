@@ -15,6 +15,7 @@ export function validateSchema(project, map, timeline, sources) {
     const [sw,ne]=map[key];
     if(sw[0]>=ne[0] || sw[1]>=ne[1]) throw new Error(`Invalid map ${key}`);
   }
+  if(map.zoom && (map.zoom.min>map.zoom.max || map.zoom.selected<map.zoom.min || map.zoom.selected>map.zoom.max)) throw new Error('Invalid map zoom');
 }
 export function coordinate(c) {
   if (!Array.isArray(c) || c.length!==2 || !c.every(Number.isFinite) || Math.abs(c[0])>180 || Math.abs(c[1])>90) throw new Error(`Invalid coordinate: ${JSON.stringify(c)}`);

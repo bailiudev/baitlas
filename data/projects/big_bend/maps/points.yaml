@@ -1,0 +1,25 @@
+markers:
+  - id: emory-peak
+    title: Emory Peak
+    coordinates: [-103.30519, 29.24602]
+    category: Summit
+    location_note: GPS high point near the summit; positioning can vary by several meters.
+    source: https://www.nps.gov/bibe/planyourvisit/mountain_hikes.htm
+  - id: south-rim
+    title: South Rim
+    coordinates: [-103.30480, 29.22520]
+    category: Rim overlook
+    location_note: Southernmost point on the recorded loop.
+    source: https://www.nps.gov/bibe/planyourvisit/mountain_hikes.htm
+  - id: lost-mine
+    title: Lost Mine overlook
+    coordinates: [-103.26667, 29.26703]
+    category: Overlook
+    location_note: Turnaround area of the recorded Lost Mine hike.
+    source: https://www.nps.gov/bibe/planyourvisit/mountain_hikes.htm
+  - id: santa-elena
+    title: Santa Elena Canyon
+    coordinates: [-103.61981, 29.16306]
+    category: River canyon
+    location_note: Interior turnaround area of the recorded canyon walk.
+    source: https://www.nps.gov/bibe/planyourvisit/river_hikes.htm
