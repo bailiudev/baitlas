@@ -64,10 +64,7 @@ test('project navigation floats over map and canvas surfaces stay translucent',a
     expect(styles.titleBorder).toBe('0px');
     expect(styles.titleShadow).toBe('none');
     expect(styles.cardBlur).toBe('none');
-    expect(styles.card).toBeGreaterThanOrEqual(.25);
-    expect(styles.card).toBeLessThanOrEqual(.35);
-    for(const name of ['timeline','button','note'])expect(styles[name]).toBeGreaterThanOrEqual(.35);
-    for(const name of ['timeline','button','note'])expect(styles[name]).toBeLessThanOrEqual(.5);
+    for(const name of ['card','timeline','button','note'])expect(styles[name]).toBeCloseTo(.6,2);
   }
   await page.getByRole('link',{name:'BAItlas home'}).click();
   await expect(page.locator('.featured-story')).toBeVisible();
