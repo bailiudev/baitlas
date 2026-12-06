@@ -99,6 +99,8 @@ The supplied Natural Earth datasets are public domain and represent **generalize
 
 The workflow installs dependencies, builds `dist/`, runs content and desktop/mobile browser tests against `dist/` alone, then uploads that directory to GitHub Pages. Source files, original shapefiles, and `node_modules` are excluded from the deployed artifact. With the linked custom domain, public routes include `https://baitlas.com/`, `https://baitlas.com/read/`, `https://baitlas.com/about/`, and `https://baitlas.com/read/lewis_and_clark_expedition/`. Relative base paths also support the repository subpath on GitHub Pages. Deployment occurs on a push to `main` or manual workflow dispatch.
 
+Brand assets live in `public/` and are copied into `dist/` during content builds. The shared page template uses base-path-aware links for the favicon, touch icon, web manifest, and outlined light wordmark. The dark wordmark is included for a future dark theme; the site currently has one light theme.
+
 ## Map behavior
 
 `map-view.js` owns Leaflet behavior and shared visual defaults (control placement, zoom limits, marker sizes, route strokes, and five-degree grid spacing). It consumes the basemap's land/lakes/rivers layer contract. Geographic labels, source attribution, marker-specific pixel anchors, and project caveats belong to authored content. Grid bounds are derived from the project's map extent; there are no expedition IDs or named geographic labels in the browser map code.

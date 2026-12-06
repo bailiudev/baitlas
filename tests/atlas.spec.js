@@ -2,6 +2,21 @@ import {test,expect} from '@playwright/test';
 const lewis='/read/lewis_and_clark_expedition/';
 const bigBend='/hike/big_bend/';
 
+test('brand assets resolve on root and nested pages',async({page})=>{
+  for(const route of ['/',lewis]){
+    await page.goto(route);
+    const logo=page.locator('.site-header .brand img');
+    await expect(logo).toHaveAttribute('alt','BAItlas');
+    await expect.poll(()=>logo.evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
+    const assets=await page.evaluate(async()=>{
+      const links=[...document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"],link[rel="manifest"]')];
+      return Promise.all(links.map(async link=>({type:link.rel,status:(await fetch(link.href)).status})));
+    });
+    expect(assets).toHaveLength(4);
+    expect(assets.every(asset=>asset.status===200)).toBe(true);
+  }
+});
+
 async function openCanvas(page,url=lewis){
   await page.goto(url);
   await expect(page.locator('.project-canvas')).toBeVisible();

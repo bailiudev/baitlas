@@ -1,4 +1,4 @@
-import {readFile,writeFile,readdir,mkdir,access,copyFile,rm} from 'node:fs/promises';
+import {readFile,writeFile,readdir,mkdir,access,copyFile,cp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {yaml,mapFeatures,markdown} from './content-utils.js';
@@ -63,6 +63,7 @@ else {
   await rm(path.join(dist,'about.html'),{force:true});
 }
 await mkdir(dist,{recursive:true});
+await cp(path.join(root,'public'),dist,{recursive:true});
 await writePage('index.html','home');
 await Promise.all(['read','hike','about'].map(page=>writePage(`${page}/index.html`,page)));
 for(const item of output) {

@@ -143,7 +143,11 @@ test('dist contains every runtime asset without source-directory paths',async()=
   assert.ok(pageHtml.includes(`<base href="${base}"`));
   assert.ok(pageHtml.includes(`data-page="${page}"`));
  }
- assert.deepEqual((await readdir(new URL('dist/',root))).sort(),['about','hike','index.html','read','resources']);
+ assert.deepEqual((await readdir(new URL('dist/',root))).sort(),['about','apple-touch-icon.png','brand','favicon.ico','favicon.svg','hike','icon-192.png','icon-512.png','index.html','read','resources','site.webmanifest']);
+ for(const asset of ['favicon.ico','favicon.svg','apple-touch-icon.png','icon-192.png','icon-512.png','brand/icon.svg','brand/logo-light.svg','brand/logo-dark.svg','site.webmanifest']){
+  assert.deepEqual(await readFile(new URL(`dist/${asset}`,root)),await readFile(new URL(`public/${asset}`,root)));
+ }
+ assert.deepEqual(JSON.parse(await readFile(new URL('dist/site.webmanifest',root),'utf8')).icons.map(icon=>icon.purpose),['any','any']);
  await readFile(new URL('dist/resources/app.js',root));
  await readFile(new URL('dist/resources/app.css',root));
  await readFile(new URL('dist/resources/LEAFLET-LICENSE.txt',root));
