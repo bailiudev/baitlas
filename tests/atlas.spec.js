@@ -17,6 +17,27 @@ test('brand assets resolve on root and nested pages',async({page})=>{
   }
 });
 
+test('phone wordmark scales without crowding navigation',async({page},testInfo)=>{
+  for(const route of ['/',lewis]){
+    const widths=[];
+    for(const [width,height] of [[320,568],[390,844],[667,375]]){
+      await page.setViewportSize({width,height});
+      await page.goto(route);
+      if(route===lewis)await expect(page.locator('.project-canvas')).toBeVisible();
+      const layout=await page.evaluate(()=>{
+        const logo=document.querySelector('.site-header .brand img').getBoundingClientRect();
+        const nav=document.querySelector('.site-header nav').getBoundingClientRect();
+        return {logoWidth:logo.width,logoRight:logo.right,navLeft:nav.left,scrollWidth:document.documentElement.scrollWidth};
+      });
+      expect(layout.logoRight+8).toBeLessThanOrEqual(layout.navLeft);
+      expect(layout.scrollWidth).toBeLessThanOrEqual(width);
+      widths.push(layout.logoWidth);
+      if(width===320)await page.screenshot({path:testInfo.outputPath(`${route==='/'?'home':'project'}-320.png`)});
+    }
+    expect(widths[1]).toBeGreaterThan(widths[0]);
+  }
+});
+
 async function openCanvas(page,url=lewis){
   await page.goto(url);
   await expect(page.locator('.project-canvas')).toBeVisible();

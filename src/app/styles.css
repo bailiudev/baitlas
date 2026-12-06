@@ -80,9 +80,10 @@ body.project-page{overflow:hidden;--canvas-surface:#fdfefa;--canvas-ink:#26352e;
 @media(max-width:767px) and (max-height:500px) and (orientation:landscape){.project-page .site-header{height:calc(45px + env(safe-area-inset-top,0px))}.canvas-header,.canvas-controls{top:calc(50px + env(safe-area-inset-top,0px))}.project-canvas .leaflet-top.leaflet-right{top:calc(135px + env(safe-area-inset-top,0px))}}
 
 /* Supplied BAItlas wordmark; preserve its outlined proportions. */
-.site-header .brand img{display:block;width:138px;height:auto}
-.project-page .site-header .brand img{width:108px}
-@media(max-width:760px){.site-header .brand img{width:116px}.project-page .site-header .brand img{width:88px}}
-@media(min-width:760px) and (max-height:500px){.project-page .site-header .brand img{width:88px}}
+.site-header .brand{min-height:44px}
+.site-header .brand img{display:block;width:69px;height:auto}
+.project-page .site-header .brand img{width:54px}
+@media(max-width:760px){.site-header .brand img{width:clamp(48px,15vw,58px)}.project-page .site-header .brand img{width:clamp(36px,11.3vw,44px)}}
+@media(min-width:760px) and (max-height:500px){.project-page .site-header .brand img{width:44px}}
 .project-canvas .leaflet-bottom.leaflet-right{bottom:calc(var(--control-bottom,90px) + 5px);right:var(--control-right,20px)}
 .project-canvas .event-date{display:flex;flex-direction:row;align-items:baseline;justify-content:center;gap:2px;white-space:nowrap}.project-canvas .event-date small{display:inline;font-size:8px;line-height:1}
