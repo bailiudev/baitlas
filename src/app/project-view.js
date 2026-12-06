@@ -5,26 +5,22 @@ import {createCard,createCards} from './card-view.js';
 import {renderNotes} from './notes-view.js';
 
 export function renderProject(container,data,collection='read',initialEvent) {
-  const {project,sources,map:config,features,timeline,cards,notes}=data;
+  const {project,sources,features,timeline,cards,notes}=data;
   document.body.classList.add('project-page');
   const markerFeatures=features.features.filter(f=>f.properties.kind==='marker');
-  const hasRegions=features.features.some(f=>f.properties.kind==='region');
   const noteSource=document.createElement('div');noteSource.innerHTML=notes;
   const narrativeTitle=noteSource.querySelector('h1,h2')?.textContent?.trim()||project.title;
   const lead=noteSource.querySelector('p')?.textContent?.trim()||project.description||project.subtitle;
-  const routeFeatures=features.features.filter(f=>f.properties.kind==='route').sort((a,b)=>(a.properties.legend_order??Infinity)-(b.properties.legend_order??Infinity));
   container.innerHTML=`<section class="project-canvas" aria-label="${h(project.title)} project canvas">
     <div id="map" class="canvas-map" role="region" tabindex="0" aria-label="Interactive map of ${h(project.title)}"></div>
     <div class="canvas-header"><div class="project-heading"><h1>${h(project.title)}</h1></div></div>
-    <div class="canvas-controls"><button id="reset-map" type="button" aria-label="Fit complete project map and clear selected moment">Fit / Overview</button><details class="layer-menu"><summary>Map layers</summary><div class="layer-controls" aria-label="Map layers"><label><input type="checkbox" data-layer="routes" checked> Routes</label><label><input type="checkbox" data-layer="markers" checked> Places</label>${collection==='hike'?'<label><input type="checkbox" data-layer="photos" checked> Photos</label>':''}${hasRegions?'<label><input type="checkbox" data-layer="regions" checked> Regions</label>':''}</div></details></div>
+    <button id="reset-map" class="leaflet-control-overview" type="button" aria-label="Fit complete project map and clear selected moment" title="Fit / Overview"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4H4v5m11-5h5v5m0 6v5h-5M4 15v5h5"/></svg></button>
     <div id="info-cards" class="info-cards" aria-label="Map information cards"></div>
     <aside id="place-card" class="place-card" aria-label="Photo details" hidden></aside>
-    <div class="canvas-legend" aria-label="Route legend">${routeFeatures.map(({properties:p})=>`<span><i style="--swatch:${h(p.color)}"${p.mode==='drive'?' class="drive-legend"':''}></i>${h(p.legend_label||p.title)}</span>`).join('')}</div>
     <button class="story-peek" type="button" aria-label="Open The story: ${h(narrativeTitle)}"><span class="peek-label">The story <b aria-hidden="true">⌃</b></span><strong>${h(narrativeTitle)}</strong><span class="peek-excerpt">${h(lead)}</span></button>
     <section id="map-notes" class="notes-section" aria-label="The story"><div class="note-toolbar"><span>The story</span><div><button type="button" class="note-expand" aria-label="Expand story to full reading">Expand</button><button type="button" class="note-collapse" aria-label="Collapse story">${'×'}</button></div></div><div class="note-content"></div></section>
     <button class="story-reopen" type="button">The story <span aria-hidden="true">↗</span></button>
     <div class="timeline-panel" aria-label="Project timeline"><div class="timeline-scroll"><ol id="timeline" class="timeline"></ol></div></div>
-    <p class="map-disclaimer">${h(config.disclaimer||'')}</p>
   </section>`;
   const root=container.querySelector('.project-canvas');
   const notePanel=root.querySelector('#map-notes');
@@ -50,6 +46,7 @@ export function renderProject(container,data,collection='read',initialEvent) {
       photoCard.close();currentPhotos=null;map.highlight(selection);cardsView.open(selection);
     }
   });
+  root.querySelector('.leaflet-control-zoom').prepend(root.querySelector('#reset-map'));
   map.map.on('zoomend',()=>{if(currentPhotos?.some(id=>!map.photoVisible(id))){currentPhotos=null;photoCard.close();}});
   const timelineView=createTimeline(root.querySelector('#timeline'),timeline,selectMoment);
   const notesView=renderNotes(root.querySelector('.note-content'),notes,sources,collection);
@@ -107,8 +104,7 @@ export function renderProject(container,data,collection='read',initialEvent) {
   root.querySelector('.story-reopen').onclick=()=>{noteCollapsed=false;sheetMode='peek';updateNote();};
   root.querySelector('.note-expand').onclick=()=>setSheet(sheetMode==='half'?'full':'half');
   root.querySelector('.note-collapse').onclick=()=>{if(layoutMode==='side'){noteCollapsed=true;}else sheetMode='peek';updateNote();};
-  root.querySelector('#reset-map').onclick=overview;
-  root.querySelectorAll('[data-layer]').forEach(input=>input.addEventListener('change',()=>{map.toggle(input.dataset.layer,input.checked);if(input.dataset.layer==='photos'&&!input.checked&&currentPhotos){currentPhotos=null;photoCard.close();}}));
+  root.querySelector('#reset-map').onclick=event=>{event.stopPropagation();overview();};
   map.map.on('dragstart',()=>{cameraMode='free';});
   root.querySelector('#map').addEventListener('wheel',()=>{cameraMode='free';},{passive:true});
   let touchY=null;

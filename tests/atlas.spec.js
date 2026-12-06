@@ -60,6 +60,14 @@ test('project navigation floats over map and canvas surfaces stay translucent',a
     await openCanvas(page,url);
     await expect(page.locator('.canvas-header')).toHaveText(title);
     await expect(page.locator('.canvas-header .back-link,.canvas-header .project-heading span')).toHaveCount(0);
+    await expect(page.locator('.layer-menu,.canvas-legend,.map-disclaimer')).toHaveCount(0);
+    await expect(page.locator('.leaflet-control-zoom > button:first-child')).toHaveAttribute('id','reset-map');
+    await expect(page.locator('#reset-map svg')).toBeVisible();
+    await expect(page.locator('.leaflet-control-zoom > a')).toHaveCount(2);
+    const widths=await page.locator('.leaflet-control-zoom > *').evaluateAll(elements=>elements.map(el=>el.getBoundingClientRect().width));
+    expect(Math.max(...widths)-Math.min(...widths)).toBeLessThan(2);
+    if(url===lewis)await expect(page.locator('.leaflet-control-attribution')).toHaveCount(0);
+    else await expect(page.locator('.leaflet-control-attribution')).toContainText('OpenStreetMap contributors');
     const styles=await page.evaluate(()=>{
       const alpha=selector=>{
         const color=getComputedStyle(document.querySelector(selector)).backgroundColor;
@@ -173,7 +181,7 @@ test('Big Bend shares renderer, routes, photos, and story',async({page})=>{
   await expect(page.locator('.timeline-event')).toHaveCount(3);
   await expect(page.locator('.place-marker')).toHaveCount(3);
   await expect(page.locator('.photo-cluster').first()).toBeVisible();
-  await expect(page.locator('.canvas-legend span')).toHaveCount(5);
+  await expect(page.locator('.canvas-legend')).toHaveCount(0);
   if(test.info().project.name==='mobile')await page.locator('.story-peek').click();
   await expect(page.locator('.notes-copy img').first()).toBeAttached();
   if(test.info().project.name==='mobile')await page.locator('.note-collapse').click();

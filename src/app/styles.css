@@ -104,3 +104,13 @@ body.project-page{overflow:hidden;--canvas-surface:#fdfefa;--canvas-ink:#26352e;
 .project-canvas .gallery-controls button,.project-canvas .info-collapse{background:var(--canvas-glass)}
 .project-canvas .info-compact:hover,.project-canvas .info-compact:focus-visible{background:rgba(234,241,234,.60)}
 .project-canvas .canvas-header,.project-canvas .canvas-controls>button,.project-canvas .layer-menu summary,.project-canvas .canvas-legend,.project-canvas .notes-section,.project-canvas .timeline-panel,.project-canvas .info-card,.project-canvas .place-card,.project-canvas[data-layout] .story-peek{-webkit-backdrop-filter:none;backdrop-filter:none}
+
+/* The overview action shares one control stack with Leaflet's zoom buttons. */
+.project-canvas .leaflet-top.leaflet-right{top:calc(70px + env(safe-area-inset-top,0px))}
+.project-canvas .leaflet-control-zoom{border-radius:9px!important;overflow:hidden}
+.project-canvas .leaflet-control-overview{display:grid;place-items:center;width:38px;height:38px;padding:0;border:0;border-bottom:1px solid #bec7b8;background:var(--canvas-glass);color:#314d40;cursor:pointer}
+.project-canvas .leaflet-control-overview svg{display:block}
+.project-canvas .leaflet-control-zoom a{width:38px!important;height:38px!important;line-height:38px!important}
+@media(max-width:767px){.project-canvas .leaflet-top.leaflet-right{top:calc(60px + env(safe-area-inset-top,0px))}}
+@media(min-width:760px) and (max-height:500px){.project-canvas .leaflet-top.leaflet-right{top:calc(51px + env(safe-area-inset-top,0px))}}
+@media(max-width:767px) and (max-height:500px) and (orientation:landscape){.project-canvas .leaflet-top.leaflet-right{top:calc(50px + env(safe-area-inset-top,0px))}}

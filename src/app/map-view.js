@@ -7,11 +7,11 @@ export function createMap(element,data,onMarker) {
   const config=data.map;
   const style=config.style;
   const zoom=config.zoom||{min:3,max:9,selected:6};
-  const map=L.map(element,{zoomControl:false,attributionControl:true,preferCanvas:true,minZoom:zoom.min,maxZoom:zoom.max,zoomSnap:0.25,maxBounds:config.extent.map(latLng),maxBoundsViscosity:config.tileLayer?1:0.8,scrollWheelZoom:!!config.photoMinZoom});
+  const map=L.map(element,{zoomControl:false,attributionControl:!!(config.attribution||config.tileLayer),preferCanvas:true,minZoom:zoom.min,maxZoom:zoom.max,zoomSnap:0.25,maxBounds:config.extent.map(latLng),maxBoundsViscosity:config.tileLayer?1:0.8,scrollWheelZoom:!!config.photoMinZoom});
   element.style.background=style.ocean;
   L.control.zoom({position:'topright'}).addTo(map);
   L.control.scale({position:'bottomleft',imperial:false,maxWidth:100}).addTo(map);
-  map.attributionControl.setPrefix(false);
+  map.attributionControl?.setPrefix(false);
   const attribution=config.attribution;
   if(attribution)map.attributionControl.addAttribution(`<a href="${h(attribution.url)}">${h(attribution.title)}</a>${attribution.note?` · ${h(attribution.note)}`:''}`);
   if(config.tileLayer) {
