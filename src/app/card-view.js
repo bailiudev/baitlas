@@ -1,4 +1,4 @@
-import {escapeHTML as h,dateLabel} from './project-loader.js';
+import {escapeHTML as h,dateLabel,versionedAsset} from './project-loader.js';
 export function createCard(container) {
   let trigger=null;
   let gallery=null,index=0;
@@ -31,7 +31,7 @@ export function createCard(container) {
     // Keep timeline keyboard focus in place; the card is a named, nonmodal region.
   },showGallery(features,projectId){
     trigger=document.activeElement;
-    gallery=features.map(({properties:p})=>({title:p.title,image:`resources/projects/${h(projectId)}/${h(p.image)}`,thumbnail:`resources/projects/${h(projectId)}/${h(p.thumbnail)}`}));
+    gallery=features.map(({properties:p})=>({title:p.title,image:versionedAsset(`resources/projects/${projectId}/${p.image}`),thumbnail:versionedAsset(`resources/projects/${projectId}/${p.thumbnail}`)}));
     index=0;
     container.classList.add('photo-card','photo-gallery');
     container.innerHTML=`<div class="card-topline"><span class="eyebrow">PHOTO GALLERY · ${gallery.length} PHOTOS</span><button class="close-button" data-close-card aria-label="Close photo gallery">×</button></div><img class="gallery-main" src="${gallery[0].image}" alt="${h(gallery[0].title)}"><div class="gallery-controls"><button data-gallery-step="-1" aria-label="Previous photo">←</button><span class="gallery-position" aria-live="polite">1 of ${gallery.length}</span><button data-gallery-step="1" aria-label="Next photo">→</button></div><p class="gallery-caption">${h(gallery[0].title)}</p><div class="gallery-thumbs">${gallery.map((item,i)=>`<button data-gallery-index="${i}" aria-label="Show photo ${i+1} of ${gallery.length}" aria-pressed="${i===0}"><img src="${item.thumbnail}" alt=""></button>`).join('')}</div>`;

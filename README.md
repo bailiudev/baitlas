@@ -55,6 +55,7 @@ dist/                               Complete deployable site; built locally and 
   read/lewis_and_clark_expedition/index.html
   resources/                       Files loaded by the pages
     app.js, app.css                 Bundled browser code and styles
+    version.json                    Release identifier used to refresh cached pages
     LEAFLET-LICENSE.txt
     projects.json                   Project listing
     projects/lewis_and_clark_expedition/
@@ -98,6 +99,8 @@ The supplied Natural Earth datasets are public domain and represent **generalize
 ## GitHub Pages
 
 The workflow installs dependencies, builds `dist/`, runs content and desktop/mobile browser tests against `dist/` alone, then uploads that directory to GitHub Pages. Source files, original shapefiles, and `node_modules` are excluded from the deployed artifact. With the linked custom domain, public routes include `https://baitlas.com/`, `https://baitlas.com/read/`, `https://baitlas.com/about/`, and `https://baitlas.com/read/lewis_and_clark_expedition/`. Relative base paths also support the repository subpath on GitHub Pages. Deployment occurs on a push to `main` or manual workflow dispatch.
+
+Each build gives pages and runtime assets a new release identifier. On load, a page checks the current identifier and reloads with a fresh URL if its HTML came from an older deployment. This covers normal browser and GitHub Pages caching once the new deployment is available at the origin; a deployment still in progress cannot be displayed early.
 
 Brand assets live in `public/` and are copied into `dist/` during content builds. The shared page template uses base-path-aware links for the favicon, touch icon, web manifest, and outlined light wordmark. The dark wordmark is included for a future dark theme; the site currently has one light theme.
 

@@ -1,6 +1,6 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import {escapeHTML as h} from './project-loader.js';
+import {escapeHTML as h,versionedAsset} from './project-loader.js';
 const latLng=c=>[c[1],c[0]];
 export function createMap(element,data,onMarker) {
   const {features,basemap}=data;
@@ -43,7 +43,7 @@ export function createMap(element,data,onMarker) {
   let selectedPhoto=null;
   const photoIcon=(group)=>{
     const p=group[0].properties;
-    const src=`resources/projects/${h(data.project.id)}/${h(p.thumbnail)}`;
+    const src=versionedAsset(`resources/projects/${data.project.id}/${p.thumbnail}`);
     const count=group.length;
     const type=group.some(f=>f.properties.trail)?' photo-marker--trail':group.every(f=>f.properties.outsidePark)?' photo-marker--outside':'';
     return L.divIcon({className:`photo-marker${count>1?' photo-cluster':''}${type}`,html:`<img src="${src}" alt=""><span class="photo-badge" data-photo-count="${count}" aria-hidden="true">${count>1?count:'📷'}</span>`,iconSize:[34,34],iconAnchor:[17,17]});

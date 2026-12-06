@@ -137,11 +137,16 @@ test('About is embedded in its page from sanitized Markdown with site-relative l
 });
 test('dist contains every runtime asset without source-directory paths',async()=>{
  const html=await readFile(new URL('dist/index.html',root),'utf8');
- assert.match(html,/\.\/resources\/app\.js/);
+ const {version}=await json('dist/resources/version.json');
+ assert.match(version,/^[0-9a-f-]{36}$/);
+ assert.ok(html.includes(`<meta name="baitlas-build" content="${version}"`));
+ assert.ok(html.includes(`resources/app.js?v=${version}`));
+ assert.ok(html.includes(`resources/app.css?v=${version}`));
  for(const [route,base,page] of [['read/','../','read'],['hike/','../','hike'],['about/','../','about']]) {
   const pageHtml=await readFile(new URL(`dist/${route}index.html`,root),'utf8');
   assert.ok(pageHtml.includes(`<base href="${base}"`));
   assert.ok(pageHtml.includes(`data-page="${page}"`));
+  assert.ok(pageHtml.includes(`<meta name="baitlas-build" content="${version}"`));
  }
  assert.deepEqual((await readdir(new URL('dist/',root))).sort(),['about','apple-touch-icon.png','brand','favicon.ico','favicon.svg','hike','icon-192.png','icon-512.png','index.html','read','resources','site.webmanifest']);
  for(const asset of ['favicon.ico','favicon.svg','apple-touch-icon.png','icon-192.png','icon-512.png','brand/icon.svg','brand/logo-light.svg','brand/logo-dark.svg','site.webmanifest']){
@@ -158,6 +163,7 @@ test('dist contains every runtime asset without source-directory paths',async()=
   const pageHtml=await readFile(new URL(`dist/${collection}/${id}/index.html`,root),'utf8');
   assert.ok(pageHtml.includes('<base href="../../"'));
   assert.ok(pageHtml.includes(`data-page="${collection}" data-project="${id}"`));
+  assert.ok(pageHtml.includes(`<meta name="baitlas-build" content="${version}"`));
   await assert.rejects(readFile(new URL(`dist/${collection==='read'?'hike':'read'}/${id}/index.html`,root),'utf8'),/ENOENT/);
   const base=`dist/resources/projects/${id}/`;
   assert.deepEqual((await readdir(new URL(base,root))).sort(),['images','maps','project.json']);

@@ -1,6 +1,7 @@
 import {readFile,writeFile,readdir,mkdir,access,copyFile,cp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {randomUUID} from 'node:crypto';
 import {yaml,mapFeatures,markdown} from './content-utils.js';
 import {validateContent} from './validate.js';
 import {prepareBasemap,serializeBasemap} from './build-map.js';
@@ -10,11 +11,12 @@ const dist=path.join(root,'dist');
 const read=p=>readFile(p,'utf8');
 const about=markdown(await read(path.join(root,'data/pages/about.md')));
 const shell=await read(path.join(root,'src/app/page-template.html'));
+const version=randomUUID();
 const loading='<p class="loading" role="status">Opening the atlas…</p>';
 async function writePage(relative,page,project='') {
   const depth=relative.split('/').length-1;
   const base='../'.repeat(depth)||'./';
-  let html=shell.replace('__BASE__',base).replace('__PAGE__',page).replace('__PROJECT__',project);
+  let html=shell.replaceAll('__VERSION__',version).replace('__BASE__',base).replace('__PAGE__',page).replace('__PROJECT__',project);
   if(page==='about') html=html.replace(loading,`<section class="about-page">${about}</section>`);
   const destination=path.join(dist,relative);
   await mkdir(path.dirname(destination),{recursive:true});
@@ -64,6 +66,8 @@ else {
 }
 await mkdir(dist,{recursive:true});
 await cp(path.join(root,'public'),dist,{recursive:true});
+await mkdir(path.join(dist,'resources'),{recursive:true});
+await writeFile(path.join(dist,'resources/version.json'),JSON.stringify({version})+'\n');
 await writePage('index.html','home');
 await Promise.all(['read','hike','about'].map(page=>writePage(`${page}/index.html`,page)));
 for(const item of output) {

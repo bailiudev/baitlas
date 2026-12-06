@@ -1,6 +1,17 @@
 import {test,expect} from '@playwright/test';
+import {readFile} from 'node:fs/promises';
 const lewis='/read/lewis_and_clark_expedition/';
 const bigBend='/hike/big_bend/';
+
+test('stale HTML refreshes to the current deployment',async({page})=>{
+  const html=await readFile(new URL('../dist/about/index.html',import.meta.url),'utf8');
+  const version=html.match(/name="baitlas-build" content="([^"]+)"/)[1];
+  await page.route('**/about/',route=>route.fulfill({contentType:'text/html',body:html.replaceAll(version,'old-build')}),{times:1});
+  await page.goto('/about/#section-one');
+  await expect(page).toHaveURL(new RegExp(`/about/\\?_v=${version}#section-one$`));
+  await expect(page.locator('meta[name="baitlas-build"]')).toHaveAttribute('content',version);
+  await expect(page.locator('.about-page h1')).toBeVisible();
+});
 
 test('brand assets resolve on root and nested pages',async({page})=>{
   for(const route of ['/',lewis]){
@@ -175,7 +186,7 @@ test('Big Bend shares renderer, routes, photos, and story',async({page})=>{
 });
 
 test('empty timeline is safe and project stays readable',async({page})=>{
-  await page.route('**/resources/projects/lewis_and_clark_expedition/project.json',async route=>{
+  await page.route(/\/resources\/projects\/lewis_and_clark_expedition\/project\.json(?:\?.*)?$/,async route=>{
     const response=await route.fetch();const data=await response.json();data.timeline=[];
     await route.fulfill({response,json:data});
   });
