@@ -15,7 +15,7 @@ export function renderProject(container,data,collection='read',initialEvent) {
   const routeFeatures=features.features.filter(f=>f.properties.kind==='route').sort((a,b)=>(a.properties.legend_order??Infinity)-(b.properties.legend_order??Infinity));
   container.innerHTML=`<section class="project-canvas" aria-label="${h(project.title)} project canvas">
     <div id="map" class="canvas-map" role="region" tabindex="0" aria-label="Interactive map of ${h(project.title)}"></div>
-    <div class="canvas-header"><a class="back-link" href="${collection}/">← All ${collection==='hike'?'routes':'stories'}</a><div class="project-heading"><h1>${h(project.title)}</h1><span>${h(project.period||'')}<span class="subtitle-separator"> · </span>${h(project.subtitle||'')}</span></div></div>
+    <div class="canvas-header"><div class="project-heading"><h1>${h(project.title)}</h1></div></div>
     <div class="canvas-controls"><button id="reset-map" type="button" aria-label="Fit complete project map and clear selected moment">Fit / Overview</button><details class="layer-menu"><summary>Map layers</summary><div class="layer-controls" aria-label="Map layers"><label><input type="checkbox" data-layer="routes" checked> Routes</label><label><input type="checkbox" data-layer="markers" checked> Places</label>${collection==='hike'?'<label><input type="checkbox" data-layer="photos" checked> Photos</label>':''}${hasRegions?'<label><input type="checkbox" data-layer="regions" checked> Regions</label>':''}</div></details></div>
     <div id="info-cards" class="info-cards" aria-label="Map information cards"></div>
     <aside id="place-card" class="place-card" aria-label="Photo details" hidden></aside>

@@ -44,6 +44,27 @@ async function openCanvas(page,url=lewis){
   await expect(page.locator('.leaflet-marker-pane .place-marker').first()).toBeVisible();
 }
 
+test('project navigation floats over map and canvas surfaces stay translucent',async({page})=>{
+  for(const [url,title] of [[lewis,'Lewis & Clark Expedition'],[bigBend,'Big Bend']]){
+    await openCanvas(page,url);
+    await expect(page.locator('.canvas-header')).toHaveText(title);
+    await expect(page.locator('.canvas-header .back-link,.canvas-header .project-heading span')).toHaveCount(0);
+    const styles=await page.evaluate(()=>{
+      const alpha=selector=>{
+        const color=getComputedStyle(document.querySelector(selector)).backgroundColor;
+        return Number(color.match(/rgba?\([^)]*,\s*([\d.]+)\)$/)?.[1]??1);
+      };
+      return {header:alpha('.site-header'),title:alpha('.canvas-header'),card:alpha('.info-card'),timeline:alpha('.timeline-panel'),button:alpha('#reset-map'),note:alpha('.notes-section'),pointer:getComputedStyle(document.querySelector('.site-header')).pointerEvents};
+    });
+    expect(styles.header).toBe(0);
+    expect(styles.pointer).toBe('none');
+    for(const name of ['title','card','timeline','button','note'])expect(styles[name]).toBeGreaterThanOrEqual(.45);
+    for(const name of ['title','card','timeline','button','note'])expect(styles[name]).toBeLessThanOrEqual(.6);
+  }
+  await page.getByRole('link',{name:'BAItlas home'}).click();
+  await expect(page.locator('.featured-story')).toBeVisible();
+});
+
 test('catalog, About, and project routes remain available',async({page})=>{
   await page.goto('/');
   await expect(page.locator('.featured-story')).toHaveAttribute('href','read/lewis_and_clark_expedition/');
