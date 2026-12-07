@@ -50,8 +50,8 @@ try {
         const config=await fetchData('resources/directory.json').catch(()=>({}));
         renderCollection(main,catalog,config);document.title='Content · Baitlas';
       }else if(page==='home'){
-        const [config,basemap]=await Promise.all([fetchData('resources/directory.json').catch(()=>({})),fetchData('resources/home-basemap.geojson').catch(()=>null)]);
-        renderHome(main,catalog,config,basemap);document.title='Baitlas · Stories grounded in place';
+        const basemap=await fetchData('resources/home-basemap.geojson').catch(()=>null);
+        renderHome(main,catalog,basemap);document.title='Baitlas · Stories grounded in place';
       }
     }
   }

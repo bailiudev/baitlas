@@ -5,7 +5,7 @@ import {randomUUID} from 'node:crypto';
 import {yaml,mapFeatures,markdown} from './content-utils.js';
 import {validateContent} from './validate.js';
 import {prepareBasemap,serializeBasemap} from './build-map.js';
-import {validateDirectory,mapThumbnail,homeFeatures} from './catalog.js';
+import {validateDirectory,mapThumbnail} from './catalog.js';
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const projectsDir=path.join(root,'data/projects');
 const dist=path.join(root,'dist');
@@ -94,16 +94,10 @@ for(const item of published) {
   await writePage(`${page}/${item.id}/index.html`,page,item.id);
   console.log(`Built ${item.id}: ${item.timeline.length} events, ${item.features.features.length} features, ${Object.keys(item.cards).length} cards`);
 }
-const catalog=published.map(({project:p,features})=>({id:p.id,title:p.title,description:p.description,period:p.period,category:p.category,region:p.region,featured:p.featured,published:p.published,home:p.home,homeFeatures:p.home?homeFeatures(features.features):undefined,url:`${p.category.toLowerCase()}/${p.id}/`,thumbnail:`resources/projects/${p.id}/thumbnail.svg`}));
+const catalog=published.map(({project:p})=>({id:p.id,title:p.title,description:p.description,period:p.period,category:p.category,region:p.region,featured:p.featured,published:p.published,home:p.home,url:`${p.category.toLowerCase()}/${p.id}/`,thumbnail:`resources/projects/${p.id}/thumbnail.svg`}));
 await writeFile(path.join(dist,'resources/projects.json'),JSON.stringify(catalog,null,2)+'\n');
 await writeFile(path.join(dist,'resources/directory.json'),JSON.stringify(directory,null,2)+'\n');
-const focusBounds=published.filter(item=>item.project.home).map(item=>item.project.home.bounds);
-if(focusBounds.length){
-  const coordinates=focusBounds.flat();
-  const west=Math.min(...coordinates.map(c=>c[0])),east=Math.max(...coordinates.map(c=>c[0]));
-  const south=Math.min(...coordinates.map(c=>c[1])),north=Math.max(...coordinates.map(c=>c[1]));
-  const lonPad=Math.max(2,(east-west)*.12),latPad=Math.max(2,(north-south)*.12);
-  const extent=[[Math.max(-180,west-lonPad),Math.max(-90,south-latPad)],[Math.min(180,east+lonPad),Math.min(90,north+latPad)]];
-  const homeBase=await prepareBasemap(published[0].dir,{basemap:'natural-earth',extent});
+if(published.some(item=>item.project.home)){
+  const homeBase=await prepareBasemap(published[0].dir,{basemap:'natural-earth',extent:[[-180,-90],[180,90]],kinds:['land','lakes'],tolerance:0.12});
   await writeFile(path.join(dist,'resources/home-basemap.geojson'),serializeBasemap(homeBase));
 }

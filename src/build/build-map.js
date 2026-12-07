@@ -16,12 +16,13 @@ export async function prepareBasemap(projectDir,config) {
     const bbox=[west,south,east,north];
     const features=[];
     for(const [kind,name] of Object.entries(sets)) {
+      if(config.kinds && !config.kinds.includes(kind))continue;
       const source=await read(path.join(root,'data/shared/maps',`${name}.shp`));
       for(const feature of source.features) {
         if(!feature.geometry)continue;
         const clipped=bboxClip(feature,bbox);
         if(!clipped.geometry.coordinates.length)continue;
-        const reduced=simplify(clipped,{tolerance:0.008,highQuality:true});
+        const reduced=simplify(clipped,{tolerance:config.tolerance??0.008,highQuality:true});
         reduced.properties={kind,name:feature.properties.name||''};
         features.push(reduced);
       }

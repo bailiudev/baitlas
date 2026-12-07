@@ -128,11 +128,12 @@ test('each project has exactly one Read or Hike category',async()=>{
   assert.throws(()=>validateContent(invalid,map,timeline,features,cards),/project.yaml/);
  }
 });
-test('directory configuration keeps real projects and valid tour focus',async()=>{
+test('directory configuration keeps the requested project rows',async()=>{
  const config=yaml(await readFile(new URL('data/pages/directory.yaml',root),'utf8'));
  const catalog=await json('dist/resources/projects.json');
  assert.doesNotThrow(()=>validateDirectory(config,catalog));
- assert.throws(()=>validateDirectory({...config,tour:['missing']},catalog),/unknown project/);
+ assert.deepEqual(config.collections.map(row=>[row.title,...row.projects]),[['History','lewis_and_clark_expedition'],["Bai's Journey: National Parks",'big_bend']]);
+ assert.throws(()=>validateDirectory({...config,collections:[{id:'missing',title:'Missing',projects:['missing']}]},catalog),/unknown project/);
  assert.throws(()=>validateDirectory({...config,collections:[{id:'all',title:'All',projects:[catalog[0].id,catalog[0].id]}]},catalog),/repeats project/);
  const invalid=structuredClone(catalog);invalid[0].home.anchor=[200,30];
  assert.throws(()=>validateDirectory(config,invalid),/Invalid coordinate/);
@@ -171,11 +172,12 @@ test('dist contains every runtime asset without source-directory paths',async()=
  await readFile(new URL('dist/resources/LEAFLET-LICENSE.txt',root));
  const catalog=await json('dist/resources/projects.json');
  const directory=await json('dist/resources/directory.json');
- assert.equal(directory.tour.length,2);
- assert.ok(directory.collections.some(row=>row.id==='all'));
- await readFile(new URL('dist/resources/home-basemap.geojson',root));
+ assert.deepEqual(directory.collections.map(row=>row.projects),[['lewis_and_clark_expedition'],['big_bend']]);
+ const homeMap=await json('dist/resources/home-basemap.geojson');
+ assert.deepEqual(homeMap.bbox,[-180,-90,180,90]);
  for(const {id,category,...metadata} of catalog){
   assert.equal(metadata.collections,undefined);
+  assert.equal(metadata.homeFeatures,undefined);
   assert.ok(metadata.home.anchor.length===2);
   assert.equal(metadata.url,`${category.toLowerCase()}/${id}/`);
   const collection=category.toLowerCase();
