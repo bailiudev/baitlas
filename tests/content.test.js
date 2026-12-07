@@ -6,6 +6,7 @@ import path from 'node:path';
 import {validateContent} from '../src/build/validate.js';
 import {markdown,mapFeatures,yaml} from '../src/build/content-utils.js';
 import {prepareBasemap} from '../src/build/build-map.js';
+import {validateDirectory,mapThumbnail} from '../src/build/catalog.js';
 const root=new URL('../',import.meta.url);
 const json=async p=>JSON.parse(await readFile(new URL(p,root),'utf8'));
 async function fixture(){
@@ -127,11 +128,22 @@ test('each project has exactly one Read or Hike category',async()=>{
   assert.throws(()=>validateContent(invalid,map,timeline,features,cards),/project.yaml/);
  }
 });
+test('directory configuration keeps real projects and valid tour focus',async()=>{
+ const config=yaml(await readFile(new URL('data/pages/directory.yaml',root),'utf8'));
+ const catalog=await json('dist/resources/projects.json');
+ assert.doesNotThrow(()=>validateDirectory(config,catalog));
+ assert.throws(()=>validateDirectory({...config,tour:['missing']},catalog),/unknown project/);
+ assert.throws(()=>validateDirectory({...config,collections:[{id:'all',title:'All',projects:[catalog[0].id,catalog[0].id]}]},catalog),/repeats project/);
+ const invalid=structuredClone(catalog);invalid[0].home.anchor=[200,30];
+ assert.throws(()=>validateDirectory(config,invalid),/Invalid coordinate/);
+ const thumbnail=mapThumbnail({bounds:[[-2,-2],[2,2]]},[{properties:{kind:'route',color:'#a35d3d'},geometry:{type:'LineString',coordinates:[[-1,-1],[1,1]]}}]);
+ assert.match(thumbnail,/polyline/);
+});
 test('About is embedded in its page from sanitized Markdown with site-relative links',async()=>{
  const source=await readFile(new URL('data/pages/about.md',root),'utf8');
  const result=await readFile(new URL('dist/about/index.html',root),'utf8');
  assert.ok(result.includes(markdown(source)));
- assert.match(result,/<h1>/);assert.match(result,/href="read\/"/);
+ assert.match(result,/<h1>/);assert.match(result,/href="content\/"/);
  assert.ok(!markdown('<script>alert(1)</script>\n[bad](javascript:alert(1))').includes('javascript:'));
  assert.throws(()=>markdown('![Photo](images/photo.jpg)'),/project directory/);
 });
@@ -142,13 +154,14 @@ test('dist contains every runtime asset without source-directory paths',async()=
  assert.ok(html.includes(`<meta name="baitlas-build" content="${version}"`));
  assert.ok(html.includes(`resources/app.js?v=${version}`));
  assert.ok(html.includes(`resources/app.css?v=${version}`));
- for(const [route,base,page] of [['read/','../','read'],['hike/','../','hike'],['about/','../','about']]) {
+ for(const [route,base,page] of [['content/','../','content'],['about/','../','about']]) {
   const pageHtml=await readFile(new URL(`dist/${route}index.html`,root),'utf8');
   assert.ok(pageHtml.includes(`<base href="${base}"`));
   assert.ok(pageHtml.includes(`data-page="${page}"`));
   assert.ok(pageHtml.includes(`<meta name="baitlas-build" content="${version}"`));
  }
- assert.deepEqual((await readdir(new URL('dist/',root))).sort(),['about','apple-touch-icon.png','brand','favicon.ico','favicon.svg','hike','icon-192.png','icon-512.png','index.html','read','resources','site.webmanifest']);
+ for(const legacy of ['read','hike'])assert.match(await readFile(new URL(`dist/${legacy}/index.html`,root),'utf8'),/\.\.\/content\//);
+ assert.deepEqual((await readdir(new URL('dist/',root))).sort(),['about','apple-touch-icon.png','brand','content','favicon.ico','favicon.svg','hike','icon-192.png','icon-512.png','index.html','read','resources','site.webmanifest']);
  for(const asset of ['favicon.ico','favicon.svg','apple-touch-icon.png','icon-192.png','icon-512.png','brand/icon.svg','brand/logo-light.svg','brand/logo-dark.svg','site.webmanifest']){
   assert.deepEqual(await readFile(new URL(`dist/${asset}`,root)),await readFile(new URL(`public/${asset}`,root)));
  }
@@ -157,8 +170,14 @@ test('dist contains every runtime asset without source-directory paths',async()=
  await readFile(new URL('dist/resources/app.css',root));
  await readFile(new URL('dist/resources/LEAFLET-LICENSE.txt',root));
  const catalog=await json('dist/resources/projects.json');
+ const directory=await json('dist/resources/directory.json');
+ assert.equal(directory.tour.length,2);
+ assert.ok(directory.collections.some(row=>row.id==='all'));
+ await readFile(new URL('dist/resources/home-basemap.geojson',root));
  for(const {id,category,...metadata} of catalog){
   assert.equal(metadata.collections,undefined);
+  assert.ok(metadata.home.anchor.length===2);
+  assert.equal(metadata.url,`${category.toLowerCase()}/${id}/`);
   const collection=category.toLowerCase();
   const pageHtml=await readFile(new URL(`dist/${collection}/${id}/index.html`,root),'utf8');
   assert.ok(pageHtml.includes('<base href="../../"'));
@@ -166,7 +185,7 @@ test('dist contains every runtime asset without source-directory paths',async()=
   assert.ok(pageHtml.includes(`<meta name="baitlas-build" content="${version}"`));
   await assert.rejects(readFile(new URL(`dist/${collection==='read'?'hike':'read'}/${id}/index.html`,root),'utf8'),/ENOENT/);
   const base=`dist/resources/projects/${id}/`;
-  assert.deepEqual((await readdir(new URL(base,root))).sort(),['images','maps','project.json']);
+  assert.deepEqual((await readdir(new URL(base,root))).sort(),['images','maps','project.json','thumbnail.svg']);
   const {map,cards,notes,features,timeline}=await json(base+'project.json');
   assert.equal(features.type,'FeatureCollection');
   assert.ok(timeline.length>0);

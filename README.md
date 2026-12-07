@@ -1,6 +1,6 @@
 # Baitlas
 
-A local, static storytelling atlas following the **Baitlas Design** file architecture. The first project is `lewis_and_clark_expedition`: 11 timeline events, 9 place cards, 3 schematic outbound route segments, 3 optional focus regions, sourced notes, and a local photograph.
+A local, static storytelling atlas following the **Baitlas Design** file architecture. The published projects are `lewis_and_clark_expedition` and `big_bend`, each with an interactive map, timeline, place cards, and a Project Note.
 
 ## Build and view the MVP
 
@@ -12,9 +12,9 @@ npm run build
 npm run serve
 ```
 
-Open **http://127.0.0.1:8000/** for the highlights homepage. Read, Hike, and About have their own directory pages (`/read/`, `/hike/`, `/about/`); each collection links to project pages such as `/read/lewis_and_clark_expedition/`. Use an HTTP server; double-clicking `index.html` (`file://`) cannot load the JSON assets in browsers.
+Open **http://127.0.0.1:8000/** for the full-screen map tour. Content is the unified project directory at `/content/`; About remains at `/about/`. Existing project URLs such as `/read/lewis_and_clark_expedition/` and `/hike/big_bend/` remain valid. The former `/read/` and `/hike/` directory URLs redirect to Content. Use an HTTP server; double-clicking `index.html` (`file://`) cannot load the JSON assets in browsers.
 
-The map uses locally bundled Leaflet, Natural Earth geography, and local media. No API key, CDN, tile server, or network request is needed at runtime. Source links open the original references when clicked.
+The home tour and historical project use locally bundled Leaflet, Natural Earth geography, and local media. Big Bend uses OpenStreetMap tiles for trail detail. No API key or CDN is needed at runtime. Source links open the original references when clicked.
 
 ## Build and test
 
@@ -44,6 +44,7 @@ src/
 tests/                              Content and browser tests; ignored results/
 data/
   pages/about.md                    Site About copy
+  pages/directory.yaml              Tour order and curated Content rows
   shared/maps/                      Original supplied Natural Earth datasets
   projects/lewis_and_clark_expedition/
     project.yaml, sources.yaml, timeline.yaml, notes.md, cards.yaml
@@ -51,15 +52,19 @@ data/
     images/fort-clatsop.jpg
 dist/                               Complete deployable site; built locally and ignored by Git
   index.html
-  read/index.html, hike/index.html, about/index.html
+  content/index.html, about/index.html
+  read/index.html, hike/index.html  Legacy directory redirects
   read/lewis_and_clark_expedition/index.html
   resources/                       Files loaded by the pages
     app.js, app.css                 Bundled browser code and styles
     version.json                    Release identifier used to refresh cached pages
     LEAFLET-LICENSE.txt
-    projects.json                   Project listing
+    projects.json                   Shared project catalog
+    directory.json                  Curated tour and Content rows
+    home-basemap.geojson            Generated geographic home basemap
     projects/lewis_and_clark_expedition/
       project.json                  Metadata, sources, map config/features, timeline, cards, notes
+      thumbnail.svg                 Generated geographic card preview
       maps/basemap.geojson          Generated at build time
       images/fort-clatsop.jpg
 ```
@@ -69,7 +74,7 @@ The necessary basemap-format deviation is **GeoJSON instead of PMTiles**: the pr
 ## Author content
 
 - `data/pages/about.md`: all About copy. Use an introductory eyebrow paragraph, one H1, then the lead paragraph and article sections. The browser app supplies layout and typography. `build-content.js` sanitizes and embeds this into `dist/about/index.html`; rebuild after copy edits. Relative links resolve from the site root, including on repository subpaths.
-- `project.yaml`: title, descriptive metadata, and one required `category: Read` or `category: Hike`. Its `id` must match its folder name. The category determines the project's only collection and URL.
+- `project.yaml`: title, descriptive metadata, and one required `category: Read` or `category: Hike`. Its `id` must match its folder name. The category remains for existing project URLs and content-specific note credits. Optional `region`, `published` date, `featured`, and `home` focus anchor/bounds feed the shared catalog; `draft: true` excludes a project from the published site. A home anchor must lie inside its bounds. The tour uses only projects listed in `data/pages/directory.yaml`; each row lists ordered project IDs and is validated for unknown or duplicate entries.
 - `sources.yaml`: a `sources:` list of title and HTTPS URL pairs used for the article's references.
 - `maps/config.yaml`: `basemap: natural-earth` generates a basemap from `data/shared/maps/`, while `basemap: maps/custom.geojson` selects a project-supplied map. Its `source:` entry records the basemap's origin, datasets, license, and geographic caveat. It also holds Leaflet styles, visible bounds, and presentation fields such as attribution, marker pixel anchors, caption, period, disclaimer, and route/region notes. Custom GeoJSON features use `properties.kind` values `land`, `lakes`, or `rivers`.
 - `timeline.yaml`: dated events, each with a unique ID, a marker ID, summary, and source URL. Multiple events can refer to one place. Events are sorted by date during the build.
@@ -86,7 +91,7 @@ The content build checks schemas, coordinates, real calendar dates, duplicate ID
 
 Project pages open on a full-viewport map overview with the complete geography visible. The bottom two-row timeline selects a geographic focus without filtering routes or changing the Project Note. The fit icon above the zoom buttons restores the overview and clears the selection. Place cards start as compact, geographically anchored summaries; select a card or numbered marker for its detailed in-map state. The independent **The story** panel contains the full Project Note. It is a floating side panel on wide screens and a persistent preview with half and full reading states on narrow screens. Maps support dragging, touch zoom, zoom buttons, and keyboard panning. Mouse-wheel zoom is enabled on the Hike map and disabled on the Read map.
 
-Read and Hike are independent collections using the same Project Canvas renderer. Lewis & Clark belongs to Read; Big Bend belongs to Hike. About is a separate page. References remain in the Project Note. Big Bend's three hike lines are simplified from personal AllTrails GPX activity recordings. Its 45 trip photos are published as resized JPEGs with source metadata omitted. Thirty are matched to the recorded trails and appear as photo icons at close zoom; 11 other in-park photos and four outside-park photos appear at their GPS positions on the map. Nearby photos share one icon and open as a gallery. Two dashed drive lines are inferred from photo stops and National Park Service public road centerlines. The Hike map uses OpenStreetMap tiles for trail detail and a shaded National Park Service boundary.
+Home tours the authored project locations with a pause control. Manual interaction pauses the tour; reduced motion starts on a stable map. Content presents curated horizontal rows of the same canonical projects, with build-generated map previews. The header shares Content, About, and a persistent lights-off control. About is a separate page. References remain in the Project Note. Big Bend's three hike lines are simplified from personal AllTrails GPX activity recordings. Its 45 trip photos are published as resized JPEGs with source metadata omitted. Thirty are matched to the recorded trails and appear as photo icons at close zoom; 11 other in-park photos and four outside-park photos appear at their GPS positions on the map. Nearby photos share one icon and open as a gallery. Two dashed drive lines are inferred from photo stops and National Park Service public road centerlines. The Hike map uses OpenStreetMap tiles for trail detail and a shaded National Park Service boundary.
 
 Selected events have reloadable URLs, e.g. `/read/lewis_and_clark_expedition/#event=leave-clatsop`. Section and numbered reference links preserve the current project. Older query and hash links redirect to the new article URL. On GitHub Pages, directory routes use a trailing slash; a request without it may be redirected to the slash form.
 
@@ -98,11 +103,11 @@ The supplied Natural Earth datasets are public domain and represent **generalize
 
 ## GitHub Pages
 
-The workflow installs dependencies, builds `dist/`, runs content and desktop/mobile browser tests against `dist/` alone, then uploads that directory to GitHub Pages. Source files, original shapefiles, and `node_modules` are excluded from the deployed artifact. With the linked custom domain, public routes include `https://baitlas.com/`, `https://baitlas.com/read/`, `https://baitlas.com/about/`, and `https://baitlas.com/read/lewis_and_clark_expedition/`. Relative base paths also support the repository subpath on GitHub Pages. Deployment occurs on a push to `main` or manual workflow dispatch.
+The workflow installs dependencies, builds `dist/`, runs content and desktop/mobile browser tests against `dist/` alone, then uploads that directory to GitHub Pages. Source files, original shapefiles, and `node_modules` are excluded from the deployed artifact. With the linked custom domain, public routes include `https://baitlas.com/`, `https://baitlas.com/content/`, `https://baitlas.com/about/`, and `https://baitlas.com/read/lewis_and_clark_expedition/`. Relative base paths also support the repository subpath on GitHub Pages. Deployment occurs on a push to `main` or manual workflow dispatch.
 
 Each build gives pages and runtime assets a new release identifier. On load, a page checks the current identifier and reloads with a fresh URL if its HTML came from an older deployment. This covers normal browser and GitHub Pages caching once the new deployment is available at the origin; a deployment still in progress cannot be displayed early.
 
-Brand assets live in `public/` and are copied into `dist/` during content builds. The shared page template uses base-path-aware links for the favicon, touch icon, web manifest, and outlined light wordmark. The dark wordmark is included for a future dark theme; the site currently has one light theme.
+Brand assets live in `public/` and are copied into `dist/` during content builds. The shared page template uses base-path-aware links for the favicon, touch icon, web manifest, and both wordmarks. The lights-off control persists the chosen theme across pages.
 
 ## Map behavior
 

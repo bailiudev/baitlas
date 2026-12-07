@@ -4,3 +4,9 @@ subtitle: Three trails between the Chisos and the Rio Grande.
 description: Three recorded trails, 45 field photographs, and inferred drives within Big Bend National Park in February 2026.
 period: February 2026
 category: Hike
+region: Big Bend National Park, Texas
+published: 2026-02-22
+featured: true
+home:
+  anchor: [-103.31, 29.33]
+  bounds: [[-103.782242, 28.9718876], [-102.839989, 29.6950912]]

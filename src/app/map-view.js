@@ -6,21 +6,34 @@ export function createMap(element,data,onMarker) {
   const {features,basemap}=data;
   const config=data.map;
   const style=config.style;
+  const dark=()=>document.documentElement.dataset.theme==='dark';
+  const basemapStyle=kind=>{
+    if(!dark())return style[kind];
+    if(kind==='land')return {...style.land,color:'#45615c',fillColor:'#263e3d'};
+    if(kind==='lakes')return {...style.lakes,color:'#42656d',fillColor:'#274b55'};
+    return {...style.rivers,color:'#477078'};
+  };
   const zoom=config.zoom||{min:3,max:9,selected:6};
   const map=L.map(element,{zoomControl:false,attributionControl:!!(config.attribution||config.tileLayer),preferCanvas:true,minZoom:zoom.min,maxZoom:zoom.max,zoomSnap:0.25,maxBounds:config.extent.map(latLng),maxBoundsViscosity:config.tileLayer?1:0.8,scrollWheelZoom:!!config.photoMinZoom});
-  element.style.background=style.ocean;
+  element.style.background=dark()?'#172e34':style.ocean;
   L.control.zoom({position:'topright'}).addTo(map);
   L.control.scale({position:'bottomleft',imperial:false,maxWidth:100}).addTo(map);
   map.attributionControl?.setPrefix(false);
   const attribution=config.attribution;
   if(attribution)map.attributionControl.addAttribution(`<a href="${h(attribution.url)}">${h(attribution.title)}</a>${attribution.note?` · ${h(attribution.note)}`:''}`);
+  const baseLayers=[];
   if(config.tileLayer) {
     const credit=config.tileLayer.attribution;
     L.tileLayer(config.tileLayer.url,{maxZoom:zoom.max,attribution:`&copy; <a href="${h(credit.url)}">${h(credit.title)}</a>`}).addTo(map);
   } else {
     const baseRenderer=L.canvas({padding:0.5});
-    for(const kind of ['land','lakes','rivers']) L.geoJSON(basemap,{filter:f=>f.properties.kind===kind,style:style[kind],interactive:false,renderer:baseRenderer}).addTo(map);
+    for(const kind of ['land','lakes','rivers']) baseLayers.push(L.geoJSON(basemap,{filter:f=>f.properties.kind===kind,style:basemapStyle(kind),interactive:false,renderer:baseRenderer}).addTo(map));
   }
+  const themeObserver=new MutationObserver(()=>{
+    element.style.background=dark()?'#172e34':style.ocean;
+    ['land','lakes','rivers'].forEach((kind,i)=>baseLayers[i]?.setStyle(basemapStyle(kind)));
+  });
+  themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
   const graticule=L.layerGroup().addTo(map);
   const [[west,south],[east,north]]=config.extent;
   for(let lon=Math.ceil(west/5)*5;lon<=east;lon+=5)L.polyline([[south,lon],[north,lon]],{color:'#607976',weight:0.5,opacity:0.16,interactive:false}).addTo(graticule);
@@ -128,6 +141,6 @@ export function createMap(element,data,onMarker) {
     focusRoute(id){const feature=routeFeatures.find(f=>f.properties.id===id);if(feature)map.fitBounds(L.latLngBounds(feature.geometry.coordinates.map(latLng)),{padding:[45,55],maxZoom:zoom.selected,animate:false});},
     photoVisible(id){return photosEnabled&&(!photoById.get(id)?.properties.trail||map.getZoom()>=photoMinZoom);},
     toggle(name,visible){if(name==='photos'){photosEnabled=visible;updatePhotos();return;}const layer={routes:routeLayer,regions:regionLayer,markers:markerLayer}[name];if(layer)visible?map.addLayer(layer):map.removeLayer(layer);},
-    destroy(){observer.disconnect();map.remove();}
+    destroy(){observer.disconnect();themeObserver.disconnect();map.remove();}
   };
 }

@@ -1,0 +1,10 @@
+tour:
+  - lewis_and_clark_expedition
+  - big_bend
+collections:
+  - id: featured
+    title: Featured
+    projects: [lewis_and_clark_expedition, big_bend]
+  - id: all
+    title: All projects
+    projects: [big_bend, lewis_and_clark_expedition]

@@ -1,22 +1,47 @@
-import {escapeHTML as h} from './project-loader.js';
-export const projectURL=project=>`${project.category.toLowerCase()}/${encodeURIComponent(project.id)}/`;
+import {escapeHTML as h,versionedAsset} from './project-loader.js';
+
+export const projectURL=project=>project.url||`${project.category.toLowerCase()}/${encodeURIComponent(project.id)}/`;
 export const inCollection=(project,collection)=>project.category.toLowerCase()===collection;
-// Decorative contour drawing, not geographic data or a navigable route.
-function contours() {
-  return `<svg class="contour-art" viewBox="0 0 580 380" fill="none" aria-hidden="true"><defs><clipPath id="contour-clip"><rect width="580" height="380" rx="3"/></clipPath></defs><g clip-path="url(#contour-clip)" stroke="#a6b4a0" stroke-width=".8">${Array.from({length:13},(_,i)=>`<path d="M ${-100+i*13} ${330+i*17} C ${20+i*8} ${100+i*11}, ${180-i*3} ${350-i*12}, ${215+i*5} ${190-i*13} S ${420+i*12} ${15-i*8}, ${620+i*5} ${100+i*14}"/>`).join('')}<path d="M85 286C150 240 178 300 230 209S335 151 379 100S430 105 476 66" stroke="#ad704d" stroke-width="2" stroke-dasharray="4 7"/><g fill="#f7f5ee" stroke="#526d56" stroke-width="1.5"><circle cx="85" cy="286" r="6"/><circle cx="230" cy="209" r="6"/><circle cx="379" cy="100" r="6"/><circle cx="476" cy="66" r="6"/></g></g><path d="M510 296v42m-6-33 6-9 6 9" stroke="#71836d"/><text x="510" y="283" fill="#71836d" text-anchor="middle" font-size="10" font-family="Arial">N</text></svg>`;
+
+function card(project){
+  const meta=[project.region,project.period].filter(Boolean).join(' · ');
+  return `<li class="directory-item"><a class="directory-card" href="${h(projectURL(project))}" data-project-id="${h(project.id)}"><span class="directory-image">${project.thumbnail?`<img src="${h(versionedAsset(project.thumbnail))}" alt="" width="640" height="360" loading="lazy">`:''}</span><span class="directory-card-title">${h(project.title)}</span>${meta?`<span class="directory-card-meta">${h(meta)}</span>`:''}</a></li>`;
 }
-function articleRow(p,collection,index=0) {
-  return `<li><a class="article-row" href="${h(projectURL(p))}"><span class="article-number">${String(index+1).padStart(2,'0')}</span><div class="article-info"><p class="eyebrow">${h(collection==='hike'?'ROUTES & LANDSCAPES':'HISTORY & EXPLORATION')}</p><h2>${h(p.title)}</h2><p>${h(p.description)}</p></div><span class="article-period">${h(p.period)}</span><span class="article-arrow" aria-hidden="true">↗</span></a></li>`;
+function row(collection,projects){
+  const id=`row-${collection.id}`;
+  return `<section class="directory-section" aria-labelledby="${h(id)}"><div class="directory-row-head"><h2 id="${h(id)}">${h(collection.title)}</h2><div class="directory-arrows"><button type="button" data-row-step="-1" aria-label="Scroll ${h(collection.title)} left">←</button><button type="button" data-row-step="1" aria-label="Scroll ${h(collection.title)} right">→</button></div></div><ul class="directory-row" tabindex="0" aria-label="${h(collection.title)} projects">${projects.map(card).join('')}</ul></section>`;
 }
-export function renderHome(container,catalog) {
-  const featured=catalog.find(project=>project.category==='Read')||catalog[0];
-  container.innerHTML=`<section class="home-hero"><div class="hero-copy"><p class="eyebrow"><span class="tiny-line"></span> STORIES GROUNDED IN PLACE</p><h1>Go a little<br><em>further.</em></h1><p>Follow a river. Trace a journey.<br>Find the story a place has to tell.</p><a class="underlined-link" href="read/">Open the atlas <span aria-hidden="true">↗</span></a></div><div class="hero-art">${contours()}<span class="art-caption">A line to follow. A story to unfold.</span></div></section>
-  <section class="highlights" aria-labelledby="highlights-heading"><div class="section-label"><h2 id="highlights-heading" class="eyebrow">FROM THE ATLAS</h2><a href="read/">All stories ↗</a></div>${featured?`<a class="featured-story" href="${h(projectURL(featured))}"><div class="feature-symbol" aria-hidden="true"><span>W</span><svg viewBox="0 0 180 110" fill="none"><path d="M10 74 44 68 62 39 82 54 100 26 119 43 150 33 170 39" stroke="#9eaa91"/><path d="M10 83C35 73 46 92 65 66S89 80 110 54 140 59 170 47" stroke="#ac704d" stroke-width="2" stroke-dasharray="4 5"/><circle cx="10" cy="83" r="4" fill="#556e56"/><circle cx="170" cy="47" r="4" fill="#556e56"/></svg><small>${h(featured.period)}</small></div><div><p class="eyebrow">FEATURED JOURNEY</p><h2>${h(featured.title)}</h2><p>${h(featured.description)}</p></div><span class="feature-open">Explore the story <span aria-hidden="true">↗</span></span></a>`:'<p>The first stories are on their way.</p>'}</section>
-  <section class="collection-links" aria-label="Explore the collections"><a href="read/"><span class="eyebrow">01 / READ</span><h2>Travel through a story.</h2><p>Maps, moments, and the people in between.</p><span aria-hidden="true">↗</span></a><a href="hike/"><span class="eyebrow">02 / HIKE</span><h2>Look closer at the route.</h2><p>A collection for exploring journeys through place.</p><span aria-hidden="true">↗</span></a></section>`;
-}
-export function renderCollection(container,catalog,collection) {
-  const hike=collection==='hike', articles=catalog.filter(p=>inCollection(p,collection));
-  container.innerHTML=`<section class="collection-heading"><p class="eyebrow">THE ${hike?'ROUTE':'READING'} COLLECTION</p><h1>${hike?'Follow the route.':'Get lost in a story.'}</h1><p>${hike?'Explore the places and landscapes along a journey.':'Journeys through time, anchored in place.'}</p></section><section class="article-list-section" aria-label="${hike?'Hike':'Read'} articles"><div class="section-label"><h2 class="eyebrow">${hike?'ROUTES & FIELD NOTES':'STORIES & EXPEDITIONS'}</h2><span>${articles.length} ${articles.length===1?'article':'articles'}</span></div><ul class="article-list">${articles.map((p,i)=>articleRow(p,collection,i)).join('')}</ul>${!articles.length?'<p class="empty-collection">New articles are on their way.</p>':''}</section>`;
+export function renderCollection(container,catalog,config={}) {
+  const byId=new Map(catalog.map(p=>[p.id,p]));
+  let collections=Array.isArray(config.collections)?config.collections:[];
+  if(!collections.length)collections=[{id:'all',title:'All projects',projects:catalog.map(p=>p.id)}];
+  const rows=collections.map(collection=>({collection,projects:[...new Set(collection.projects||[])].map(id=>byId.get(id)).filter(Boolean)})).filter(item=>item.projects.length);
+  const covered=new Set(rows.flatMap(row=>row.projects.map(p=>p.id)));
+  const remaining=catalog.filter(p=>!covered.has(p.id));
+  if(remaining.length)rows.push({collection:{id:'all-projects',title:'All projects'},projects:remaining});
+  container.innerHTML=`<div class="directory-page"><header class="directory-heading"><p class="eyebrow">THE ATLAS</p><h1>Content</h1><p>Explore every project, anchored in place.</p></header>${rows.map(({collection,projects})=>row(collection,projects)).join('')||'<p class="directory-empty">Projects are on their way.</p>'}</div>`;
+  for(const image of container.querySelectorAll('.directory-image img')){
+    image.addEventListener('error',()=>{image.hidden=true;});
+    if(image.complete&&!image.naturalWidth)image.hidden=true;
+  }
+  for(const section of container.querySelectorAll('.directory-section')){
+    const track=section.querySelector('.directory-row');
+    const buttons=[...section.querySelectorAll('[data-row-step]')];
+    const update=()=>{const end=track.scrollWidth-track.clientWidth;buttons[0].disabled=track.scrollLeft<2;buttons[1].disabled=track.scrollLeft>=end-2||end<2;};
+    buttons.forEach(button=>button.addEventListener('click',()=>track.scrollBy({left:Number(button.dataset.rowStep)*Math.max(track.clientWidth*.85,230),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})));
+    track.addEventListener('scroll',update,{passive:true});
+    new ResizeObserver(update).observe(track);
+    update();
+    const key=`baitlas-row-${section.querySelector('h2').id}`;
+    const saved=Number(sessionStorage.getItem(key));if(Number.isFinite(saved))track.scrollLeft=saved;
+    track.addEventListener('scroll',()=>sessionStorage.setItem(key,String(track.scrollLeft)),{passive:true});
+    let touchX=null,moved=false;
+    track.addEventListener('touchstart',e=>{touchX=e.touches[0]?.clientX;moved=false;},{passive:true});
+    track.addEventListener('touchmove',e=>{if(touchX!==null&&Math.abs(e.touches[0].clientX-touchX)>8)moved=true;},{passive:true});
+    track.addEventListener('click',e=>{if(moved){e.preventDefault();moved=false;}},true);
+  }
+  const y=Number(sessionStorage.getItem('baitlas-content-y'));if(Number.isFinite(y))requestAnimationFrame(()=>scrollTo(0,y));
+  addEventListener('pagehide',()=>sessionStorage.setItem('baitlas-content-y',String(scrollY)),{once:true});
 }
 export function renderAbout(container) {
   const section=container.querySelector('.about-page');

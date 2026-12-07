@@ -86,22 +86,83 @@ test('project navigation floats over map and canvas surfaces stay translucent',a
     for(const name of ['card','timeline','button','note'])expect(styles[name]).toBeCloseTo(.6,2);
   }
   await page.getByRole('link',{name:'BAItlas home'}).click();
-  await expect(page.locator('.featured-story')).toBeVisible();
+  await expect(page.locator('.home-map-shell')).toBeVisible();
 });
 
-test('catalog, About, and project routes remain available',async({page})=>{
+test('home tour, unified Content, About, and project routes remain available',async({page})=>{
   await page.goto('/');
-  await expect(page.locator('.featured-story')).toHaveAttribute('href','read/lewis_and_clark_expedition/');
-  await page.getByRole('link',{name:'Read',exact:true}).click();
-  await expect(page.locator('.article-row')).toHaveCount(1);
-  await page.locator('.article-row').click();
+  await expect(page.locator('.home-map-shell')).toBeVisible();
+  await expect(page.locator('.home-project-tooltip .home-project-link')).toHaveAttribute('href','read/lewis_and_clark_expedition/');
+  await expect(page.getByRole('button',{name:'Pause map tour'})).toBeVisible();
+  await page.getByRole('button',{name:'Pause map tour'}).click();
+  await expect(page.getByRole('button',{name:'Play map tour'})).toBeVisible();
+  await page.getByRole('button',{name:'Play map tour'}).click();
+  await page.getByRole('link',{name:'Content',exact:true}).click();
+  await expect(page.locator('.directory-card')).toHaveCount(4);
+  await page.locator('.directory-card[href="read/lewis_and_clark_expedition/"]').first().click();
   await expect(page.locator('.project-heading h1')).toHaveText('Lewis & Clark Expedition');
-  await page.getByRole('link',{name:'Hike',exact:true}).click();
-  await expect(page.locator('.article-row')).toHaveCount(1);
-  await page.locator('.article-row').click();
+  await page.getByRole('link',{name:'Content',exact:true}).click();
+  await page.locator('.directory-card[href="hike/big_bend/"]').first().click();
   await expect(page.locator('.project-heading h1')).toHaveText('Big Bend');
   await page.getByRole('link',{name:'About',exact:true}).click();
   await expect(page.locator('.about-page h1')).toBeVisible();
+});
+
+test('home and Content stay usable across themes and viewport sizes',async({page},testInfo)=>{
+  await page.goto('/');
+  await expect(page.locator('.home-project-link')).toBeVisible();
+  const viewport=page.viewportSize();
+  await page.screenshot({path:testInfo.outputPath('home-light.png')});
+  await page.getByRole('button',{name:'Turn lights off'}).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+  await page.screenshot({path:testInfo.outputPath('home-dark.png')});
+  await page.locator('#home-map').dispatchEvent('pointerdown');
+  await expect(page.getByRole('button',{name:'Play map tour'})).toBeVisible();
+  expect(await page.evaluate(()=>({scroll:document.documentElement.scrollHeight,view:innerHeight,width:document.documentElement.scrollWidth,inner:innerWidth}))).toMatchObject({view:viewport.height,inner:viewport.width});
+  await page.getByRole('link',{name:'Content',exact:true}).click();
+  await expect(page.locator('.directory-section')).toHaveCount(2);
+  await expect(page.locator('.directory-card')).toHaveCount(4);
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+  await page.screenshot({path:testInfo.outputPath('content-dark.png')});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+  await page.getByRole('button',{name:'Turn lights on'}).click();
+  await page.screenshot({path:testInfo.outputPath('content-light.png')});
+  await page.goto('/read/');
+  await expect(page).toHaveURL(/\/content\/$/);
+});
+
+test('tour advances after a readable dwell and reduced motion keeps a stable stop',async({page},testInfo)=>{
+  if(testInfo.project.name==='mobile')return;
+  await page.goto('/');
+  await expect(page.locator('.home-project-link')).toHaveAttribute('href','read/lewis_and_clark_expedition/');
+  await expect(page.locator('.home-project-link')).toHaveAttribute('href','hike/big_bend/',{timeout:16000});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.reload();
+  await expect(page.getByRole('button',{name:'Play map tour'})).toBeVisible();
+  await expect(page.locator('.home-project-link')).toHaveAttribute('href','read/lewis_and_clark_expedition/');
+});
+
+test('project theme changes map colors without losing the selected moment',async({page},testInfo)=>{
+  await openCanvas(page);
+  await page.locator('[data-event="great-falls"]').click();
+  await page.getByRole('button',{name:'Turn lights off'}).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+  await expect(page.locator('[data-event="great-falls"]')).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('#map')).toHaveCSS('background-color','rgb(23, 46, 52)');
+  await page.screenshot({path:testInfo.outputPath('project-dark.png')});
+  await page.getByRole('button',{name:'Turn lights on'}).click();
+  await expect(page.locator('#map')).toHaveCSS('background-color','rgb(220, 232, 230)');
+});
+
+test('empty catalog and missing home map data keep navigation usable',async({page})=>{
+  await page.route('**/resources/projects.json*',route=>route.fulfill({contentType:'application/json',body:'[]'}));
+  await page.route('**/resources/home-basemap.geojson*',route=>route.abort());
+  await page.goto('/');
+  await expect(page.locator('.home-map-shell')).toBeVisible();
+  await expect(page.locator('#tour-toggle')).toBeHidden();
+  await page.getByRole('link',{name:'Content',exact:true}).click();
+  await expect(page.locator('.directory-empty')).toBeVisible();
+  await expect(page.getByRole('link',{name:'About',exact:true})).toBeVisible();
 });
 
 test('overview, timeline focus, two rows and clear selection',async({page})=>{

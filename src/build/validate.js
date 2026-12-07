@@ -22,6 +22,13 @@ export function coordinate(c) {
 }
 export function validateContent(project, map, timeline, features, cards, sources) {
   validateSchema(project,map,timeline,sources);
+  if(project.published){const date=new Date(`${project.published}T00:00:00Z`);if(Number.isNaN(date.valueOf())||date.toISOString().slice(0,10)!==project.published)throw new Error(`Invalid published date: ${project.published}`);}
+  if(project.home){
+    coordinate(project.home.anchor);
+    project.home.bounds.forEach(coordinate);
+    const [sw,ne]=project.home.bounds;
+    if(sw[0]>=ne[0]||sw[1]>=ne[1]||project.home.anchor[0]<sw[0]||project.home.anchor[0]>ne[0]||project.home.anchor[1]<sw[1]||project.home.anchor[1]>ne[1])throw new Error(`Invalid home bounds for ${project.id}`);
+  }
   const ids=new Set();
   for (const f of features) {
     if(f.type!=='Feature' || !f.properties || !/^[a-z0-9_-]+$/.test(f.properties.id)) throw new Error('Invalid feature identity');
