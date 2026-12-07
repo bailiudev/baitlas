@@ -99,6 +99,7 @@ test('world-map home, requested Content rows, About, and project routes remain a
   await expect(page.locator('.directory-section h2')).toHaveText(['History',"Bai's Journey: National Parks"]);
   await expect(page.locator('.directory-card')).toHaveCount(2);
   await expect(page.locator('.directory-heading')).toHaveCount(0);
+  await expect(page.locator('.site-footer')).toBeHidden();
   await page.locator('.directory-card[href="read/lewis_and_clark_expedition/"]').first().click();
   await expect(page.locator('.project-heading h1')).toHaveText('Lewis & Clark Expedition');
   await page.getByRole('link',{name:'Content',exact:true}).click();
@@ -117,7 +118,6 @@ test('home and Content stay usable across themes and viewport sizes',async({page
   await page.getByRole('button',{name:'Turn lights off'}).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
   await page.screenshot({path:testInfo.outputPath('home-dark.png')});
-  await page.locator('#home-map').dispatchEvent('pointerdown');
   expect(await page.evaluate(()=>({scroll:document.documentElement.scrollHeight,view:innerHeight,width:document.documentElement.scrollWidth,inner:innerWidth}))).toMatchObject({view:viewport.height,inner:viewport.width});
   await page.getByRole('link',{name:'Content',exact:true}).click();
   await expect(page.locator('.directory-section')).toHaveCount(2);
@@ -131,16 +131,19 @@ test('home and Content stay usable across themes and viewport sizes',async({page
   await expect(page).toHaveURL(/\/content\/$/);
 });
 
-test('world map pans horizontally and reduced motion keeps it still',async({page})=>{
+test('world map moves continuously after pointer interaction and with reduced motion enabled',async({page})=>{
   await page.goto('/');
   const pane=page.locator('.leaflet-map-pane');
-  const before=await pane.evaluate(el=>el.style.transform);
-  await expect.poll(()=>pane.evaluate(el=>el.style.transform),{timeout:10000}).not.toBe(before);
+  const position=()=>pane.evaluate(el=>new DOMMatrixReadOnly(getComputedStyle(el).transform).m41);
+  const before=await position();
+  await expect.poll(position,{timeout:7000}).toBeLessThan(before-35);
+  await page.locator('#home-map').dispatchEvent('pointerdown');
+  const after=await position();
+  await expect.poll(position,{timeout:7000}).toBeLessThan(after-35);
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.reload();
-  const still=await pane.evaluate(el=>el.style.transform);
-  await page.waitForTimeout(2500);
-  expect(await pane.evaluate(el=>el.style.transform)).toBe(still);
+  const reducedStart=await position();
+  await expect.poll(position,{timeout:7000}).toBeLessThan(reducedStart-35);
 });
 
 test('project theme changes map colors without losing the selected moment',async({page},testInfo)=>{

@@ -154,6 +154,7 @@ body.home-page{overflow:hidden}
 
 /* Unified directory. */
 body[data-page="content"] main{max-width:none;padding:0 max(22px,4vw)}
+body[data-page="content"] .site-footer{display:none}
 .directory-page{max-width:1480px;margin:auto;padding:112px 0 70px}
 .directory-section{margin:0 0 44px}
 .directory-row-head{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:12px}
