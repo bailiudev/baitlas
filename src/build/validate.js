@@ -40,6 +40,7 @@ export function validateContent(project, map, timeline, features, cards, sources
       if(g?.type!=='Point') throw new Error(`${kind} ${id} must be a Point`);
       coordinate(g.coordinates);
       if(kind==='marker' && !cards[id]) throw new Error(`Missing card for ${id}`);
+      if(kind==='marker' && f.properties.period!==undefined && (typeof f.properties.period!=='string'||!f.properties.period.trim())) throw new Error(`Invalid place period for ${id}`);
       if(kind==='marker' && f.properties.photo && !/^images\/[a-zA-Z0-9_.-]+\.jpe?g$/.test(f.properties.image||'')) throw new Error(`Invalid photo image for ${id}`);
       if(kind==='marker' && f.properties.photo && !/^images\/thumb_[a-zA-Z0-9_.-]+\.jpe?g$/.test(f.properties.thumbnail||'')) throw new Error(`Invalid photo thumbnail for ${id}`);
       if(kind==='label' && (typeof f.properties.text!=='string' || !f.properties.text.trim() || !['ocean','mountain','river'].includes(f.properties.style))) throw new Error(`Invalid label: ${id}`);
@@ -62,6 +63,22 @@ export function validateContent(project, map, timeline, features, cards, sources
   }
   const markers=new Set(features.filter(f=>f.properties.kind==='marker').map(f=>f.properties.id));
   const routes=new Set(features.filter(f=>f.properties.kind==='route').map(f=>f.properties.id));
+  const areas=new Set(features.filter(f=>f.properties.kind==='region'||f.properties.kind==='route').map(f=>f.properties.id));
+  const places=new Set(features.filter(f=>f.properties.kind==='marker'&&!f.properties.photo).map(f=>f.properties.id));
+  const chapterIds=new Set(), chapterFeatures=new Set();
+  for(const chapter of map.chapters||[]) {
+    if(chapterIds.has(chapter.id)) throw new Error(`Duplicate chapter: ${chapter.id}`);
+    chapterIds.add(chapter.id);
+    coordinate(chapter.anchor);
+    const [[west,south],[east,north]]=map.bounds;
+    if(chapter.anchor[0]<west||chapter.anchor[0]>east||chapter.anchor[1]<south||chapter.anchor[1]>north) throw new Error(`Chapter anchor outside overview: ${chapter.id}`);
+    for(const id of chapter.features) {
+      if(!areas.has(id)) throw new Error(`Unknown route or region ${id} in chapter ${chapter.id}`);
+      if(chapterFeatures.has(id)) throw new Error(`Route or region ${id} belongs to more than one chapter`);
+      chapterFeatures.add(id);
+    }
+    for(const id of chapter.places) if(!places.has(id)) throw new Error(`Unknown place ${id} in chapter ${chapter.id}`);
+  }
   for(const id of Object.keys(cards))if(!markers.has(id))throw new Error(`Card has no marker: ${id}`);
   for(const id of Object.keys(map.markerAnchors||{}))if(!markers.has(id))throw new Error(`Unknown marker anchor: ${id}`);
   const eventIds=new Set();

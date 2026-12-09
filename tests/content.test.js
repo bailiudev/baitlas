@@ -111,6 +111,16 @@ test('map configuration and sources are authored separately from project metadat
  assert.equal(compiled.map.caption,map.caption);
  assert.equal(compiled.map.basemap,'resources/projects/lewis_and_clark_expedition/maps/basemap.geojson');
  assert.deepEqual(compiled.map.style,map.style);
+ assert.deepEqual(compiled.map.chapters,map.chapters);
+});
+
+test('rejects ambiguous chapters and missing map references',async()=>{
+ const invalid=await fixture();
+ invalid[1].chapters[0].places.push('unknown-place');
+ assert.throws(()=>validateContent(...invalid),/Unknown place/);
+ const duplicate=await fixture();
+ duplicate[1].chapters[1].features.push(duplicate[1].chapters[0].features[0]);
+ assert.throws(()=>validateContent(...duplicate),/belongs to more than one chapter/);
 });
 test('rejects malformed project sources and map provenance',async()=>{
  const a=await fixture();a[5].sources[0].url='http://example.com';

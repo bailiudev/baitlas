@@ -18,6 +18,6 @@ Fort Clatsop sheltered the party during the rainy winter of 1805–1806. Prepari
 
 The basemap uses the supplied **Natural Earth 1:10 million** land, lake, and river datasets. These depict generalized modern geography; river channels, reservoirs, and coastlines are not a reconstruction of 1804. Natural Earth data is [public domain](https://www.naturalearthdata.com/about/terms-of-use/).
 
-Colored dashed lines connect selected outbound waypoints. They are **schematic**, do not follow every river bend, and omit the separate 1806 return branches. The timeline includes the return. Markers are approximate geographic anchors, not exact campsites. In particular, Fort Mandan’s original location is uncertain.
+Colored dashed lines connect selected outbound waypoints. They are **schematic**, do not follow every river bend, and omit the separate 1806 return branches. Key dates in the project story includes the return. Markers are approximate geographic anchors, not exact campsites. In particular, Fort Mandan’s original location is uncertain.
 
 Shaded regions are optional editorial focus areas, not tribal territories or historical boundaries. This is a reading map, not a hiking or navigation guide.

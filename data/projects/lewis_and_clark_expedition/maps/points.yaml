@@ -13,6 +13,7 @@ markers:
     source: "https://www.nps.gov/mnrr/learn/historyculture/the-lewis-and-clark-expedition.htm"
   - id: fort-mandan
     title: Fort Mandan
+    period: Nov 1804–Apr 1805
     coordinates: [-101.47, 47.29]
     category: Winter camp
     location_note: "Approximate historic area, not the modern replica. The original fort location is uncertain."
@@ -43,6 +44,7 @@ markers:
     source: "https://www.nps.gov/subjects/travellewisandclark/expedition-by-date.htm"
   - id: fort-clatsop
     title: Fort Clatsop
+    period: Dec 1805–Mar 1806
     coordinates: [-123.88, 46.134]
     category: Winter camp
     location_note: Modern reconstructed fort near the historical site.

@@ -49,6 +49,36 @@ markerAnchors:
   lost-mine: [0, 26]
 routeNote: Recorded GPS track
 regionNote: ""
+chapters:
+  - id: emory
+    title: Emory Peak loop
+    period: Feb 21, 2026
+    anchor: [-103.30519, 29.24602]
+    features: [emory]
+    places: [emory-peak]
+    summary: The 16.7-mile loop climbs from Chisos Basin to Emory Peak, continues along the South Rim, and returns through Boot Canyon.
+  - id: lost
+    title: Lost Mine Trail
+    period: Feb 21, 2026
+    anchor: [-103.26667, 29.26703]
+    features: [lost]
+    places: [lost-mine]
+    summary: A separate 5.1-mile out-and-back ends at an overlook above the Chisos Mountains. The trip photos catch the late light near the top.
+  - id: santa
+    title: Santa Elena Canyon
+    period: Feb 22, 2026
+    anchor: [-103.61981, 29.16306]
+    features: [santa]
+    places: [santa-elena]
+    summary: The 2.5-mile walk follows the Rio Grande into Santa Elena Canyon, where steep rock walls rise above the river.
+  - id: park
+    title: Around the park
+    period: Feb 21–22, 2026
+    anchor: [-103.22, 29.50]
+    features: [big-bend-national-park, drive-day1, drive-day2]
+    places: []
+    regionalPhotos: true
+    summary: The drives trace photo stops around Big Bend, including several outside the park boundary. The dashed lines are estimates based on those stops and public road data.
 bounds:
   - [-103.782242, 28.9718876]
   - [-102.839989, 29.6950912]

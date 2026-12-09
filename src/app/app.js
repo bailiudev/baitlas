@@ -42,10 +42,8 @@ try {
       }else if(page==='project'&&projectId){
         if(!catalog.some(p=>p.id===projectId))throw new Error('This project could not be found.');
         const data=await loadProject(projectId);
-        const event=location.hash.startsWith('#event=')?decodeURIComponent(location.hash.slice(7)):undefined;
-        const projectView=renderProject(main,data,event);
+        renderProject(main,data);
         document.title=`${data.project.title} · Baitlas`;
-        if(location.hash==='#map-notes'||location.hash.startsWith('#section-')||location.hash.startsWith('#reference-'))projectView.openNoteAt(location.hash.slice(1));
       }else if(page==='content'){
         const config=await fetchData('resources/directory.json').catch(()=>({}));
         renderCollection(main,catalog,config);document.title='Content · Baitlas';

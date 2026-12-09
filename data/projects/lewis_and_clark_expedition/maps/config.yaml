@@ -32,6 +32,28 @@ markerAnchors:
   fort-clatsop: [14, -2]
 routeNote: Schematic outbound route
 regionNote: Editorial focus area · approximate
+chapters:
+  - id: missouri
+    title: Up the Missouri
+    period: May–Nov 1804
+    anchor: [-96.408, 42.453]
+    features: [missouri, mandan-country]
+    places: [camp-dubois, floyd, fort-mandan]
+    summary: The party left Camp Dubois and followed the Missouri upstream. Mandan and Hidatsa communities were central to its first winter.
+  - id: upper-missouri
+    title: Toward the divide
+    period: Apr–Aug 1805
+    anchor: [-108.5, 47.6]
+    features: [upper-missouri, mountain-crossing]
+    places: [fort-mandan, great-falls, lemhi-pass]
+    summary: After leaving Fort Mandan, the party portaged around the Great Falls and continued west to Lemhi Pass on the Continental Divide.
+  - id: pacific
+    title: Across to the Pacific
+    period: Aug 1805–Mar 1806
+    anchor: [-120.7, 45.72]
+    features: [pacific, lower-columbia]
+    places: [lemhi-pass, weippe, chinook-point, fort-clatsop]
+    summary: Nez Perce hosts welcomed the travelers at Weippe Prairie. Farther west, the party reached the Pacific and spent the rainy winter at Fort Clatsop.
 bounds:
   - [-125, 37]
   - [-89, 50]
