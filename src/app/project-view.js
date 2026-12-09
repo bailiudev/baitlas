@@ -230,7 +230,8 @@ export function renderProject(container,data) {
     showLabels();
     noteContent.scrollTop=0;
     status.textContent=chapter?.title||'Project overview';
-    reset.setAttribute('aria-label',chapter?'Fit chapter map':'Fit complete project map');
+    reset.setAttribute('aria-label',chapter?'Return to project overview':'Fit complete project map');
+    reset.title=chapter?'Return to overview':'Fit map';
     updateNote();
     refreshMap();
   }
@@ -307,9 +308,7 @@ export function renderProject(container,data) {
     return true;
   }
 
-  function overview(event){
-    if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
-    event.preventDefault();
+  function overview(){
     const previous=chapter;
     applyView(null);
     writeLocation();
@@ -347,8 +346,15 @@ export function renderProject(container,data) {
     setSheet(layoutMode==='stack'&&sheetMode==='full'?'default':'hidden');
     if(collapse.hidden) expand.focus({preventScroll:true});
   };
-  reset.onclick=()=>{cameraMode='fit';refreshMap();};
-  overviewLink.onclick=overview;
+  reset.onclick=()=>{
+    if(chapter) overview();
+    else {cameraMode='fit';refreshMap();}
+  };
+  overviewLink.onclick=event=>{
+    if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    event.preventDefault();
+    overview();
+  };
   map.map.on('dragstart',()=>{cameraMode='free';});
   element.addEventListener('wheel',()=>{cameraMode='free';},{passive:true});
   element.addEventListener('pointerdown',()=>{cameraMode='free';});
