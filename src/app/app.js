@@ -1,5 +1,5 @@
 import './styles.css';
-import {fetchData,loadProject,escapeHTML as h} from './project-loader.js';
+import {fetchData,loadProject,versionedAsset,escapeHTML as h} from './project-loader.js';
 import {renderProject} from './project-view.js';
 import {renderCollection,renderAbout,projectURL} from './pages-view.js';
 import {renderHome} from './home-view.js';
@@ -16,7 +16,7 @@ function setTheme(theme){
   localStorage.setItem('baitlas-theme',theme);
   themeButton.setAttribute('aria-label',theme==='dark'?'Turn lights on':'Turn lights off');
   themeButton.setAttribute('aria-pressed',String(theme==='dark'));
-  document.querySelector('.brand img').src=new URL(`brand/logo-${theme==='dark'?'dark':'light'}.svg`,document.baseURI).href;
+  document.querySelector('.brand img').src=versionedAsset(`logo-${theme==='dark'?'dark':'light'}.svg`);
   document.querySelector('meta[name="theme-color"]').content=theme==='dark'?'#172b2b':'#f6f4ec';
 }
 setTheme(localStorage.getItem('baitlas-theme')==='dark'?'dark':'light');
@@ -39,11 +39,11 @@ try {
         const url=new URL(projectURL(legacyProject),document.baseURI);
         if(legacyEvent)url.hash=`event=${encodeURIComponent(legacyEvent)}`;
         location.replace(url.href);
-      }else if((page==='read'||page==='hike')&&projectId){
+      }else if(page==='project'&&projectId){
         if(!catalog.some(p=>p.id===projectId))throw new Error('This project could not be found.');
         const data=await loadProject(projectId);
         const event=location.hash.startsWith('#event=')?decodeURIComponent(location.hash.slice(7)):undefined;
-        const projectView=renderProject(main,data,page,event);
+        const projectView=renderProject(main,data,event);
         document.title=`${data.project.title} · Baitlas`;
         if(location.hash==='#map-notes'||location.hash.startsWith('#section-')||location.hash.startsWith('#reference-'))projectView.openNoteAt(location.hash.slice(1));
       }else if(page==='content'){

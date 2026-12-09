@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
-const lewis='/read/lewis_and_clark_expedition/';
-const bigBend='/hike/big_bend/';
+const lewis='/lewis_and_clark_expedition/';
+const bigBend='/big_bend/';
 
 test('stale HTML refreshes to the current deployment',async({page})=>{
   const html=await readFile(new URL('../dist/about/index.html',import.meta.url),'utf8');
@@ -25,6 +25,10 @@ test('brand assets resolve on root and nested pages',async({page})=>{
     });
     expect(assets).toHaveLength(4);
     expect(assets.every(asset=>asset.status===200)).toBe(true);
+    await page.getByRole('button',{name:'Turn lights off'}).click();
+    await expect(logo).toHaveAttribute('src',/\/logo-dark\.svg\?v=/);
+    await expect.poll(()=>logo.evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
+    await page.getByRole('button',{name:'Turn lights on'}).click();
   }
 });
 
@@ -89,10 +93,12 @@ test('project navigation floats over map and canvas surfaces stay translucent',a
   await expect(page.locator('.home-map-shell')).toBeVisible();
 });
 
-test('world-map home, requested Content rows, About, and project routes remain available',async({page})=>{
+test('Home and Content link to flat project routes and About opens separately',async({page})=>{
   await page.goto('/');
   await expect(page.locator('.home-map-shell')).toBeVisible();
   await expect(page.locator('.home-project-tooltip .home-project-link')).toHaveCount(2);
+  await expect(page.locator('.home-project-link[href="lewis_and_clark_expedition/"]')).toHaveCount(1);
+  await expect(page.locator('.home-project-link[href="big_bend/"]')).toHaveCount(1);
   await expect(page.locator('.leaflet-control-zoom,.home-map-credit,.home-tour-bar')).toHaveCount(0);
   expect(await page.locator('#home-map').evaluate(el=>el.getBoundingClientRect().height)).toBe(page.viewportSize().height);
   await page.getByRole('link',{name:'Content',exact:true}).click();
@@ -100,13 +106,25 @@ test('world-map home, requested Content rows, About, and project routes remain a
   await expect(page.locator('.directory-card')).toHaveCount(2);
   await expect(page.locator('.directory-heading')).toHaveCount(0);
   await expect(page.locator('.site-footer')).toBeHidden();
-  await page.locator('.directory-card[href="read/lewis_and_clark_expedition/"]').first().click();
+  await page.locator('.directory-card[href="lewis_and_clark_expedition/"]').click();
+  await expect(page).toHaveURL(lewis);
   await expect(page.locator('.project-heading h1')).toHaveText('Lewis & Clark Expedition');
   await page.getByRole('link',{name:'Content',exact:true}).click();
-  await page.locator('.directory-card[href="hike/big_bend/"]').first().click();
+  await page.locator('.directory-card[href="big_bend/"]').click();
+  await expect(page).toHaveURL(bigBend);
   await expect(page.locator('.project-heading h1')).toHaveText('Big Bend');
   await page.getByRole('link',{name:'About',exact:true}).click();
   await expect(page.locator('.about-page h1')).toBeVisible();
+});
+
+test('legacy home links reach the new project routes while retired paths return 404',async({page,request})=>{
+  await page.goto('/?page=read&project=lewis_and_clark_expedition#event=leave-clatsop');
+  await expect(page).toHaveURL(`${lewis}#event=leave-clatsop`);
+  await page.goto('/#lewis_and_clark_expedition/leave-clatsop');
+  await expect(page).toHaveURL(`${lewis}#event=leave-clatsop`);
+  for(const route of ['/read/','/hike/',`/read${lewis}`,`/hike${bigBend}`]){
+    expect((await request.get(route)).status()).toBe(404);
+  }
 });
 
 test('home and Content stay usable across themes and viewport sizes',async({page},testInfo)=>{
@@ -127,8 +145,6 @@ test('home and Content stay usable across themes and viewport sizes',async({page
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
   await page.getByRole('button',{name:'Turn lights on'}).click();
   await page.screenshot({path:testInfo.outputPath('content-light.png')});
-  await page.goto('/read/');
-  await expect(page).toHaveURL(/\/content\/$/);
 });
 
 test('world map moves continuously after pointer interaction and with reduced motion enabled',async({page})=>{

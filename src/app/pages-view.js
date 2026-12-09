@@ -1,6 +1,6 @@
 import {escapeHTML as h,versionedAsset} from './project-loader.js';
 
-export const projectURL=project=>project.url||`${project.category.toLowerCase()}/${encodeURIComponent(project.id)}/`;
+export const projectURL=project=>project.url||`${encodeURIComponent(project.id)}/`;
 export const inCollection=(project,collection)=>project.category.toLowerCase()===collection;
 
 function card(project){

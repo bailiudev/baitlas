@@ -9,6 +9,11 @@ import {validateDirectory,mapThumbnail} from './catalog.js';
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const projectsDir=path.join(root,'data/projects');
 const dist=path.join(root,'dist');
+const projectAssets=path.join(dist,'resources/projects');
+const sitePages=['content','about'];
+const legacyDirs=['read','hike','brand'];
+const projectIdPattern=/^[a-z0-9_-]+$/;
+const reservedProjectIds=new Set([...sitePages,...legacyDirs,'resources']);
 const read=p=>readFile(p,'utf8');
 const about=markdown(await read(path.join(root,'data/pages/about.md')));
 const shell=await read(path.join(root,'src/app/page-template.html'));
@@ -29,7 +34,8 @@ for(const entry of (await readdir(projectsDir,{withFileTypes:true})).sort((a,b)=
   if(!entry.isDirectory()) continue;
   const id=entry.name, dir=path.join(projectsDir,id);
   const project=yaml(await read(path.join(dir,'project.yaml')));
-  if(project.id!==id || !/^[a-z0-9_-]+$/.test(id)) throw new Error(`Project ID must match its folder: ${id}`);
+  if(project.id!==id || !projectIdPattern.test(id)) throw new Error(`Project ID must match its folder: ${id}`);
+  if(reservedProjectIds.has(id)) throw new Error(`Project ID conflicts with a site path: ${id}`);
   const sources=yaml(await read(path.join(dir,'sources.yaml')));
   const map=yaml(await read(path.join(dir,'maps/config.yaml')));
   const timeline=yaml(await read(path.join(dir,'timeline.yaml')));
@@ -63,23 +69,27 @@ validateDirectory(directory,published.map(item=>item.project));
 // a content-only build preserves the existing browser bundle.
 if(process.env.BAITLAS_FULL_BUILD==='1') await rm(dist,{recursive:true,force:true});
 else {
-  await Promise.all(['read','hike','content','about'].map(name=>rm(path.join(dist,name),{recursive:true,force:true})));
-  await rm(path.join(dist,'resources/projects'),{recursive:true,force:true});
+  // Use the previous build's project assets to find pages for removed or unpublished projects.
+  const previousProjects=await readdir(projectAssets,{withFileTypes:true}).catch(error=>{
+    if(error.code==='ENOENT')return [];
+    throw error;
+  });
+  const previousPages=previousProjects
+    .filter(entry=>entry.isDirectory()&&projectIdPattern.test(entry.name)&&!reservedProjectIds.has(entry.name))
+    .map(entry=>entry.name);
+  await Promise.all([...legacyDirs,...sitePages,...previousPages].map(name=>rm(path.join(dist,name),{recursive:true,force:true})));
+  await rm(projectAssets,{recursive:true,force:true});
   await rm(path.join(dist,'resources/projects.json'),{force:true});
   await rm(path.join(dist,'about.html'),{force:true});
 }
 await mkdir(dist,{recursive:true});
-await cp(path.join(root,'public'),dist,{recursive:true});
+await cp(path.join(root,'data/shared/icons'),dist,{recursive:true});
 await mkdir(path.join(dist,'resources'),{recursive:true});
 await writeFile(path.join(dist,'resources/version.json'),JSON.stringify({version})+'\n');
 await writePage('index.html','home');
-await Promise.all(['content','about'].map(page=>writePage(`${page}/index.html`,page)));
-for(const legacy of ['read','hike']){
-  await mkdir(path.join(dist,legacy),{recursive:true});
-  await writeFile(path.join(dist,legacy,'index.html'),'<!doctype html><meta charset="utf-8"><title>Content · Baitlas</title><meta http-equiv="refresh" content="0; url=../content/"><a href="../content/">Go to Content</a>');
-}
+await Promise.all(sitePages.map(page=>writePage(`${page}/index.html`,page)));
 for(const item of published) {
-  const dest=path.join(dist,'resources/projects',item.id);await mkdir(dest,{recursive:true});
+  const dest=path.join(projectAssets,item.id);await mkdir(dest,{recursive:true});
   const payload={project:item.project,sources:item.sources,map:item.map,features:item.features,timeline:item.timeline,cards:item.cards,notes:item.notes};
   await writeFile(path.join(dest,'project.json'),JSON.stringify(payload,null,2)+'\n');
   await writeFile(path.join(dest,'thumbnail.svg'),mapThumbnail(item.map,item.features.features));
@@ -90,11 +100,10 @@ for(const item of published) {
     await mkdir(path.dirname(target),{recursive:true});
     await copyFile(path.join(item.dir,relative),target);
   }
-  const page=item.project.category.toLowerCase();
-  await writePage(`${page}/${item.id}/index.html`,page,item.id);
+  await writePage(`${item.id}/index.html`,'project',item.id);
   console.log(`Built ${item.id}: ${item.timeline.length} events, ${item.features.features.length} features, ${Object.keys(item.cards).length} cards`);
 }
-const catalog=published.map(({project:p})=>({id:p.id,title:p.title,description:p.description,period:p.period,category:p.category,region:p.region,featured:p.featured,published:p.published,home:p.home,url:`${p.category.toLowerCase()}/${p.id}/`,thumbnail:`resources/projects/${p.id}/thumbnail.svg`}));
+const catalog=published.map(({project:p})=>({id:p.id,title:p.title,description:p.description,period:p.period,category:p.category,region:p.region,featured:p.featured,published:p.published,home:p.home,url:`${p.id}/`,thumbnail:`resources/projects/${p.id}/thumbnail.svg`}));
 await writeFile(path.join(dist,'resources/projects.json'),JSON.stringify(catalog,null,2)+'\n');
 await writeFile(path.join(dist,'resources/directory.json'),JSON.stringify(directory,null,2)+'\n');
 if(published.some(item=>item.project.home)){

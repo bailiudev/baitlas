@@ -4,7 +4,7 @@ import {createTimeline} from './timeline-view.js';
 import {createCard,createCards} from './card-view.js';
 import {renderNotes} from './notes-view.js';
 
-export function renderProject(container,data,collection='read',initialEvent) {
+export function renderProject(container,data,initialEvent) {
   const {project,sources,features,timeline,cards,notes}=data;
   document.body.classList.add('project-page');
   const markerFeatures=features.features.filter(f=>f.properties.kind==='marker');
@@ -49,7 +49,7 @@ export function renderProject(container,data,collection='read',initialEvent) {
   root.querySelector('.leaflet-control-zoom').prepend(root.querySelector('#reset-map'));
   map.map.on('zoomend',()=>{if(currentPhotos?.some(id=>!map.photoVisible(id))){currentPhotos=null;photoCard.close();}});
   const timelineView=createTimeline(root.querySelector('#timeline'),timeline,selectMoment);
-  const notesView=renderNotes(root.querySelector('.note-content'),notes,sources,collection);
+  const notesView=renderNotes(root.querySelector('.note-content'),notes,sources,project.category);
   function focusRect(){
     const r=root.getBoundingClientRect();
     const header=document.querySelector('.site-header').getBoundingClientRect();

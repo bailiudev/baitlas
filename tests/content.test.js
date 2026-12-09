@@ -161,31 +161,29 @@ test('dist contains every runtime asset without source-directory paths',async()=
   assert.ok(pageHtml.includes(`data-page="${page}"`));
   assert.ok(pageHtml.includes(`<meta name="baitlas-build" content="${version}"`));
  }
- for(const legacy of ['read','hike'])assert.match(await readFile(new URL(`dist/${legacy}/index.html`,root),'utf8'),/\.\.\/content\//);
- assert.deepEqual((await readdir(new URL('dist/',root))).sort(),['about','apple-touch-icon.png','brand','content','favicon.ico','favicon.svg','hike','icon-192.png','icon-512.png','index.html','read','resources','site.webmanifest']);
- for(const asset of ['favicon.ico','favicon.svg','apple-touch-icon.png','icon-192.png','icon-512.png','brand/icon.svg','brand/logo-light.svg','brand/logo-dark.svg','site.webmanifest']){
-  assert.deepEqual(await readFile(new URL(`dist/${asset}`,root)),await readFile(new URL(`public/${asset}`,root)));
+ const icons=['favicon.ico','favicon.svg','apple-touch-icon.png','icon-192.png','icon-512.png','icon.svg','logo-light.svg','logo-dark.svg','site.webmanifest'];
+ const catalog=await json('dist/resources/projects.json');
+ assert.deepEqual((await readdir(new URL('dist/',root))).sort(),['about','content','index.html','resources',...icons,...catalog.map(project=>project.id)].sort());
+ for(const asset of icons){
+  assert.deepEqual(await readFile(new URL(`dist/${asset}`,root)),await readFile(new URL(`data/shared/icons/${asset}`,root)));
  }
  assert.deepEqual(JSON.parse(await readFile(new URL('dist/site.webmanifest',root),'utf8')).icons.map(icon=>icon.purpose),['any','any']);
  await readFile(new URL('dist/resources/app.js',root));
  await readFile(new URL('dist/resources/app.css',root));
  await readFile(new URL('dist/resources/LEAFLET-LICENSE.txt',root));
- const catalog=await json('dist/resources/projects.json');
  const directory=await json('dist/resources/directory.json');
  assert.deepEqual(directory.collections.map(row=>row.projects),[['lewis_and_clark_expedition'],['big_bend']]);
  const homeMap=await json('dist/resources/home-basemap.geojson');
  assert.deepEqual(homeMap.bbox,[-180,-90,180,90]);
- for(const {id,category,...metadata} of catalog){
+ for(const {id,...metadata} of catalog){
   assert.equal(metadata.collections,undefined);
   assert.equal(metadata.homeFeatures,undefined);
   assert.ok(metadata.home.anchor.length===2);
-  assert.equal(metadata.url,`${category.toLowerCase()}/${id}/`);
-  const collection=category.toLowerCase();
-  const pageHtml=await readFile(new URL(`dist/${collection}/${id}/index.html`,root),'utf8');
-  assert.ok(pageHtml.includes('<base href="../../"'));
-  assert.ok(pageHtml.includes(`data-page="${collection}" data-project="${id}"`));
+  assert.equal(metadata.url,`${id}/`);
+  const pageHtml=await readFile(new URL(`dist/${id}/index.html`,root),'utf8');
+  assert.ok(pageHtml.includes('<base href="../"'));
+  assert.ok(pageHtml.includes(`data-page="project" data-project="${id}"`));
   assert.ok(pageHtml.includes(`<meta name="baitlas-build" content="${version}"`));
-  await assert.rejects(readFile(new URL(`dist/${collection==='read'?'hike':'read'}/${id}/index.html`,root),'utf8'),/ENOENT/);
   const base=`dist/resources/projects/${id}/`;
   assert.deepEqual((await readdir(new URL(base,root))).sort(),['images','maps','project.json','thumbnail.svg']);
   const {map,cards,notes,features,timeline}=await json(base+'project.json');
