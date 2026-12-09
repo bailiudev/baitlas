@@ -60,18 +60,27 @@ export function renderProject(container,data) {
 
   let chapter=null;
   let entries=[];
-  let expanded=new Set();
-  let selection=[];
+  const chapterSelections=new Map();
+  let overviewSelection=[];
   let activeEvent=null;
+  let shownCard={ids:[],event:null};
   let sheetMode='default';
   let layoutMode='';
   let cameraMode='fit';
 
   const stack=createChapterEvents(root.querySelector('.chapter-events'),byId,cards,id=>toggleEntries([id]));
   const card=createCard(placePanel,()=>{
-    const previous=selection[0];
+    const previous=shownCard.ids[0];
     const isPhoto=byId.get(previous)?.properties.photo;
-    showCard([],null);
+    if(chapter) {
+      if(layoutMode==='side') {
+        for(const [id] of photoSelections()) chapterSelections.delete(id);
+      } else chapterSelections.delete(previous);
+    } else {
+      overviewSelection=[];
+      activeEvent=null;
+    }
+    updateSelection();
     if(!chapter&&chapters.size) {
       cameraMode='fit';
       showLabels();
@@ -133,9 +142,9 @@ export function renderProject(container,data) {
     root.style.setProperty('--control-right',`${Math.max(10,width-area.right)}px`);
     root.style.setProperty('--control-bottom',`${Math.max(12,height-area.bottom)}px`);
     if(cameraMode==='fit') map.fit();
-    else if(cameraMode==='place'&&selection.length) map.focusPlace(selection[0]);
+    else if(cameraMode==='place'&&shownCard.ids.length) map.focusPlace(shownCard.ids[0]);
     else map.updateBounds();
-    if(selection.length) map.ensureVisible(selection[0],focusRect());
+    if(shownCard.ids.length) map.ensureVisible(shownCard.ids[0],focusRect());
     labels.place();
   }
 
@@ -162,7 +171,12 @@ export function renderProject(container,data) {
   function layout(){
     const width=root.clientWidth,height=root.clientHeight;
     const phoneLandscape=height<=500&&matchMedia('(pointer: coarse)').matches;
-    layoutMode=width>=768&&!phoneLandscape?'side':'stack';
+    const nextLayout=width>=768&&!phoneLandscape?'side':'stack';
+    if(layoutMode!==nextLayout){
+      layoutMode=nextLayout;
+      stack.render(layoutMode==='side'?entries:[]);
+      updateSelection();
+    }
     root.style.setProperty('--story-header-offset',`${document.querySelector('.site-header').getBoundingClientRect().bottom}px`);
     map.map.invalidateSize({pan:false});
     updateNote();
@@ -175,7 +189,7 @@ export function renderProject(container,data) {
       ...item,kind:'chapter',coordinates:item.anchor,color:areaColors.get(item.features[0])
     }));
     const visiblePlaces=new Set(placeIds);
-    const selected=byId.get(selection[0]);
+    const selected=byId.get(overviewSelection[0]);
     if(selected&&!selected.properties.photo) visiblePlaces.add(selected.properties.id);
     for(const id of visiblePlaces){
       const {properties:p,geometry}=byId.get(id);
@@ -187,46 +201,88 @@ export function renderProject(container,data) {
     labelLayer.setAttribute('aria-label',chapter?'Places in '+chapter.title:chapters.size?'Map chapters':'Map places');
   }
 
-  function syncMarkers(){
-    const selectedPlaces=entries.filter(entry=>expanded.has(entry.id)).map(entry=>entry.place);
-    labels.select([...selectedPlaces,...selection]);
+  function photoSelections(){
+    return [...chapterSelections].filter(([id])=>byId.get(id).properties.photo);
   }
 
-  function updateOverviewLink(){
-    overviewLink.hidden=!chapter&&!selection.length;
-    noteTitle.hidden=!overviewLink.hidden;
+  function rememberSelection(ids,selectedEntries=[]){
+    // Map insertion order is the order in which markers were selected.
+    chapterSelections.delete(ids[0]);
+    chapterSelections.set(ids[0],{ids,entries:selectedEntries});
   }
 
-  function showCard(ids,event){
-    selection=ids;
-    activeEvent=event;
-    const feature=byId.get(ids[0]);
+  function renderCard(ids,event){
     if(ids.length>1) card.showGallery(ids.map(id=>byId.get(id)),project.id);
-    else if(feature) {
+    else if(ids.length) {
+      const feature=byId.get(ids[0]);
       const p=feature.properties;
       const first=firstEventByPlace.get(p.id);
       card.show(feature,cards[p.id],event,p.period||(first?dateLabel(first.date):''));
     } else card.hide();
-    syncMarkers();
-    map.highlightPhoto(feature?.properties.photo?ids[0]:null);
-    updateOverviewLink();
   }
 
-  function applyView(next,{openedEvents=[],places=[],event=null}={}){
+  function updateSelection(reopen=false){
+    const mobileChapter=!!chapter&&layoutMode==='stack';
+    const selections=[...chapterSelections.values()];
+    const photos=photoSelections();
+    const current=mobileChapter?selections.at(-1):photos.at(-1)?.[1];
+    const ids=chapter?current?.ids||[]:overviewSelection;
+    const singleEntry=current?.entries.length===1?current.entries[0]:null;
+    const relatedEvent=singleEntry&&entries.some(entry=>entry.place===singleEntry.place&&entry!==singleEntry)?singleEntry.event:null;
+    const event=chapter?relatedEvent:activeEvent;
+    if(reopen||event!==shownCard.event||ids.length!==shownCard.ids.length||ids.some((id,index)=>id!==shownCard.ids[index])){
+      shownCard={ids,event};
+      renderCard(ids,event);
+      if(mobileChapter) {
+        noteContent.scrollTop=0;
+        status.textContent=ids.length>1?'Photo gallery':byId.get(ids[0])?.properties.title||chapter.title;
+      }
+    }
+    chapterNote.hidden=!chapter||(mobileChapter&&ids.length>0);
+    stack.setOpen(new Set(selections.flatMap(selection=>selection.entries.map(entry=>entry.id))));
+    labels.select([...chapterSelections.keys(),...overviewSelection]);
+    const highlighted=mobileChapter?photos.flatMap(([,photo])=>photo.ids):ids.slice(0,1);
+    map.highlightPhotos(highlighted);
+    overviewLink.hidden=!chapter&&!ids.length;
+    noteTitle.hidden=!overviewLink.hidden;
+  }
+
+  function restoreChapterSelections(params){
+    for(const [kind,id] of params){
+      if(kind==='event'){
+        const entry=entries.find(item=>item.id===id);
+        if(!entry)continue;
+        const previous=chapterSelections.get(entry.place)?.entries||[];
+        if(!previous.includes(entry)) rememberSelection([entry.place],[...previous,entry]);
+      } else if(kind==='place'){
+        if(byId.get(id)?.properties.photo) rememberSelection([id]);
+        else {
+          const matching=entries.filter(entry=>entry.place===id);
+          if(matching.length) rememberSelection([id],matching);
+        }
+      } else if(kind==='photos'){
+        const ids=[...new Set(id.split(','))].filter(photoId=>byId.get(photoId)?.properties.photo);
+        if(ids.length) rememberSelection(ids);
+      }
+    }
+  }
+
+  function applyView(next,params=new URLSearchParams(),event=null){
     chapter=next;
     entries=chapterEntries(chapter,timeline);
-    expanded=new Set(entries.filter(entry=>openedEvents.includes(entry.event?.id)||places.includes(entry.place)).map(entry=>entry.id));
-    const extra=chapter?places.filter(id=>byId.get(id).properties.photo):places;
-    cameraMode=extra.length&&!chapter?'place':'fit';
+    chapterSelections.clear();
+    if(chapter) restoreChapterSelections(params);
+    const place=params.get('place');
+    overviewSelection=!chapter&&byId.has(place)?[place]:[];
+    activeEvent=event;
+    cameraMode=overviewSelection.length?'place':'fit';
     map.setChapter(chapter);
-    chapterNote.hidden=!chapter;
     chapterNote.querySelector('h2').textContent=chapter?.title||'';
     chapterNote.querySelector('.chapter-period').textContent=chapter?.period||'';
     chapterNote.querySelector('.chapter-summary').textContent=chapter?.summary||'';
     projectNote.hidden=!!chapter;
-    stack.render(entries);
-    stack.setOpen(expanded);
-    showCard(extra,event);
+    stack.render(layoutMode==='side'?entries:[]);
+    updateSelection();
     showLabels();
     noteContent.scrollTop=0;
     status.textContent=chapter?.title||'Project overview';
@@ -240,12 +296,15 @@ export function renderProject(container,data) {
     const params=new URLSearchParams();
     if(chapter){
       params.set('chapter',chapter.id);
-      for(const entry of entries) {
-        if(expanded.has(entry.id)) params.append(entry.event?'event':'place',entry.event?.id||entry.place);
+      for(const {ids,entries:selectedEntries} of chapterSelections.values()){
+        if(selectedEntries.length) {
+          for(const entry of selectedEntries) params.append(entry.event?'event':'place',entry.event?.id||entry.place);
+        } else if(ids.length===1) params.append('place',ids[0]);
+        else if(layoutMode==='stack') params.append('photos',ids.join(','));
       }
     }
     if(activeEvent) params.set('event',activeEvent.id);
-    else if(selection.length===1) params.append('place',selection[0]);
+    else if(overviewSelection.length===1) params.append('place',overviewSelection[0]);
     const fragment=params.toString();
     const hash=fragment?'#'+fragment:'';
     if(hash!==location.hash) history[replace?'replaceState':'pushState'](null,'',overviewPath+hash);
@@ -260,13 +319,14 @@ export function renderProject(container,data) {
   }
 
   function toggleEntries(ids){
-    const open=ids.every(id=>!expanded.has(id));
-    for(const id of ids) {
-      if(open) expanded.add(id);
-      else expanded.delete(id);
-    }
-    stack.setOpen(expanded);
-    syncMarkers();
+    const matching=entries.filter(entry=>ids.includes(entry.id));
+    const {place}=matching[0];
+    const previous=chapterSelections.get(place)?.entries||[];
+    const open=matching.every(entry=>!previous.includes(entry));
+    const next=open?[...previous,...matching]:previous.filter(entry=>!matching.includes(entry));
+    if(next.length) rememberSelection([place],next);
+    else chapterSelections.delete(place);
+    updateSelection();
     writeLocation(true);
     return open;
   }
@@ -276,11 +336,15 @@ export function renderProject(container,data) {
       const ids=entries.filter(entry=>entry.place===id).map(entry=>entry.id);
       if(!ids.length)return;
       const open=toggleEntries(ids);
-      if(open&&sheetMode!=='hidden') stack.reveal(ids[0]);
-      status.textContent=`${byId.get(id).properties.title} ${open?'expanded':'collapsed'}`;
+      if(layoutMode==='side'){
+        if(open&&sheetMode!=='hidden') stack.reveal(ids[0]);
+        status.textContent=`${byId.get(id).properties.title} ${open?'expanded':'collapsed'}`;
+      }
       return;
     }
-    showCard([id],null);
+    overviewSelection=[id];
+    activeEvent=null;
+    updateSelection(true);
     refreshMap();
     writeLocation();
     if(sheetMode!=='hidden') placePanel.scrollIntoView({block:'nearest'});
@@ -288,7 +352,16 @@ export function renderProject(container,data) {
 
   function showPhotos(ids){
     cameraMode='free';
-    showCard(ids,null);
+    if(chapter){
+      const mobile=layoutMode==='stack';
+      const matches=photoSelections().filter(([,photo])=>!mobile||photo.ids.some(id=>ids.includes(id)));
+      for(const [id] of matches)chapterSelections.delete(id);
+      if(!mobile||!matches.length)rememberSelection(ids);
+    } else {
+      overviewSelection=ids;
+      activeEvent=null;
+    }
+    updateSelection(!chapter||layoutMode==='side');
     refreshMap();
     writeLocation();
     if(sheetMode!=='hidden') placePanel.scrollIntoView({block:'nearest'});
@@ -298,11 +371,11 @@ export function renderProject(container,data) {
     const event=events.get(id);
     if(!event)return false;
     const next=[...chapters.values()].find(item=>item.places.includes(event.marker)&&(!event.route||item.features.includes(event.route)));
-    if(next) applyView(next,{openedEvents:[id]});
-    else applyView(null,{places:[event.marker],event});
+    if(next) applyView(next,new URLSearchParams({event:id}));
+    else applyView(null,new URLSearchParams({place:event.marker}),event);
     if(write) {
       writeLocation();
-      if(next) stack.reveal(id);
+      if(next&&layoutMode==='side') stack.reveal(id);
       else if(sheetMode!=='hidden') placePanel.focus({preventScroll:true});
     }
     return true;
@@ -332,9 +405,8 @@ export function renderProject(container,data) {
     }
     const params=new URLSearchParams(hash);
     const next=chapters.get(params.get('chapter'));
-    const places=params.getAll('place').filter(id=>byId.has(id));
-    if(next) applyView(next,{openedEvents:params.getAll('event'),places});
-    else if(!selectEvent(params.get('event'),{write:false})) applyView(null,{places:places.slice(0,1)});
+    if(next) applyView(next,params);
+    else if(!selectEvent(params.get('event'),{write:false})) applyView(null,params);
   }
 
   expand.onclick=()=>{

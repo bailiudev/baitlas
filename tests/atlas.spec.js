@@ -239,6 +239,7 @@ test('overview shows dated chapter labels and restores the full story',async({pa
 });
 
 test('Missouri events stack under the intro and markers track independent expansions',async({page},testInfo)=>{
+  test.skip(testInfo.project.name!=='desktop','The event stack is shown in the desktop layout');
   await openCanvas(page);
   await page.getByRole('button',{name:/Up the Missouri/}).click();
   const introduction=page.locator('.chapter-summary');
@@ -269,6 +270,45 @@ test('Missouri events stack under the intro and markers track independent expans
   await expect(page.locator('.chapter-event[data-entry="floyd"]')).toHaveJSProperty('open',true);
 });
 
+test('mobile markers replace the story and restore previous cards in selection order',async({page},testInfo)=>{
+  test.skip(testInfo.project.name!=='mobile','The mobile layout shows one place card at a time');
+  await openCanvas(page);
+  await page.getByRole('button',{name:/Up the Missouri/}).tap();
+  const note=page.locator('.note-content');
+  const intro=note.locator('.chapter-note');
+  const card=note.locator('.story-place');
+  const fort=page.locator('[data-place="fort-mandan"]');
+  const camp=page.locator('[data-place="camp-dubois"]');
+  const floyd=page.locator('[data-place="floyd"]');
+  await expect(intro).toBeVisible();
+  await expect(note.locator('.chapter-event')).toHaveCount(0);
+  await expect(card).toBeHidden();
+  const original=await intro.textContent();
+
+  await fort.tap();
+  await expect(card.getByRole('heading')).toHaveText('Fort Mandan');
+  await expect(intro).toBeHidden();
+  await camp.tap();
+  await expect(card.getByRole('heading')).toHaveText('Camp Dubois');
+  await floyd.tap();
+  await expect(card.getByRole('heading')).toHaveText('Sergeant Floyd');
+  await expect(page.locator('.map-label-button[aria-pressed="true"]')).toHaveCount(3);
+
+  await page.reload();
+  await expect(card.getByRole('heading')).toHaveText('Sergeant Floyd');
+  await camp.tap();
+  await expect(camp).toHaveAttribute('aria-pressed','false');
+  await expect(card.getByRole('heading')).toHaveText('Sergeant Floyd');
+  await floyd.tap();
+  await expect(card.getByRole('heading')).toHaveText('Fort Mandan');
+  await expect(fort).toHaveAttribute('aria-pressed','true');
+  await fort.tap();
+  await expect(note.getByRole('heading',{name:'Up the Missouri'})).toBeVisible();
+  await expect(intro).toHaveText(original);
+  await expect(card).toBeHidden();
+  await expect(page.locator('.map-label-button[aria-pressed="true"]')).toHaveCount(0);
+});
+
 test('mobile story fits the overview and chapter within its default height range',async({page},testInfo)=>{
   test.skip(testInfo.project.name!=='mobile','The three sheet sizes apply to the mobile layout');
   await openCanvas(page);
@@ -296,8 +336,9 @@ test('mobile story fits the overview and chapter within its default height range
   await expect(pin).toHaveAttribute('aria-pressed','true');
   await increase.tap();
   await expect(canvas).toHaveAttribute('data-note','default');
-  await expect(page.locator('.chapter-event[open]')).toHaveCount(2);
-  await expect(page.locator('.chapter-event[open] img').first()).toBeVisible();
+  await expect(page.locator('.story-place h2')).toHaveText('Fort Clatsop');
+  await expect(page.locator('.story-place img')).toBeVisible();
+  await expect(page.locator('.chapter-note')).toBeHidden();
   const pinBox=await pin.boundingBox(),sheetBox=await sheet.boundingBox();
   expect(sheetBox.height).toBeCloseTo(chapterHeight,1);
   expect(pinBox.y+pinBox.height).toBeLessThan(sheetBox.y);
@@ -307,11 +348,11 @@ test('mobile story fits the overview and chapter within its default height range
   expect((await sheet.boundingBox()).height).toBe(page.viewportSize().height);
   await decrease.tap();
   await expect(canvas).toHaveAttribute('data-note','default');
-  await expect(page.locator('.chapter-event[open]')).toHaveCount(2);
+  await expect(page.locator('.story-place h2')).toHaveText('Fort Clatsop');
   await page.setViewportSize({width:390,height:500});
   await expect.poll(heightRatio).toBeLessThan(.39);
   expect(await heightRatio()).toBeGreaterThan(.21);
-  await expect(page.locator('.chapter-event[open]')).toHaveCount(2);
+  await expect(page.locator('.story-place h2')).toHaveText('Fort Clatsop');
 
   await page.setViewportSize({width:390,height:844});
   await openCanvas(page,bigBend);
@@ -327,14 +368,20 @@ test('chapter, selected card and story sheet survive resizing',async({page},test
   await expect(page.locator('.project-canvas')).toHaveAttribute('data-note','default');
   await page.setViewportSize({width:844,height:390});
   await expect(page.locator('.project-canvas')).toHaveAttribute('data-layout',testInfo.project.name==='mobile'?'stack':'side');
-  await expect(page.locator('.chapter-event[open] summary')).toContainText('Great Falls');
+  if(testInfo.project.name==='mobile')await expect(page.locator('.story-place h2')).toHaveText('Great Falls');
+  else {
+    await expect(page.locator('.chapter-event[open] summary')).toContainText('Great Falls');
+    await expect(page.locator('.story-place')).toBeHidden();
+  }
   await expect(page.locator('[data-place="great-falls"]')).toHaveAttribute('aria-pressed','true');
   await page.setViewportSize({width:390,height:844});
   await expect(page.locator('.project-canvas')).toHaveAttribute('data-layout','stack');
-  await expect(page.locator('#map-notes')).toBeVisible();
+  await expect(page.locator('.story-place h2')).toHaveText('Great Falls');
+  await expect(page.locator('.chapter-event')).toHaveCount(0);
 });
 
 test('Big Bend chapters retain named places and photo galleries',async({page})=>{
+  if(test.info().project.name==='mobile')await page.setViewportSize({width:740,height:1250});
   await openCanvas(page,bigBend);
   await expect(page.locator('.map-label-button')).toHaveCount(4);
   await expect(page.locator('.photo-marker')).toHaveCount(0);
@@ -343,11 +390,32 @@ test('Big Bend chapters retain named places and photo galleries',async({page})=>
   await page.getByRole('link',{name:'Back to overview'}).click();
   await tapChapterGeometry(page,'park');
   await expect(page.locator('.chapter-note h2')).toHaveText('Around the park');
-  await page.locator('.photo-cluster').first().click();
+  const gallery=page.locator('.photo-cluster').first();
+  await gallery.click();
   await expect(page.locator('.story-place.photo-gallery')).toBeVisible();
+  const firstImage=await page.locator('.gallery-main').getAttribute('src');
   await page.getByRole('button',{name:'Next photo'}).click();
   await expect(page.locator('.gallery-position')).toHaveText(/2 of/);
-  if(test.info().project.name==='mobile')await expect(page.locator('.project-canvas')).toHaveAttribute('data-note','default');
+  if(test.info().project.name==='mobile'){
+    await expect(page.locator('.project-canvas')).toHaveAttribute('data-note','default');
+    await expect(page.locator('.chapter-note')).toBeHidden();
+    const markers=page.locator('.photo-marker');
+    const nextIndex=await markers.evaluateAll(elements=>elements.findIndex(marker=>{
+      const box=marker.getBoundingClientRect();
+      const hit=document.elementFromPoint(box.left+box.width/2,box.top+box.height/2);
+      return marker.getAttribute('aria-pressed')==='false'&&marker.contains(hit);
+    }));
+    expect(nextIndex).toBeGreaterThanOrEqual(0);
+    const next=markers.nth(nextIndex);
+    await next.click();
+    await expect(page.locator('.photo-marker[aria-pressed="true"]')).toHaveCount(2);
+    await expect(page.locator('.story-place img').first()).not.toHaveAttribute('src',firstImage);
+    await next.click();
+    await expect(page.locator('.gallery-main')).toHaveAttribute('src',firstImage);
+    await gallery.click();
+    await expect(page.locator('.story-place')).toBeHidden();
+    await expect(page.locator('.chapter-note h2')).toBeVisible();
+  } else await expect(page.locator('.chapter-note h2')).toBeVisible();
 });
 
 test('Emory Peak Loop refits as the available map height changes',async({page})=>{
@@ -402,12 +470,18 @@ test('overview labels clear the floating story and each other at small viewport 
 test('event, chapter, and place links restore the right map and story',async({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'});
   await openCanvas(page,`${lewis}#event=leave-clatsop`);
-  await expect(page.locator('.chapter-note h2')).toHaveText('Across to the Pacific');
-  await expect(page.locator('.chapter-event[open]')).toHaveCount(1);
-  await expect(page.locator('.chapter-event[open]')).toContainText('Mar 23, 1806');
+  const mobile=test.info().project.name==='mobile';
+  if(mobile){
+    await expect(page.locator('.story-place h2')).toHaveText('Fort Clatsop');
+    await expect(page.locator('.story-place')).toContainText('Mar 23, 1806');
+  } else {
+    await expect(page.locator('.chapter-note h2')).toHaveText('Across to the Pacific');
+    await expect(page.locator('.chapter-event[open]')).toHaveCount(1);
+    await expect(page.locator('.chapter-event[open]')).toContainText('Mar 23, 1806');
+  }
   await expect(page.locator('[data-place="fort-clatsop"]')).toHaveAttribute('aria-pressed','true');
   await page.goto(`${lewis}#chapter=upper-missouri&place=great-falls`);
-  await expect(page.locator('.chapter-event[open] summary')).toContainText('Great Falls');
+  await expect(page.locator(mobile?'.story-place h2':'.chapter-event[open] summary')).toContainText('Great Falls');
   await page.goto(`${lewis}#section-4-how-to-read-this-map`);
   await expect(page.locator('#map-notes')).toBeVisible();
   await expect(page.locator('#section-4-how-to-read-this-map')).toBeVisible();

@@ -73,7 +73,17 @@ export function createMap(element,data,{onChapter,onPhotos}) {
   renderAreas();
   const photoLayer=L.layerGroup(),photoMarkers=new Map();
   const photoFeatures=features.features.filter(f=>f.properties.kind==='marker'&&f.properties.photo);
-  let selectedPhoto=null;
+  let selectedPhotos=[];
+  function updatePhotoSelection(){
+    const activeMarkers=new Set(selectedPhotos.map(id=>photoMarkers.get(id)));
+    for(const marker of new Set(photoMarkers.values())){
+      const element=marker.getElement();
+      if(!element)continue;
+      const active=activeMarkers.has(marker);
+      element.classList.toggle('selected',active);
+      element.setAttribute('aria-pressed',String(active));
+    }
+  }
   const photoIcon=(group)=>{
     const p=group[0].properties;
     const src=versionedAsset(`resources/projects/${data.project.id}/${p.thumbnail}`);
@@ -104,10 +114,9 @@ export function createMap(element,data,{onChapter,onPhotos}) {
       marker.bindTooltip(h(title),{direction:'top',offset:[0,-17]});
       marker.on('click',()=>onPhotos(group.map(f=>f.properties.id)));
       for(const feature of group)photoMarkers.set(feature.properties.id,marker);
-      marker.getElement()?.classList.toggle('selected',group.some(f=>f.properties.id===selectedPhoto));
     }
     photoLayer.addTo(map);
-    for(const marker of new Set(photoMarkers.values()))marker.getElement()?.classList.toggle('selected',photoMarkers.get(selectedPhoto)===marker);
+    updatePhotoSelection();
   };
   map.on('zoomend',updatePhotos);
   const labelLayer=L.layerGroup().addTo(map);
@@ -167,9 +176,9 @@ export function createMap(element,data,{onChapter,onPhotos}) {
       updatePhotos();
     },
     setPadding(next){padding=next;},
-    highlightPhoto(id){
-      selectedPhoto=id;
-      for(const marker of new Set(photoMarkers.values()))marker.getElement()?.classList.toggle('selected',photoMarkers.get(id)===marker);
+    highlightPhotos(ids){
+      selectedPhotos=ids;
+      updatePhotoSelection();
     },
     focusPlace(id){
       const point=pointFor(id);
