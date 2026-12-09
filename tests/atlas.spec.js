@@ -83,8 +83,12 @@ test('project navigation floats over map and canvas surfaces stay translucent',a
     else await expect(page.locator('.leaflet-control-attribution')).toContainText('OpenStreetMap contributors');
     const styles=await page.evaluate(()=>{
       const alpha=selector=>{
-        const color=getComputedStyle(document.querySelector(selector)).backgroundColor;
-        return color.startsWith('rgba(')?Number(color.split(',').at(-1).replace(')','')):1;
+        const canvas=document.createElement('canvas');
+        canvas.width=canvas.height=1;
+        const context=canvas.getContext('2d');
+        context.fillStyle=getComputedStyle(document.querySelector(selector)).backgroundColor;
+        context.fillRect(0,0,1,1);
+        return context.getImageData(0,0,1,1).data[3]/255;
       };
       const titleStyle=getComputedStyle(document.querySelector('.canvas-header'));
       const labelStyle=getComputedStyle(document.querySelector('.map-label-button'));
@@ -96,8 +100,7 @@ test('project navigation floats over map and canvas surfaces stay translucent',a
     expect(styles.titleBorder).toBe('0px');
     expect(styles.titleShadow).toBe('none');
     expect(styles.labelBlur).toBe('none');
-    expect(styles.label).toBe(1);
-    for(const name of ['button','note'])expect(styles[name]).toBeCloseTo(.6,2);
+    for(const name of ['label','button','note'])expect(styles[name]).toBeCloseTo(.6,2);
   }
   await page.getByRole('link',{name:'BAItlas home'}).click();
   await expect(page.locator('.home-map-shell')).toBeVisible();
@@ -202,17 +205,27 @@ test('overview shows dated chapter labels and restores the full story',async({pa
   await expect(page.locator('.map-label-button[data-place],.timeline-panel')).toHaveCount(0);
   await tapChapterGeometry(page,'missouri');
   await expect(page).toHaveURL(/#chapter=missouri$/);
-  await page.getByRole('button',{name:'Overview',exact:true}).click();
+  await page.getByRole('link',{name:'Back to overview'}).click();
   await page.getByRole('button',{name:/Toward the divide/}).click();
   await expect(page).toHaveURL(/#chapter=upper-missouri$/);
   await expect(page.locator('.chapter-note h2')).toHaveText('Toward the divide');
+  await expect(page.locator('.notes-copy,.references')).toHaveCount(2);
   await expect(page.locator('.notes-copy')).toBeHidden();
+  await expect(page.locator('.references')).toBeHidden();
+  await expect(page.locator('#reset-map')).toBeVisible();
+  await expect(page.locator('.leaflet-control-zoom > a')).toHaveCount(2);
+  await expect(page.locator('.canvas-header a,.canvas-header button')).toHaveCount(0);
+  await page.getByRole('button',{name:'Fit chapter map'}).click();
+  await expect(page).toHaveURL(/#chapter=upper-missouri$/);
   await expect(page.locator('.map-label-button')).toHaveCount(3);
   await expect(page.locator('[data-place="great-falls"]')).toContainText('Jun 13, 1805');
-  await page.getByRole('button',{name:'Overview',exact:true}).click();
+  await page.getByRole('link',{name:'Back to overview'}).click();
   await expect(page).toHaveURL(lewis);
   await expect(page.getByRole('button',{name:/Toward the divide/})).toBeFocused();
-  if(test.info().project.name==='mobile')await page.locator('.story-peek').tap();
+  await expect(page.getByRole('heading',{name:'References',exact:true})).toHaveCount(1);
+  await expect(page.getByRole('heading',{name:'References',exact:true})).toBeVisible();
+  const references=await page.locator('.references ol a').evaluateAll(links=>links.map(link=>link.href));
+  expect(new Set(references).size).toBe(references.length);
   await page.getByText('Key dates',{exact:true}).click();
   await expect(page.locator('.key-dates time')).toHaveCount(11);
   await page.getByRole('button',{name:/Home to St. Louis/}).click();
@@ -222,40 +235,96 @@ test('overview shows dated chapter labels and restores the full story',async({pa
   expect(errors).toEqual([]);
 });
 
-test('a place opens in the note and the mobile sheet expands halfway',async({page},testInfo)=>{
+test('Missouri events stack under the intro and markers track independent expansions',async({page},testInfo)=>{
   await openCanvas(page);
-  await page.getByRole('button',{name:/Across to the Pacific/}).click();
+  await page.getByRole('button',{name:/Up the Missouri/}).click();
+  const introduction=page.locator('.chapter-summary');
+  const original=await introduction.textContent();
+  const camp=page.locator('[data-place="camp-dubois"]');
+  const floyd=page.locator('[data-place="floyd"]');
+  const fort=page.locator('[data-place="fort-mandan"]');
+  const entries=page.locator('.chapter-event');
+  await expect(entries.locator('summary time')).toHaveText(['May 14, 1804','Aug 20, 1804','Nov 2, 1804']);
+  await expect(page.locator('.chapter-events a')).toHaveCount(0);
+  await expect(page.locator('.chapter-event[open]')).toHaveCount(0);
+  await camp.click();
+  await expect(page.locator('.chapter-event[data-entry="camp-dubois"]')).toHaveJSProperty('open',true);
+  await expect(camp).toHaveAttribute('aria-pressed','true');
+  await expect(camp).toHaveCSS('background-color','rgba(174, 103, 70, 0.6)');
+  await expect(floyd).toHaveAttribute('aria-pressed','false');
+  await page.locator('.chapter-event[data-entry="floyd"] summary').press('Enter');
+  await expect(page.locator('.chapter-event[open]')).toHaveCount(2);
+  await expect(floyd).toHaveAttribute('aria-pressed','true');
+  await expect(fort).toHaveAttribute('aria-pressed','false');
+  await expect(introduction).toHaveText(original);
+  await page.screenshot({path:testInfo.outputPath('open-missouri-events.png')});
+  await page.reload();
+  await expect(page.locator('.chapter-event[open]')).toHaveCount(2);
+  await camp.click();
+  await expect(camp).toHaveAttribute('aria-pressed','false');
+  await expect(floyd).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('.chapter-event[data-entry="floyd"]')).toHaveJSProperty('open',true);
+});
+
+test('mobile story fits the overview and chapter within its default height range',async({page},testInfo)=>{
+  test.skip(testInfo.project.name!=='mobile','The three sheet sizes apply to the mobile layout');
+  await openCanvas(page);
+  const canvas=page.locator('.project-canvas');
+  const sheet=page.locator('#map-notes');
+  const heightRatio=async()=>(await sheet.boundingBox()).height/page.viewportSize().height;
+  await expect(canvas).toHaveAttribute('data-note','default');
+  expect(await heightRatio()).toBeCloseTo(.4,2);
+  await page.setViewportSize({width:667,height:375});
+  await expect.poll(heightRatio).toBeCloseTo(.2,2);
+  await expect(page.locator('.map-label-button:visible')).toHaveCount(3);
+  await page.setViewportSize({width:390,height:844});
+  await expect.poll(heightRatio).toBeCloseTo(.4,2);
+  await page.getByRole('button',{name:/Across to the Pacific/}).tap();
+  const chapterHeight=(await sheet.boundingBox()).height;
+  expect(await heightRatio()).toBeCloseTo(.4,2);
+  await expect(page.locator('.map-label-button:visible')).toHaveCount(4);
   const pin=page.getByRole('button',{name:/Fort Clatsop Dec 1805–Mar 1806/});
-  await expect(pin).toBeVisible();
-  if(testInfo.project.name==='mobile'){
-    await expect(page.locator('.project-canvas')).toHaveAttribute('data-note','peek');
-    await pin.tap();
-    await expect(page.locator('.project-canvas')).toHaveAttribute('data-note','half');
-    const size=await page.locator('#map-notes').boundingBox();
-    expect(size.height/page.viewportSize().height).toBeCloseTo(.5,2);
-  }else{
-    await pin.click();
-  }
+  const increase=page.locator('.note-expand');
+  const decrease=page.locator('.note-collapse');
+  await decrease.tap();
+  await expect(canvas).toHaveAttribute('data-note','hidden');
+  await pin.tap();
+  await expect(canvas).toHaveAttribute('data-note','hidden');
   await expect(pin).toHaveAttribute('aria-pressed','true');
-  await expect(page.getByRole('heading',{name:'Fort Clatsop',exact:true})).toBeVisible();
-  await expect(page.locator('.story-place img')).toBeVisible();
-  const pinBox=await pin.boundingBox(),noteBox=await page.locator('#map-notes').boundingBox();
-  expect(pinBox.x+pinBox.width<=noteBox.x||pinBox.y+pinBox.height<=noteBox.y).toBe(true);
+  await increase.tap();
+  await expect(canvas).toHaveAttribute('data-note','default');
+  await expect(page.locator('.chapter-event[open]')).toHaveCount(2);
+  await expect(page.locator('.chapter-event[open] img').first()).toBeVisible();
+  const pinBox=await pin.boundingBox(),sheetBox=await sheet.boundingBox();
+  expect(sheetBox.height).toBeCloseTo(chapterHeight,1);
+  expect(pinBox.y+pinBox.height).toBeLessThan(sheetBox.y);
   await page.screenshot({path:testInfo.outputPath('place-in-story.png')});
-  await page.getByRole('button',{name:'Close place card'}).click();
-  await expect(page.locator('.story-place')).toBeHidden();
-  await expect(pin).toHaveAttribute('aria-pressed','false');
-  await expect(pin).toBeFocused();
+  await increase.tap();
+  await expect(canvas).toHaveAttribute('data-note','full');
+  expect((await sheet.boundingBox()).height).toBe(page.viewportSize().height);
+  await decrease.tap();
+  await expect(canvas).toHaveAttribute('data-note','default');
+  await expect(page.locator('.chapter-event[open]')).toHaveCount(2);
+  await page.setViewportSize({width:390,height:500});
+  await expect.poll(heightRatio).toBeLessThan(.39);
+  expect(await heightRatio()).toBeGreaterThan(.21);
+  await expect(page.locator('.chapter-event[open]')).toHaveCount(2);
+
+  await page.setViewportSize({width:390,height:844});
+  await openCanvas(page,bigBend);
+  await page.getByRole('button',{name:/Emory Peak loop/}).tap();
+  expect(await heightRatio()).toBeCloseTo(.2,2);
+  await expect(page.getByRole('button',{name:/Emory Peak loop Feb 21/})).toBeVisible();
 });
 
 test('chapter, selected card and story sheet survive resizing',async({page},testInfo)=>{
   await page.setViewportSize({width:390,height:844});await openCanvas(page);
   await page.getByRole('button',{name:/Toward the divide/}).click();
   await page.getByRole('button',{name:/Great Falls Jun 13/}).click();
-  await expect(page.locator('.project-canvas')).toHaveAttribute('data-note','half');
+  await expect(page.locator('.project-canvas')).toHaveAttribute('data-note','default');
   await page.setViewportSize({width:844,height:390});
   await expect(page.locator('.project-canvas')).toHaveAttribute('data-layout',testInfo.project.name==='mobile'?'stack':'side');
-  await expect(page.locator('.story-place h2')).toHaveText('Great Falls');
+  await expect(page.locator('.chapter-event[open] summary')).toContainText('Great Falls');
   await expect(page.locator('[data-place="great-falls"]')).toHaveAttribute('aria-pressed','true');
   await page.setViewportSize({width:390,height:844});
   await expect(page.locator('.project-canvas')).toHaveAttribute('data-layout','stack');
@@ -268,14 +337,35 @@ test('Big Bend chapters retain named places and photo galleries',async({page})=>
   await expect(page.locator('.photo-marker')).toHaveCount(0);
   await page.getByRole('button',{name:/Emory Peak loop/}).click();
   await expect(page.getByRole('button',{name:/Emory Peak loop Feb 21/})).toBeVisible();
-  await page.getByRole('button',{name:'Overview',exact:true}).click();
+  await page.getByRole('link',{name:'Back to overview'}).click();
   await tapChapterGeometry(page,'park');
   await expect(page.locator('.chapter-note h2')).toHaveText('Around the park');
   await page.locator('.photo-cluster').first().click();
   await expect(page.locator('.story-place.photo-gallery')).toBeVisible();
   await page.getByRole('button',{name:'Next photo'}).click();
   await expect(page.locator('.gallery-position')).toHaveText(/2 of/);
-  if(test.info().project.name==='mobile')await expect(page.locator('.project-canvas')).toHaveAttribute('data-note','half');
+  if(test.info().project.name==='mobile')await expect(page.locator('.project-canvas')).toHaveAttribute('data-note','default');
+});
+
+test('Emory Peak Loop refits as the available map height changes',async({page})=>{
+  await page.route('https://tile.openstreetmap.org/**',route=>route.abort());
+  await page.setViewportSize({width:1037,height:620});
+  await openCanvas(page,bigBend);
+  await page.getByRole('button',{name:/Emory Peak loop/}).click();
+  const pixelsPerMeter=()=>page.locator('.leaflet-control-scale-line').evaluate(line=>{
+    const [amount,unit]=line.textContent.trim().split(' ');
+    return line.getBoundingClientRect().width/(Number(amount)*(unit==='km'?1000:1));
+  });
+  const smallScale=await pixelsPerMeter();
+
+  await page.setViewportSize({width:1037,height:1160});
+  await expect.poll(pixelsPerMeter).toBeGreaterThan(smallScale*1.6);
+
+  const place=page.getByRole('button',{name:/Emory Peak loop Feb 21/});
+  await place.click();
+  await page.setViewportSize({width:1037,height:620});
+  await expect.poll(pixelsPerMeter).toBeCloseTo(smallScale,3);
+  await expect(place).toHaveAttribute('aria-pressed','true');
 });
 
 test('an empty date list still leaves chapter maps and stories available',async({page})=>{
@@ -297,7 +387,7 @@ test('overview labels clear the floating story and each other at small viewport 
     await page.screenshot({path:testInfo.outputPath(`${name}.png`)});
     expect(await page.evaluate(()=>{
       const labels=[...document.querySelectorAll('.map-label-button')].map(el=>el.getBoundingClientRect());
-      const overlays=[...document.querySelectorAll('.canvas-header,.story-peek,#map-notes,.leaflet-control-zoom')].filter(el=>el.offsetHeight).map(el=>el.getBoundingClientRect());
+      const overlays=[...document.querySelectorAll('.canvas-header,#map-notes,.leaflet-control-zoom')].filter(el=>el.offsetHeight).map(el=>el.getBoundingClientRect());
       const overlap=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
       return labels.every((label,i)=>label.left>=0&&label.right<=innerWidth&&label.top>=0&&label.bottom<=innerHeight&&
         ![...labels.slice(i+1),...overlays].some(other=>overlap(label,other)));
@@ -310,34 +400,39 @@ test('event, chapter, and place links restore the right map and story',async({pa
   await page.emulateMedia({reducedMotion:'reduce'});
   await openCanvas(page,`${lewis}#event=leave-clatsop`);
   await expect(page.locator('.chapter-note h2')).toHaveText('Across to the Pacific');
-  await expect(page.locator('.story-place')).toContainText('Mar 23, 1806');
+  await expect(page.locator('.chapter-event[open]')).toHaveCount(1);
+  await expect(page.locator('.chapter-event[open]')).toContainText('Mar 23, 1806');
   await expect(page.locator('[data-place="fort-clatsop"]')).toHaveAttribute('aria-pressed','true');
   await page.goto(`${lewis}#chapter=upper-missouri&place=great-falls`);
-  await expect(page.locator('.story-place h2')).toHaveText('Great Falls');
+  await expect(page.locator('.chapter-event[open] summary')).toContainText('Great Falls');
   await page.goto(`${lewis}#section-4-how-to-read-this-map`);
   await expect(page.locator('#map-notes')).toBeVisible();
   await expect(page.locator('#section-4-how-to-read-this-map')).toBeVisible();
-  if(test.info().project.name==='mobile')await expect(page.locator('.project-canvas')).toHaveAttribute('data-note','full');
+  if(test.info().project.name==='mobile')await expect(page.locator('.project-canvas')).toHaveAttribute('data-note','default');
 });
 
-test('map dragging keeps chapter selection and mobile story supports a swipe',async({page})=>{
+test('map dragging keeps chapter selection and swiping the story handle leaves its size alone',async({page})=>{
   await openCanvas(page);
   await page.getByRole('button',{name:/Toward the divide/}).click();
-  const before=await page.locator('[data-place="great-falls"]').boundingBox();
-  const start=test.info().project.name==='mobile'?{x:100,y:235}:{x:400,y:230};
+  const position=()=>page.locator('.leaflet-map-pane').evaluate(pane=>{
+    const transform=new DOMMatrixReadOnly(getComputedStyle(pane).transform);
+    return {x:transform.m41,y:transform.m42};
+  });
+  const before=await position();
+  const start=test.info().project.name==='mobile'?{x:6,y:160}:{x:400,y:230};
   await page.mouse.move(start.x,start.y);await page.mouse.down();await page.mouse.move(start.x+65,start.y+35,{steps:8});await page.mouse.up();
   await expect.poll(async()=>{
-    const after=await page.locator('[data-place="great-falls"]').boundingBox();
-    return after?Math.abs(after.x-before.x)+Math.abs(after.y-before.y):0;
+    const after=await position();
+    return Math.abs(after.x-before.x)+Math.abs(after.y-before.y);
   }).toBeGreaterThan(15);
   await expect(page.locator('.chapter-note h2')).toHaveText('Toward the divide');
   if(test.info().project.name==='mobile'){
-    await page.locator('.story-peek').evaluate(el=>{
+    await page.locator('.note-toolbar').evaluate(el=>{
       const start=new Touch({identifier:1,target:el,clientX:150,clientY:765});
       const end=new Touch({identifier:1,target:el,clientX:150,clientY:660});
       el.dispatchEvent(new TouchEvent('touchstart',{touches:[start],changedTouches:[start],bubbles:true,cancelable:true}));
       el.dispatchEvent(new TouchEvent('touchend',{touches:[],changedTouches:[end],bubbles:true,cancelable:true}));
     });
-    await expect(page.locator('.project-canvas')).toHaveAttribute('data-note','half');
+    await expect(page.locator('.project-canvas')).toHaveAttribute('data-note','default');
   }
 });

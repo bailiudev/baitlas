@@ -2,6 +2,7 @@ import {dateLabel,escapeHTML as h} from './project-loader.js';
 import {createMap} from './map-view.js';
 import {createMapLabels} from './map-labels.js';
 import {createCard} from './card-view.js';
+import {chapterEntries,createChapterEvents} from './chapter-events.js';
 import {renderNotes} from './notes-view.js';
 import {renderKeyDates} from './timeline-view.js';
 
@@ -9,62 +10,68 @@ export function renderProject(container,data) {
   const {project,sources,features,timeline,cards,notes}=data;
   const chapters=new Map((data.map.chapters||[]).map(chapter=>[chapter.id,chapter]));
   const byId=new Map(features.features.filter(f=>f.properties.kind==='marker').map(f=>[f.properties.id,f]));
+  const areaColors=new Map(features.features.filter(f=>['route','region'].includes(f.properties.kind)).map(f=>[f.properties.id,f.properties.color]));
   const events=new Map(timeline.map(event=>[event.id,event]));
   const firstEventByPlace=new Map();
   for(const event of timeline) if(!firstEventByPlace.has(event.marker)) firstEventByPlace.set(event.marker,event);
+  const overviewPath=location.pathname+location.search;
 
   document.body.classList.add('project-page');
   container.innerHTML=`<section class="project-canvas" aria-label="${h(project.title)} project canvas">
     <div id="map" class="canvas-map" role="region" tabindex="0" aria-label="Interactive map of ${h(project.title)}"></div>
-    <div class="canvas-header"><div class="project-heading"><h1>${h(project.title)}</h1></div>
-      <button class="chapter-overview" type="button" hidden><span aria-hidden="true">←</span> Overview</button>
-    </div>
+    <div class="canvas-header"><div class="project-heading"><h1>${h(project.title)}</h1></div></div>
     <button id="reset-map" class="leaflet-control-overview" type="button" aria-label="Fit complete project map" title="Fit map"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4H4v5m11-5h5v5m0 6v5h-5M4 15v5h5"/></svg></button>
     <div class="map-labels" role="group" aria-label="Map chapters"></div>
-    <button class="story-peek" type="button" aria-controls="map-notes" aria-expanded="false"><span class="peek-label">The story <b aria-hidden="true">⌃</b></span><strong></strong><span class="peek-excerpt"></span></button>
     <section id="map-notes" class="notes-section" aria-label="The story">
-      <div class="note-toolbar"><span>The story</span><div><button type="button" class="note-expand">Full reading</button><button type="button" class="note-collapse" aria-label="Collapse story"><span aria-hidden="true">×</span></button></div></div>
-      <div class="note-content">
-        <section class="story-place" aria-label="Selected place" tabindex="-1" hidden></section>
+      <div class="note-toolbar">
+        <span class="note-title">The story</span>
+        <a class="story-overview" href="${h(overviewPath)}" hidden><span aria-hidden="true">←</span> Back to overview</a>
+        <div>
+          <button type="button" class="note-expand" aria-controls="story-content" aria-label="Expand story">+</button>
+          <button type="button" class="note-collapse" aria-controls="story-content" aria-label="Hide story">−</button>
+        </div>
+      </div>
+      <div id="story-content" class="note-content">
         <article class="chapter-note prose" hidden><p class="chapter-period"></p><h2></h2><p class="chapter-summary"></p></article>
+        <div class="chapter-events" hidden></div>
+        <section class="story-place" aria-label="Selected place" tabindex="-1" hidden></section>
         <div class="project-note"></div>
       </div>
     </section>
-    <button class="story-reopen" type="button" aria-controls="map-notes">The story <span aria-hidden="true">↗</span></button>
     <span class="map-selection-status" role="status"></span>
   </section>`;
   const root=container.querySelector('.project-canvas');
   const element=root.querySelector('#map');
+  const labelLayer=root.querySelector('.map-labels');
   const notePanel=root.querySelector('#map-notes');
   const noteContent=root.querySelector('.note-content');
   const placePanel=root.querySelector('.story-place');
   const chapterNote=root.querySelector('.chapter-note');
-  const peek=root.querySelector('.story-peek');
-  const reopen=root.querySelector('.story-reopen');
-  const overviewButton=root.querySelector('.chapter-overview');
+  const projectNote=root.querySelector('.project-note');
+  const overviewLink=root.querySelector('.story-overview');
+  const noteTitle=root.querySelector('.note-title');
   const reset=root.querySelector('#reset-map');
   const expand=root.querySelector('.note-expand');
   const collapse=root.querySelector('.note-collapse');
   const status=root.querySelector('.map-selection-status');
-  const notesView=renderNotes(root.querySelector('.project-note'),notes,sources,project.category);
-  const fullStory=root.querySelector('.notes-copy');
-  const narrativeTitle=fullStory.querySelector('h1,h2')?.textContent?.trim()||project.title;
-  const lead=fullStory.querySelector('p')?.textContent?.trim()||project.description||project.subtitle;
+  const notesView=renderNotes(projectNote,notes,sources,project.category,Object.values(cards));
   const keyDates=renderKeyDates(timeline,selectEvent);
-  if(keyDates) fullStory.after(keyDates);
+  if(keyDates) projectNote.querySelector('.notes-copy').after(keyDates);
 
   let chapter=null;
+  let entries=[];
+  let expanded=new Set();
   let selection=[];
   let activeEvent=null;
-  let sheetMode='peek';
-  let noteCollapsed=false;
+  let sheetMode='default';
   let layoutMode='';
   let cameraMode='fit';
 
+  const stack=createChapterEvents(root.querySelector('.chapter-events'),byId,cards,id=>toggleEntries([id]));
   const card=createCard(placePanel,()=>{
     const previous=selection[0];
     const isPhoto=byId.get(previous)?.properties.photo;
-    showSelection([],null);
+    showCard([],null);
     if(!chapter&&chapters.size) {
       cameraMode='fit';
       showLabels();
@@ -77,11 +84,11 @@ export function renderProject(container,data) {
   });
   const map=createMap(element,data,{
     onChapter:selectChapter,
-    onPhotos:ids=>selectPlace(ids)
+    onPhotos:showPhotos
   });
-  const labels=createMapLabels(root.querySelector('.map-labels'),map.map,focusRect,(kind,id)=>{
+  const labels=createMapLabels(labelLayer,map.map,focusRect,(kind,id)=>{
     if(kind==='chapter') selectChapter(id);
-    else selectPlace([id]);
+    else selectPlace(id);
   });
   root.querySelector('.leaflet-control-zoom').prepend(reset);
 
@@ -90,21 +97,35 @@ export function renderProject(container,data) {
     const title=root.querySelector('.canvas-header').getBoundingClientRect();
     const header=document.querySelector('.site-header').getBoundingClientRect();
     const panel=notePanel.getBoundingClientRect();
-    const preview=peek.getBoundingClientRect();
     const inset=side=>parseFloat(getComputedStyle(root).getPropertyValue('--safe-'+side))||0;
     const top=Math.max(header.bottom,title.bottom)-bounds.top+8;
-    const right=layoutMode==='side'&&!noteCollapsed?panel.left-bounds.left-12:bounds.width-Math.max(12,inset('right'));
-    let bottom=bounds.height-Math.max(22,inset('bottom'));
-    if(layoutMode==='stack'&&sheetMode!=='full') bottom=(sheetMode==='peek'?preview.top:panel.top)-bounds.top-10;
-    const obstacles=[root.querySelector('.leaflet-control-zoom'),reopen].filter(el=>el.offsetHeight).map(el=>{
+    const right=layoutMode==='side'&&sheetMode!=='hidden'?panel.left-bounds.left-12:bounds.width-Math.max(12,inset('right'));
+    const bottom=layoutMode==='stack'?panel.top-bounds.top-10:bounds.height-Math.max(22,inset('bottom'));
+    const controls=[root.querySelector('.leaflet-control-zoom')];
+    if(layoutMode==='side'&&sheetMode==='hidden') controls.push(notePanel);
+    const obstacles=controls.map(el=>{
       const box=el.getBoundingClientRect();
       return {left:box.left-bounds.left,top:box.top-bounds.top,right:box.right-bounds.left,bottom:box.bottom-bounds.top};
     });
     return {left:Math.max(12,inset('left')),right,top,bottom,obstacles};
   }
 
+  function sizeDefaultSheet(){
+    if(layoutMode!=='stack'||sheetMode!=='default')return;
+    const area=focusRect();
+    const bottomInset=parseFloat(getComputedStyle(notePanel).bottom)||0;
+    const width=Math.max(1,area.right-area.left-24);
+    const mapHeight=map.heightAtWidth(width);
+    const labelHeight=Math.max(0,...Array.from(labelLayer.querySelectorAll('.map-label-button'),button=>button.offsetHeight+9));
+    // Reserve a row above and below the geography for labels and their leader lines.
+    const mapBottom=Math.max(area.top+14+mapHeight+2*labelHeight+12,area.obstacles[0].bottom);
+    const noteHeight=root.clientHeight-mapBottom-bottomInset-10;
+    root.style.setProperty('--story-default-height',`${noteHeight}px`);
+  }
+
   function refreshMap(){
     if(layoutMode==='stack'&&sheetMode==='full')return;
+    sizeDefaultSheet();
     const area=focusRect(),width=root.clientWidth,height=root.clientHeight;
     map.setPadding({
       left:area.left+12,top:area.top+14,right:width-area.right+12,bottom:height-area.bottom+12
@@ -113,21 +134,27 @@ export function renderProject(container,data) {
     root.style.setProperty('--control-bottom',`${Math.max(12,height-area.bottom)}px`);
     if(cameraMode==='fit') map.fit();
     else if(cameraMode==='place'&&selection.length) map.focusPlace(selection[0]);
+    else map.updateBounds();
     if(selection.length) map.ensureVisible(selection[0],focusRect());
     labels.place();
   }
 
   function updateNote(){
+    const hidden=sheetMode==='hidden';
+    const full=layoutMode==='stack'&&sheetMode==='full';
     root.dataset.layout=layoutMode;
-    root.dataset.note=noteCollapsed&&layoutMode==='side'?'collapsed':sheetMode;
-    expand.hidden=layoutMode==='side'||sheetMode==='full';
-    collapse.setAttribute('aria-label',layoutMode==='side'?'Collapse The story':'Return to story preview');
-    reopen.setAttribute('aria-expanded',String(!noteCollapsed));
+    root.dataset.note=sheetMode;
+    noteContent.hidden=hidden;
+    element.inert=full;
+    labelLayer.inert=full;
+    expand.hidden=full||(layoutMode==='side'&&!hidden);
+    expand.setAttribute('aria-label',hidden?'Show story':'Expand story');
+    collapse.hidden=hidden;
+    collapse.setAttribute('aria-label',full?'Restore default story height':'Hide story');
   }
 
   function setSheet(next){
     sheetMode=next;
-    noteCollapsed=false;
     updateNote();
     refreshMap();
   }
@@ -136,6 +163,7 @@ export function renderProject(container,data) {
     const width=root.clientWidth,height=root.clientHeight;
     const phoneLandscape=height<=500&&matchMedia('(pointer: coarse)').matches;
     layoutMode=width>=768&&!phoneLandscape?'side':'stack';
+    root.style.setProperty('--story-header-offset',`${document.querySelector('.site-header').getBoundingClientRect().bottom}px`);
     map.map.invalidateSize({pan:false});
     updateNote();
     refreshMap();
@@ -143,70 +171,83 @@ export function renderProject(container,data) {
 
   function showLabels(){
     const placeIds=chapter?.places || (chapters.size?[]:[...byId.keys()].filter(id=>!byId.get(id).properties.photo));
-    const items=chapter||!chapters.size?[]:[...chapters.values()].map(item=>({...item,kind:'chapter',coordinates:item.anchor}));
+    const items=chapter||!chapters.size?[]:[...chapters.values()].map(item=>({
+      ...item,kind:'chapter',coordinates:item.anchor,color:areaColors.get(item.features[0])
+    }));
     const visiblePlaces=new Set(placeIds);
     const selected=byId.get(selection[0]);
     if(selected&&!selected.properties.photo) visiblePlaces.add(selected.properties.id);
     for(const id of visiblePlaces){
       const {properties:p,geometry}=byId.get(id);
       const event=firstEventByPlace.get(id);
-      items.push({kind:'place',id,title:p.title,period:p.period||(event?dateLabel(event.date):''),coordinates:geometry.coordinates});
+      const color=areaColors.get(chapter?.features[0]||p.route);
+      items.push({kind:'place',id,title:p.title,period:p.period||(event?dateLabel(event.date):''),coordinates:geometry.coordinates,color});
     }
     labels.set(items);
-    root.querySelector('.map-labels').setAttribute('aria-label',chapter?'Places in '+chapter.title:'Map chapters');
+    labelLayer.setAttribute('aria-label',chapter?'Places in '+chapter.title:chapters.size?'Map chapters':'Map places');
   }
 
-  function showSelection(ids,event){
+  function syncMarkers(){
+    const selectedPlaces=entries.filter(entry=>expanded.has(entry.id)).map(entry=>entry.place);
+    labels.select([...selectedPlaces,...selection]);
+  }
+
+  function updateOverviewLink(){
+    overviewLink.hidden=!chapter&&!selection.length;
+    noteTitle.hidden=!overviewLink.hidden;
+  }
+
+  function showCard(ids,event){
     selection=ids;
     activeEvent=event;
     const feature=byId.get(ids[0]);
-    const {properties:p} = feature||{};
-    const placeTitle=ids.length>1?'Photo gallery':p?.title;
     if(ids.length>1) card.showGallery(ids.map(id=>byId.get(id)),project.id);
     else if(feature) {
+      const p=feature.properties;
       const first=firstEventByPlace.get(p.id);
       card.show(feature,cards[p.id],event,p.period||(first?dateLabel(first.date):''));
-    }
-    else card.hide();
-    labels.select(ids[0]||null);
-    map.highlightPhoto(p?.photo?p.id:null);
-    const title=chapter?.title||narrativeTitle;
-    peek.querySelector('strong').textContent=placeTitle||title;
-    peek.querySelector('.peek-excerpt').textContent=placeTitle?title:chapter?.summary||lead;
-    overviewButton.hidden=!chapter&&!selection.length;
-    reset.hidden=!overviewButton.hidden;
+    } else card.hide();
+    syncMarkers();
+    map.highlightPhoto(feature?.properties.photo?ids[0]:null);
+    updateOverviewLink();
+  }
+
+  function applyView(next,{openedEvents=[],places=[],event=null}={}){
+    chapter=next;
+    entries=chapterEntries(chapter,timeline);
+    expanded=new Set(entries.filter(entry=>openedEvents.includes(entry.event?.id)||places.includes(entry.place)).map(entry=>entry.id));
+    const extra=chapter?places.filter(id=>byId.get(id).properties.photo):places;
+    cameraMode=extra.length&&!chapter?'place':'fit';
+    map.setChapter(chapter);
     chapterNote.hidden=!chapter;
     chapterNote.querySelector('h2').textContent=chapter?.title||'';
     chapterNote.querySelector('.chapter-period').textContent=chapter?.period||'';
     chapterNote.querySelector('.chapter-summary').textContent=chapter?.summary||'';
-    fullStory.hidden=!!chapter;
-    if(keyDates) keyDates.hidden=!!chapter;
-    noteContent.scrollTop=0;
-    status.textContent=placeTitle||chapter?.title||'Project overview';
-  }
-
-  function applyView(next,ids=[],event=null){
-    chapter=next;
-    cameraMode=ids.length&&!next?'place':'fit';
-    sheetMode=layoutMode==='stack'&&ids.length?'half':'peek';
-    noteCollapsed=false;
-    map.setChapter(chapter);
-    showSelection(ids,event);
+    projectNote.hidden=!!chapter;
+    stack.render(entries);
+    stack.setOpen(expanded);
+    showCard(extra,event);
     showLabels();
+    noteContent.scrollTop=0;
+    status.textContent=chapter?.title||'Project overview';
+    reset.setAttribute('aria-label',chapter?'Fit chapter map':'Fit complete project map');
     updateNote();
     refreshMap();
   }
 
   function writeLocation(replace=false){
     const params=new URLSearchParams();
-    if(activeEvent) params.set('event',activeEvent.id);
-    else {
-      if(chapter) params.set('chapter',chapter.id);
-      if(selection.length===1) params.set('place',selection[0]);
+    if(chapter){
+      params.set('chapter',chapter.id);
+      for(const entry of entries) {
+        if(expanded.has(entry.id)) params.append(entry.event?'event':'place',entry.event?.id||entry.place);
+      }
     }
+    if(activeEvent) params.set('event',activeEvent.id);
+    else if(selection.length===1) params.append('place',selection[0]);
     const fragment=params.toString();
     const hash=fragment?'#'+fragment:'';
-    if(hash!==location.hash) history[replace?'replaceState':'pushState'](null,'',location.pathname+location.search+hash);
+    if(hash!==location.hash) history[replace?'replaceState':'pushState'](null,'',overviewPath+hash);
   }
 
   function selectChapter(id){
@@ -214,35 +255,61 @@ export function renderProject(container,data) {
     if(!next)return;
     applyView(next);
     writeLocation();
-    overviewButton.focus({preventScroll:true});
+    overviewLink.focus({preventScroll:true});
   }
 
-  function selectPlace(ids){
-    if(ids.length===0||!ids.every(id=>byId.has(id)))return;
-    const shouldRefit=layoutMode==='stack'&&sheetMode!=='half'&&!byId.get(ids[0]).properties.photo;
-    showSelection(ids,null);
-    if(layoutMode==='stack') sheetMode='half';
-    noteCollapsed=false;
-    if(!shouldRefit) cameraMode='free';
-    updateNote();
+  function toggleEntries(ids){
+    const open=ids.every(id=>!expanded.has(id));
+    for(const id of ids) {
+      if(open) expanded.add(id);
+      else expanded.delete(id);
+    }
+    stack.setOpen(expanded);
+    syncMarkers();
+    writeLocation(true);
+    return open;
+  }
+
+  function selectPlace(id){
+    if(chapter) {
+      const ids=entries.filter(entry=>entry.place===id).map(entry=>entry.id);
+      if(!ids.length)return;
+      const open=toggleEntries(ids);
+      if(open&&sheetMode!=='hidden') stack.reveal(ids[0]);
+      status.textContent=`${byId.get(id).properties.title} ${open?'expanded':'collapsed'}`;
+      return;
+    }
+    showCard([id],null);
     refreshMap();
     writeLocation();
+    if(sheetMode!=='hidden') placePanel.scrollIntoView({block:'nearest'});
+  }
+
+  function showPhotos(ids){
+    cameraMode='free';
+    showCard(ids,null);
+    refreshMap();
+    writeLocation();
+    if(sheetMode!=='hidden') placePanel.scrollIntoView({block:'nearest'});
   }
 
   function selectEvent(id,{write=true}={}){
     const event=events.get(id);
     if(!event)return false;
-    const next=[...chapters.values()].find(item=>item.features.includes(event.route))
-      || [...chapters.values()].find(item=>item.places.includes(event.marker));
-    applyView(next||null,[event.marker],event);
-    if(write){
+    const next=[...chapters.values()].find(item=>item.places.includes(event.marker)&&(!event.route||item.features.includes(event.route)));
+    if(next) applyView(next,{openedEvents:[id]});
+    else applyView(null,{places:[event.marker],event});
+    if(write) {
       writeLocation();
-      placePanel.focus({preventScroll:true});
+      if(next) stack.reveal(id);
+      else if(sheetMode!=='hidden') placePanel.focus({preventScroll:true});
     }
     return true;
   }
 
-  function overview(){
+  function overview(event){
+    if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    event.preventDefault();
     const previous=chapter;
     applyView(null);
     writeLocation();
@@ -250,52 +317,41 @@ export function renderProject(container,data) {
     else reset.focus({preventScroll:true});
   }
 
-  function openNoteAt(hash){
-    setSheet(layoutMode==='stack'?'full':'peek');
-    requestAnimationFrame(()=>{
-      if(hash!=='map-notes') notePanel.querySelector(`#${CSS.escape(hash)}`)?.scrollIntoView({block:'start',behavior:'instant'});
-    });
+  function revealLinkedNote() {
+    const hash=location.hash.slice(1);
+    if(sheetMode!=='hidden'&&(hash.startsWith('section-')||hash.startsWith('reference-'))) {
+      requestAnimationFrame(()=>notePanel.querySelector(`#${CSS.escape(hash)}`)?.scrollIntoView({block:'start',behavior:'instant'}));
+    }
   }
 
   function readLocation(){
     const hash=location.hash.slice(1);
     if(hash==='map-notes'||hash.startsWith('section-')||hash.startsWith('reference-')){
       applyView(null);
-      openNoteAt(hash);
+      revealLinkedNote();
       return;
     }
     const params=new URLSearchParams(hash);
-    if(selectEvent(params.get('event'),{write:false}))return;
-    const next=chapters.get(params.get('chapter'))||null;
-    const id=params.get('place');
-    applyView(next,byId.has(id)?[id]:[]);
+    const next=chapters.get(params.get('chapter'));
+    const places=params.getAll('place').filter(id=>byId.has(id));
+    if(next) applyView(next,{openedEvents:params.getAll('event'),places});
+    else if(!selectEvent(params.get('event'),{write:false})) applyView(null,{places:places.slice(0,1)});
   }
 
-  peek.onclick=()=>{setSheet('half');expand.focus({preventScroll:true});};
-  reopen.onclick=()=>{setSheet('peek');collapse.focus({preventScroll:true});};
-  expand.onclick=()=>{setSheet('full');collapse.focus({preventScroll:true});};
-  collapse.onclick=()=>{
-    if(layoutMode==='stack') setSheet('peek');
-    else {noteCollapsed=true;updateNote();refreshMap();}
-    (layoutMode==='stack'?peek:reopen).focus({preventScroll:true});
+  expand.onclick=()=>{
+    setSheet(sheetMode==='hidden'?'default':'full');
+    if(expand.hidden) collapse.focus({preventScroll:true});
+    revealLinkedNote();
   };
-  reset.onclick=overview;
-  overviewButton.onclick=overview;
+  collapse.onclick=()=>{
+    setSheet(layoutMode==='stack'&&sheetMode==='full'?'default':'hidden');
+    if(collapse.hidden) expand.focus({preventScroll:true});
+  };
+  reset.onclick=()=>{cameraMode='fit';refreshMap();};
+  overviewLink.onclick=overview;
   map.map.on('dragstart',()=>{cameraMode='free';});
   element.addEventListener('wheel',()=>{cameraMode='free';},{passive:true});
   element.addEventListener('pointerdown',()=>{cameraMode='free';});
-  let touchY=null;
-  for(const target of [peek,root.querySelector('.note-toolbar')]){
-    target.addEventListener('touchstart',event=>{touchY=event.touches[0]?.clientY??null;},{passive:true});
-    target.addEventListener('touchcancel',()=>{touchY=null;});
-    target.addEventListener('touchend',event=>{
-      if(layoutMode!=='stack'||touchY===null)return;
-      const delta=touchY-(event.changedTouches[0]?.clientY??touchY);
-      touchY=null;
-      if(delta>55) {event.preventDefault();setSheet(sheetMode==='peek'?'half':'full');}
-      else if(delta< -55) {event.preventDefault();setSheet('peek');}
-    });
-  }
   const resize=new ResizeObserver(layout);
   resize.observe(root);
   layout();

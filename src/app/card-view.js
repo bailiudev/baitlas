@@ -1,4 +1,22 @@
 import {escapeHTML as h,dateLabel,versionedAsset} from './project-loader.js';
+
+export function placeBody(html,event) {
+  const body=document.createElement('div');
+  body.innerHTML=html;
+  body.querySelector('h1')?.remove();
+  for(const paragraph of body.querySelectorAll('p')) {
+    const link=paragraph.querySelector('a');
+    if(link && paragraph.childElementCount===1 && paragraph.textContent.trim()===link.textContent.trim()) paragraph.remove();
+  }
+  for(const link of body.querySelectorAll('a')) link.replaceWith(...link.childNodes);
+  if(event&&body.querySelector('p')?.textContent.trim()!==event.summary) {
+    const summary=document.createElement('p');
+    summary.textContent=event.summary;
+    body.prepend(summary);
+  }
+  return body.innerHTML;
+}
+
 export function createCard(container,onClose) {
   let gallery=null,index=0;
   container.addEventListener('click',e=>{
@@ -28,16 +46,10 @@ export function createCard(container,onClose) {
     gallery=null;
     container.classList.toggle('photo-card',!!feature.properties.photo);
     container.classList.remove('photo-gallery');
-    const body=document.createElement('div');
-    body.innerHTML=html;
-    const title=body.querySelector('h1');
-    if(title)title.remove();
     const when=event?dateLabel(event.date):period;
-    const extra=event&&body.querySelector('p')?.textContent.trim()!==event.summary?event.summary:'';
     container.innerHTML=`<div class="card-topline"><h2>${h(feature.properties.title)}</h2><button type="button" class="close-button" data-close-card aria-label="Close place card">×</button></div>
       ${when?`<p class="place-period">${h(when)}</p>`:''}
-      ${extra?`<p class="card-event-summary">${h(extra)}</p>`:''}
-      <div class="prose card-body">${body.innerHTML}</div>`;
+      <div class="prose card-body">${placeBody(html,event)}</div>`;
     container.hidden=false;
   },showGallery(features,projectId){
     gallery=features.map(({properties:p})=>({title:p.title,image:versionedAsset(`resources/projects/${projectId}/${p.image}`),thumbnail:versionedAsset(`resources/projects/${projectId}/${p.thumbnail}`)}));

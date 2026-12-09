@@ -1,5 +1,5 @@
 import {escapeHTML as h} from './project-loader.js';
-export function renderNotes(container,notes,sources,category) {
+export function renderNotes(container,notes,sources,category,cardHtml=[]) {
   const credit=category==='Hike'?'Tracks and photographs: personal archive. Park information: National Park Service. Trail map: OpenStreetMap.':'Historical accounts: National Park Service & National Archives. Map data: Natural Earth.';
   container.innerHTML=`<nav class="notes-toc" aria-label="Article sections"><p class="eyebrow">IN THIS ARTICLE</p><ol></ol></nav><div class="notes-reading"><article class="prose notes-copy">${notes}</article><section class="references" id="section-references" tabindex="-1" aria-labelledby="references-heading"><p class="eyebrow">FURTHER READING</p><h2 id="references-heading">References</h2><ol></ol><p class="reference-credit">${credit}</p></section></div>`;
   const article=container.querySelector('.notes-copy');
@@ -12,6 +12,16 @@ export function renderNotes(container,notes,sources,category) {
     link.href=`${location.pathname}${location.search}#reference-${n}`;
     link.before(document.createTextNode(link.textContent));
     link.textContent=`[${n}]`;link.className='reference-link';link.setAttribute('aria-label',`Reference ${n}: ${refs[n-1].title}`);
+  }
+  const card=document.createElement('template');
+  for(const html of cardHtml) {
+    card.innerHTML=html;
+    for(const link of card.content.querySelectorAll('a[href^="https://"],a[href^="http://"]')) {
+      const url=link.getAttribute('href');
+      if(refIndex.has(url))continue;
+      refIndex.set(url,refs.length);
+      refs.push({title:link.textContent,url});
+    }
   }
   const headings=[...article.querySelectorAll('h2,h3')];
   headings.forEach((heading,i)=>{heading.id=`section-${i+1}-${heading.textContent.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}`;heading.tabIndex=-1;});

@@ -14,7 +14,8 @@ export function createMap(element,data,{onChapter,onPhotos}) {
     return {...style.rivers,color:'#477078'};
   };
   const zoom=config.zoom||{min:3,max:9,selected:6};
-  const map=L.map(element,{zoomControl:false,attributionControl:!!(config.attribution||config.tileLayer),preferCanvas:true,minZoom:zoom.min,maxZoom:zoom.max,zoomSnap:0.25,maxBounds:config.extent.map(latLng),maxBoundsViscosity:config.tileLayer?1:0.8,scrollWheelZoom:!!config.photoMinZoom});
+  const extent=L.latLngBounds(config.extent.map(latLng));
+  const map=L.map(element,{zoomControl:false,attributionControl:!!(config.attribution||config.tileLayer),preferCanvas:true,minZoom:zoom.min,maxZoom:zoom.max,zoomSnap:0.25,maxBounds:extent,maxBoundsViscosity:config.tileLayer?1:0.8,scrollWheelZoom:!!config.photoMinZoom});
   element.style.background=dark()?'#172e34':style.ocean;
   L.control.zoom({position:'topright'}).addTo(map);
   L.control.scale({position:'bottomleft',imperial:false,maxWidth:100}).addTo(map);
@@ -116,6 +117,22 @@ export function createMap(element,data,{onChapter,onPhotos}) {
   }
   let padding={top:90,right:35,bottom:90,left:35};
   const fitOptions=()=>({paddingTopLeft:[padding.left,padding.top],paddingBottomRight:[padding.right,padding.bottom],animate:false});
+  function updateBounds() {
+    // The viewport includes the area under the story panel. Keep the exposed map within the extent.
+    const level=map.getZoom();
+    const northWest=map.project(extent.getNorthWest(),level).subtract([padding.left,padding.top]);
+    const southEast=map.project(extent.getSouthEast(),level).add([padding.right,padding.bottom]);
+    map.setMaxBounds(L.latLngBounds(map.unproject(northWest,level),map.unproject(southEast,level)));
+  }
+  function fitBounds(bounds,maxZoom=zoom.max) {
+    const {x,y}=map.getSize();
+    if(x<=padding.left+padding.right||y<=padding.top+padding.bottom)return;
+    // The old zoom's bounds would constrain the new center before the fit can take effect.
+    map.setMaxBounds([]);
+    map.stop();
+    map.fitBounds(bounds,{...fitOptions(),maxZoom});
+    updateBounds();
+  }
   const chapterBounds=()=>{
     if(!chapter)return L.latLngBounds(config.bounds.map(latLng));
     const bounds=L.latLngBounds([]);
@@ -126,19 +143,23 @@ export function createMap(element,data,{onChapter,onPhotos}) {
     }
     return bounds;
   };
-  const fit=()=>{
-    map.stop();
-    map.fitBounds(chapterBounds(),{...fitOptions(),maxZoom:chapter?zoom.selected:zoom.max});
-  };
   function pointFor(id) {
     const photo=photoMarkers.get(id);
     return photo?.getLatLng() || latLng(featureById.get(id).geometry.coordinates);
   }
   map.setView(L.latLngBounds(config.bounds.map(latLng)).getCenter(),zoom.min,{animate:false});
   updatePhotos();
+  map.on('zoomend',updateBounds);
   const observer=new ResizeObserver(()=>{map.invalidateSize({pan:false});});observer.observe(element);
   return {
-    map,fit,
+    map,fit(){fitBounds(chapterBounds());},updateBounds,
+    heightAtWidth(width){
+      const bounds=chapterBounds();
+      const size=map.project(bounds.getSouthEast(),zoom.max).subtract(map.project(bounds.getNorthWest(),zoom.max));
+      const horizontalScale=Math.min(1,width/size.x);
+      const minimumScale=map.getZoomScale(zoom.min,zoom.max);
+      return size.y*Math.max(horizontalScale,minimumScale);
+    },
     setChapter(next){
       if(chapter===next)return;
       chapter=next;
@@ -151,9 +172,8 @@ export function createMap(element,data,{onChapter,onPhotos}) {
       for(const marker of new Set(photoMarkers.values()))marker.getElement()?.classList.toggle('selected',photoMarkers.get(id)===marker);
     },
     focusPlace(id){
-      map.stop();
       const point=pointFor(id);
-      map.fitBounds(L.latLngBounds(point,point),{...fitOptions(),maxZoom:zoom.selected});
+      fitBounds(L.latLngBounds(point,point),zoom.selected);
     },
     ensureVisible(id,area){
       const point=map.latLngToContainerPoint(pointFor(id));

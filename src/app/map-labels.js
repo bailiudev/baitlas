@@ -10,19 +10,25 @@ export function createMapLabels(container, map, getArea, onSelect) {
   leaders.setAttribute('aria-hidden', 'true');
   container.append(leaders);
   let entries = [];
-  let selected = null;
+  let selected = new Set();
   let frame = 0;
 
   function place() {
     const {left, right, top, bottom, obstacles} = getArea();
     const occupied = [...obstacles];
-    const ordered = [...entries].sort((a, b) => Number(b.id === selected) - Number(a.id === selected));
-    for (const {id, button, line, dot, coordinates} of ordered) {
+    const ordered = [...entries].sort((a, b) => Number(selected.has(b.id)) - Number(selected.has(a.id)));
+    for (const {button, line, dot, coordinates} of ordered) {
       const [lon, lat] = coordinates;
       const {x, y} = map.latLngToContainerPoint([lat, lon]);
       const width = button.offsetWidth;
       const height = button.offsetHeight;
       const visible = x >= left && x <= right && y >= top && y <= bottom;
+      const candidateBox=([cx, cy])=>{
+        const labelLeft=clamp(cx,left,right-width);
+        const labelTop=clamp(cy,top,bottom-height);
+        return {left:labelLeft,top:labelTop,right:labelLeft+width,bottom:labelTop+height};
+      };
+      const fits=candidate=>!occupied.some(other=>overlaps(candidate,other));
       const candidates = [
         [x - width / 2, y - height - 9],
         [x - width / 2, y + 9],
@@ -30,14 +36,22 @@ export function createMapLabels(container, map, getArea, onSelect) {
         [x - width - 10, y - height / 2],
         [x + 9, y - height - 9],
         [x - width - 9, y + 9]
-      ].map(([cx, cy]) => {
-        const labelLeft = clamp(cx, left, right - width);
-        const labelTop = clamp(cy, top, bottom - height);
-        return {left: labelLeft, top: labelTop, right: labelLeft + width, bottom: labelTop + height};
-      });
-      const box = visible && width <= right - left && height <= bottom - top &&
-        (candidates.find(candidate => !occupied.some(other => overlaps(candidate, other))) ||
-          (id === selected && candidates[0]));
+      ].map(candidateBox);
+      let box;
+      if(visible&&width<=right-left&&height<=bottom-top) {
+        box=candidates.find(fits);
+        if(!box) {
+          const gap=6;
+          const around=occupied.flatMap(other=>[
+            [other.left-width-gap,y-height/2],
+            [other.right+gap,y-height/2],
+            [x-width/2,other.top-height-gap],
+            [x-width/2,other.bottom+gap]
+          ]).map(candidateBox);
+          const distance=rect=>Math.hypot(x-clamp(x,rect.left,rect.right),y-clamp(y,rect.top,rect.bottom));
+          box=around.filter(fits).sort((a,b)=>distance(a)-distance(b))[0];
+        }
+      }
       button.style.visibility = box ? '' : 'hidden';
       line.style.visibility = box ? '' : 'hidden';
       dot.style.visibility = visible ? '' : 'hidden';
@@ -59,11 +73,11 @@ export function createMapLabels(container, map, getArea, onSelect) {
     frame = requestAnimationFrame(place);
   }
 
-  function select(id) {
-    selected = id;
+  function select(ids) {
+    selected = new Set(ids);
     for (const entry of entries) {
-      if (entry.kind === 'place') entry.button.setAttribute('aria-pressed', String(entry.id === id));
-      entry.dot.classList.toggle('selected', entry.id === selected);
+      if (entry.kind === 'place') entry.button.setAttribute('aria-pressed', String(selected.has(entry.id)));
+      entry.dot.classList.toggle('selected', selected.has(entry.id));
     }
     schedule();
   }
@@ -74,10 +88,11 @@ export function createMapLabels(container, map, getArea, onSelect) {
       leaders.replaceChildren();
       container.replaceChildren(leaders);
       entries = items.map(item => {
-        const {id, title, period, kind} = item;
+        const {id, title, period, kind, color} = item;
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'map-label-button';
+        button.style.visibility='hidden';
         button.dataset[kind] = id;
         button.innerHTML = `<strong>${h(title)}</strong>${period ? `<span>${h(period)}</span>` : ''}`;
         button.addEventListener('click', () => onSelect(kind, id));
@@ -86,6 +101,14 @@ export function createMapLabels(container, map, getArea, onSelect) {
         const dot = document.createElementNS(svgNS, 'circle');
         dot.setAttribute('r', kind === 'place' ? '3.5' : '2.5');
         if (kind === 'chapter') dot.dataset.chapterAnchor = id;
+        else {
+          dot.classList.add('place-anchor');
+          dot.addEventListener('click', () => onSelect(kind, id));
+        }
+        if (color) {
+          const rgb = color.slice(1).match(/../g).map(value => parseInt(value, 16)).join(',');
+          for (const node of [button, line, dot]) node.style.setProperty('--marker-rgb', rgb);
+        }
         leaders.append(line, dot);
         return {...item, button, line, dot};
       });
