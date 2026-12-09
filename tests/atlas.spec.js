@@ -300,7 +300,13 @@ test('mobile markers replace the story and restore previous cards in selection o
   await expect(card).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
   await expect(card).toHaveCSS('border-top-width','0px');
   await expect(card.locator('.card-body p').first()).toHaveCSS('line-height',introText);
-  await expect(card.locator('.close-button')).toBeHidden();
+  const close=card.getByRole('button',{name:'Close place card'});
+  const decrease=page.getByRole('button',{name:'Hide story'});
+  await expect(close).toHaveCSS('font-size','17px');
+  await expect(close).toHaveCSS('font-weight','400');
+  const closeBox=await close.boundingBox(),decreaseBox=await decrease.boundingBox();
+  expect(closeBox.y).toBeGreaterThanOrEqual(decreaseBox.y+decreaseBox.height);
+  expect(closeBox.x+closeBox.width/2).toBeCloseTo(decreaseBox.x+decreaseBox.width/2,0);
   const placeHeading=await card.locator('h2').boundingBox();
   const period=await card.locator('.place-period').boundingBox();
   expect(placeHeading.x).toBeCloseTo(introHeading.x,1);
@@ -332,8 +338,15 @@ test('mobile story defaults to one-third and the map refits to the available spa
   const canvas=page.locator('.project-canvas');
   const sheet=page.locator('#map-notes');
   const heightRatio=async()=>(await sheet.boundingBox()).height/page.viewportSize().height;
+  const opacity=()=>sheet.evaluate(el=>{
+    const paint=document.createElement('canvas').getContext('2d');
+    paint.fillStyle=getComputedStyle(el).backgroundColor;
+    paint.fillRect(0,0,1,1);
+    return paint.getImageData(0,0,1,1).data[3]/255;
+  });
   await expect(canvas).toHaveAttribute('data-note','default');
   expect(await heightRatio()).toBeCloseTo(1/3,2);
+  expect(await opacity()).toBeCloseTo(.6,2);
   await page.setViewportSize({width:667,height:375});
   await expect.poll(heightRatio).toBeCloseTo(1/3,2);
   await expect(page.locator('.map-label-button:visible')).toHaveCount(3);
@@ -363,14 +376,19 @@ test('mobile story defaults to one-third and the map refits to the available spa
   await increase.tap();
   await expect(canvas).toHaveAttribute('data-note','full');
   expect((await sheet.boundingBox()).height).toBe(page.viewportSize().height);
+  expect(await opacity()).toBeCloseTo(.9,2);
+  await page.getByRole('button',{name:'Turn lights off'}).tap();
+  expect(await opacity()).toBeCloseTo(.9,2);
+  await page.getByRole('button',{name:'Turn lights on'}).tap();
   await decrease.tap();
   await expect(canvas).toHaveAttribute('data-note','default');
+  expect(await opacity()).toBeCloseTo(.6,2);
   await expect(page.locator('.story-place h2')).toHaveText('Fort Clatsop');
   await page.setViewportSize({width:390,height:500});
   await expect.poll(heightRatio).toBeCloseTo(1/3,2);
   await expect(page.locator('.story-place h2')).toHaveText('Fort Clatsop');
   await increase.tap();
-  await page.getByRole('button',{name:'Deselect current marker'}).tap();
+  await page.getByRole('button',{name:'Close place card'}).tap();
   await expect(page.locator('.chapter-note h2')).toBeVisible();
   await expect(page.locator('.story-place')).toBeHidden();
 
@@ -444,7 +462,6 @@ test('Big Bend chapters retain named places and photo galleries',async({page})=>
     await expect(page.locator('.chapter-note h2')).toBeVisible();
     await expect(page.locator('.story-place')).toHaveCSS('border-top-width','1px');
     await expect(page.getByRole('button',{name:'Close photo gallery'})).toBeVisible();
-    await expect(page.locator('.note-clear')).toBeHidden();
   }
 });
 

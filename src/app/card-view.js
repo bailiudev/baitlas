@@ -42,7 +42,7 @@ export function createCard(container,onClose) {
     const row=thumbs.getBoundingClientRect();
     thumbs.scrollLeft+=Math.min(0,thumb.left-row.left)+Math.max(0,thumb.right-row.right);
   }
-  return {hide,close,show(feature,html,event,period) {
+  return {hide,show(feature,html,event,period) {
     gallery=null;
     container.classList.toggle('photo-card',!!feature.properties.photo);
     container.classList.remove('photo-gallery');

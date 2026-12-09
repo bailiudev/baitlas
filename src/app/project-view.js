@@ -27,7 +27,6 @@ export function renderProject(container,data) {
         <span class="note-title">The story</span>
         <a class="story-overview" href="${h(overviewPath)}" hidden><span aria-hidden="true">←</span> Back to overview</a>
         <div>
-          <button type="button" class="note-clear" aria-label="Deselect current marker" hidden>×</button>
           <button type="button" class="note-expand" aria-controls="story-content" aria-label="Expand story">+</button>
           <button type="button" class="note-collapse" aria-controls="story-content" aria-label="Hide story">−</button>
         </div>
@@ -52,7 +51,6 @@ export function renderProject(container,data) {
   const overviewLink=root.querySelector('.story-overview');
   const noteTitle=root.querySelector('.note-title');
   const reset=root.querySelector('#reset-map');
-  const clear=root.querySelector('.note-clear');
   const expand=root.querySelector('.note-expand');
   const collapse=root.querySelector('.note-collapse');
   const status=root.querySelector('.map-selection-status');
@@ -72,7 +70,7 @@ export function renderProject(container,data) {
 
   const stack=createChapterEvents(root.querySelector('.chapter-events'),byId,cards,id=>toggleEntries([id]));
   const card=createCard(placePanel,()=>{
-    const keepFocusInNote=document.activeElement===clear||(layoutMode==='stack'&&sheetMode==='full');
+    const keepFocusInNote=layoutMode==='stack';
     const previous=shownCard.ids[0];
     const isPhoto=byId.get(previous)?.properties.photo;
     if(chapter) {
@@ -90,7 +88,10 @@ export function renderProject(container,data) {
     }
     writeLocation(true);
     refreshMap();
-    if(keepFocusInNote) (clear.hidden?collapse:clear).focus({preventScroll:true});
+    if(keepFocusInNote) {
+      const nextControl=shownCard.ids.length?placePanel.querySelector('.close-button'):collapse;
+      nextControl.focus({preventScroll:true});
+    }
     else if(!chapter&&chapters.size) reset.focus({preventScroll:true});
     else if(isPhoto) element.focus({preventScroll:true});
     else labels.focus('place',previous);
@@ -235,7 +236,6 @@ export function renderProject(container,data) {
     map.highlightPhotos(highlighted);
     overviewLink.hidden=!chapter&&!ids.length;
     noteTitle.hidden=!overviewLink.hidden;
-    clear.hidden=layoutMode!=='stack'||!ids.length;
   }
 
   function restoreChapterSelections(params){
@@ -400,7 +400,6 @@ export function renderProject(container,data) {
     else if(!selectEvent(params.get('event'),{write:false})) applyView(null,params);
   }
 
-  clear.onclick=card.close;
   expand.onclick=()=>{
     setSheet(sheetMode==='hidden'?'default':'full');
     if(expand.hidden) collapse.focus({preventScroll:true});
