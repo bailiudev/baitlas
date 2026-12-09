@@ -162,13 +162,6 @@ export function createMap(element,data,{onChapter,onPhotos}) {
   const observer=new ResizeObserver(()=>{map.invalidateSize({pan:false});});observer.observe(element);
   return {
     map,fit(){fitBounds(chapterBounds());},updateBounds,
-    heightAtWidth(width){
-      const bounds=chapterBounds();
-      const size=map.project(bounds.getSouthEast(),zoom.max).subtract(map.project(bounds.getNorthWest(),zoom.max));
-      const horizontalScale=Math.min(1,width/size.x);
-      const minimumScale=map.getZoomScale(zoom.min,zoom.max);
-      return size.y*Math.max(horizontalScale,minimumScale);
-    },
     setChapter(next){
       if(chapter===next)return;
       chapter=next;

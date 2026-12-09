@@ -59,6 +59,13 @@ async function openCanvas(page,url=lewis){
   await expect(page.locator('.map-label-button:visible').first()).toBeVisible();
 }
 
+function pixelsPerMeter(page){
+  return page.locator('.leaflet-control-scale-line').evaluate(line=>{
+    const [amount,unit]=line.textContent.trim().split(' ');
+    return line.getBoundingClientRect().width/(Number(amount)*(unit==='km'?1000:1));
+  });
+}
+
 async function tapChapterGeometry(page,id){
   const anchor=page.locator(`[data-chapter-anchor="${id}"]`);
   await expect(anchor).toBeVisible();
@@ -284,10 +291,20 @@ test('mobile markers replace the story and restore previous cards in selection o
   await expect(note.locator('.chapter-event')).toHaveCount(0);
   await expect(card).toBeHidden();
   const original=await intro.textContent();
+  const introHeading=await intro.locator('h2').boundingBox();
+  const introText=await intro.locator('.chapter-summary').evaluate(el=>getComputedStyle(el).lineHeight);
 
   await fort.tap();
   await expect(card.getByRole('heading')).toHaveText('Fort Mandan');
   await expect(intro).toBeHidden();
+  await expect(card).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+  await expect(card).toHaveCSS('border-top-width','0px');
+  await expect(card.locator('.card-body p').first()).toHaveCSS('line-height',introText);
+  await expect(card.locator('.close-button')).toBeHidden();
+  const placeHeading=await card.locator('h2').boundingBox();
+  const period=await card.locator('.place-period').boundingBox();
+  expect(placeHeading.x).toBeCloseTo(introHeading.x,1);
+  expect(period.y).toBeLessThan(placeHeading.y);
   await camp.tap();
   await expect(card.getByRole('heading')).toHaveText('Camp Dubois');
   await floyd.tap();
@@ -309,22 +326,22 @@ test('mobile markers replace the story and restore previous cards in selection o
   await expect(page.locator('.map-label-button[aria-pressed="true"]')).toHaveCount(0);
 });
 
-test('mobile story fits the overview and chapter within its default height range',async({page},testInfo)=>{
+test('mobile story defaults to one-third and the map refits to the available space',async({page},testInfo)=>{
   test.skip(testInfo.project.name!=='mobile','The three sheet sizes apply to the mobile layout');
   await openCanvas(page);
   const canvas=page.locator('.project-canvas');
   const sheet=page.locator('#map-notes');
   const heightRatio=async()=>(await sheet.boundingBox()).height/page.viewportSize().height;
   await expect(canvas).toHaveAttribute('data-note','default');
-  expect(await heightRatio()).toBeCloseTo(.4,2);
+  expect(await heightRatio()).toBeCloseTo(1/3,2);
   await page.setViewportSize({width:667,height:375});
-  await expect.poll(heightRatio).toBeCloseTo(.2,2);
+  await expect.poll(heightRatio).toBeCloseTo(1/3,2);
   await expect(page.locator('.map-label-button:visible')).toHaveCount(3);
   await page.setViewportSize({width:390,height:844});
-  await expect.poll(heightRatio).toBeCloseTo(.4,2);
+  await expect.poll(heightRatio).toBeCloseTo(1/3,2);
   await page.getByRole('button',{name:/Across to the Pacific/}).tap();
   const chapterHeight=(await sheet.boundingBox()).height;
-  expect(await heightRatio()).toBeCloseTo(.4,2);
+  expect(await heightRatio()).toBeCloseTo(1/3,2);
   await expect(page.locator('.map-label-button:visible')).toHaveCount(4);
   const pin=page.getByRole('button',{name:/Fort Clatsop Dec 1805–Mar 1806/});
   const increase=page.locator('.note-expand');
@@ -350,15 +367,23 @@ test('mobile story fits the overview and chapter within its default height range
   await expect(canvas).toHaveAttribute('data-note','default');
   await expect(page.locator('.story-place h2')).toHaveText('Fort Clatsop');
   await page.setViewportSize({width:390,height:500});
-  await expect.poll(heightRatio).toBeLessThan(.39);
-  expect(await heightRatio()).toBeGreaterThan(.21);
+  await expect.poll(heightRatio).toBeCloseTo(1/3,2);
   await expect(page.locator('.story-place h2')).toHaveText('Fort Clatsop');
+  await increase.tap();
+  await page.getByRole('button',{name:'Deselect current marker'}).tap();
+  await expect(page.locator('.chapter-note h2')).toBeVisible();
+  await expect(page.locator('.story-place')).toBeHidden();
 
   await page.setViewportSize({width:390,height:844});
   await openCanvas(page,bigBend);
   await page.getByRole('button',{name:/Emory Peak loop/}).tap();
-  expect(await heightRatio()).toBeCloseTo(.2,2);
+  expect(await heightRatio()).toBeCloseTo(1/3,2);
   await expect(page.getByRole('button',{name:/Emory Peak loop Feb 21/})).toBeVisible();
+  const defaultScale=await pixelsPerMeter(page);
+  await decrease.tap();
+  await expect.poll(()=>pixelsPerMeter(page)).toBeGreaterThan(defaultScale*1.15);
+  await increase.tap();
+  await expect.poll(()=>pixelsPerMeter(page)).toBeCloseTo(defaultScale,3);
 });
 
 test('chapter, selected card and story sheet survive resizing',async({page},testInfo)=>{
@@ -415,7 +440,12 @@ test('Big Bend chapters retain named places and photo galleries',async({page})=>
     await gallery.click();
     await expect(page.locator('.story-place')).toBeHidden();
     await expect(page.locator('.chapter-note h2')).toBeVisible();
-  } else await expect(page.locator('.chapter-note h2')).toBeVisible();
+  } else {
+    await expect(page.locator('.chapter-note h2')).toBeVisible();
+    await expect(page.locator('.story-place')).toHaveCSS('border-top-width','1px');
+    await expect(page.getByRole('button',{name:'Close photo gallery'})).toBeVisible();
+    await expect(page.locator('.note-clear')).toBeHidden();
+  }
 });
 
 test('Emory Peak Loop refits as the available map height changes',async({page})=>{
@@ -423,19 +453,15 @@ test('Emory Peak Loop refits as the available map height changes',async({page})=
   await page.setViewportSize({width:1037,height:620});
   await openCanvas(page,bigBend);
   await page.getByRole('button',{name:/Emory Peak loop/}).click();
-  const pixelsPerMeter=()=>page.locator('.leaflet-control-scale-line').evaluate(line=>{
-    const [amount,unit]=line.textContent.trim().split(' ');
-    return line.getBoundingClientRect().width/(Number(amount)*(unit==='km'?1000:1));
-  });
-  const smallScale=await pixelsPerMeter();
+  const smallScale=await pixelsPerMeter(page);
 
   await page.setViewportSize({width:1037,height:1160});
-  await expect.poll(pixelsPerMeter).toBeGreaterThan(smallScale*1.6);
+  await expect.poll(()=>pixelsPerMeter(page)).toBeGreaterThan(smallScale*1.6);
 
   const place=page.getByRole('button',{name:/Emory Peak loop Feb 21/});
   await place.click();
   await page.setViewportSize({width:1037,height:620});
-  await expect.poll(pixelsPerMeter).toBeCloseTo(smallScale,3);
+  await expect.poll(()=>pixelsPerMeter(page)).toBeCloseTo(smallScale,3);
   await expect(place).toHaveAttribute('aria-pressed','true');
 });
 

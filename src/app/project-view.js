@@ -27,6 +27,7 @@ export function renderProject(container,data) {
         <span class="note-title">The story</span>
         <a class="story-overview" href="${h(overviewPath)}" hidden><span aria-hidden="true">←</span> Back to overview</a>
         <div>
+          <button type="button" class="note-clear" aria-label="Deselect current marker" hidden>×</button>
           <button type="button" class="note-expand" aria-controls="story-content" aria-label="Expand story">+</button>
           <button type="button" class="note-collapse" aria-controls="story-content" aria-label="Hide story">−</button>
         </div>
@@ -51,6 +52,7 @@ export function renderProject(container,data) {
   const overviewLink=root.querySelector('.story-overview');
   const noteTitle=root.querySelector('.note-title');
   const reset=root.querySelector('#reset-map');
+  const clear=root.querySelector('.note-clear');
   const expand=root.querySelector('.note-expand');
   const collapse=root.querySelector('.note-collapse');
   const status=root.querySelector('.map-selection-status');
@@ -70,6 +72,7 @@ export function renderProject(container,data) {
 
   const stack=createChapterEvents(root.querySelector('.chapter-events'),byId,cards,id=>toggleEntries([id]));
   const card=createCard(placePanel,()=>{
+    const keepFocusInNote=document.activeElement===clear||(layoutMode==='stack'&&sheetMode==='full');
     const previous=shownCard.ids[0];
     const isPhoto=byId.get(previous)?.properties.photo;
     if(chapter) {
@@ -87,7 +90,8 @@ export function renderProject(container,data) {
     }
     writeLocation(true);
     refreshMap();
-    if(!chapter&&chapters.size) reset.focus({preventScroll:true});
+    if(keepFocusInNote) (clear.hidden?collapse:clear).focus({preventScroll:true});
+    else if(!chapter&&chapters.size) reset.focus({preventScroll:true});
     else if(isPhoto) element.focus({preventScroll:true});
     else labels.focus('place',previous);
   });
@@ -119,22 +123,8 @@ export function renderProject(container,data) {
     return {left:Math.max(12,inset('left')),right,top,bottom,obstacles};
   }
 
-  function sizeDefaultSheet(){
-    if(layoutMode!=='stack'||sheetMode!=='default')return;
-    const area=focusRect();
-    const bottomInset=parseFloat(getComputedStyle(notePanel).bottom)||0;
-    const width=Math.max(1,area.right-area.left-24);
-    const mapHeight=map.heightAtWidth(width);
-    const labelHeight=Math.max(0,...Array.from(labelLayer.querySelectorAll('.map-label-button'),button=>button.offsetHeight+9));
-    // Reserve a row above and below the geography for labels and their leader lines.
-    const mapBottom=Math.max(area.top+14+mapHeight+2*labelHeight+12,area.obstacles[0].bottom);
-    const noteHeight=root.clientHeight-mapBottom-bottomInset-10;
-    root.style.setProperty('--story-default-height',`${noteHeight}px`);
-  }
-
   function refreshMap(){
     if(layoutMode==='stack'&&sheetMode==='full')return;
-    sizeDefaultSheet();
     const area=focusRect(),width=root.clientWidth,height=root.clientHeight;
     map.setPadding({
       left:area.left+12,top:area.top+14,right:width-area.right+12,bottom:height-area.bottom+12
@@ -245,6 +235,7 @@ export function renderProject(container,data) {
     map.highlightPhotos(highlighted);
     overviewLink.hidden=!chapter&&!ids.length;
     noteTitle.hidden=!overviewLink.hidden;
+    clear.hidden=layoutMode!=='stack'||!ids.length;
   }
 
   function restoreChapterSelections(params){
@@ -409,6 +400,7 @@ export function renderProject(container,data) {
     else if(!selectEvent(params.get('event'),{write:false})) applyView(null,params);
   }
 
+  clear.onclick=card.close;
   expand.onclick=()=>{
     setSheet(sheetMode==='hidden'?'default':'full');
     if(expand.hidden) collapse.focus({preventScroll:true});

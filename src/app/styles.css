@@ -281,7 +281,18 @@ body[data-page="content"] .site-footer{display:none}
   top:auto;left:max(9px,env(safe-area-inset-left));right:max(9px,env(safe-area-inset-right));
   bottom:calc(9px + var(--safe-bottom));width:auto;border-radius:15px
 }
-.project-canvas[data-layout="stack"][data-note="default"] .notes-section{height:clamp(20%,var(--story-default-height,40%),40%);max-height:none}
+.project-canvas[data-layout="stack"][data-note="default"] .notes-section{height:calc(100% / 3);max-height:none}
+.project-canvas[data-layout="stack"][data-note="hidden"] .note-clear{display:none}
+.project-canvas[data-layout="stack"] .story-place{
+  display:flex;flex-direction:column;margin:0;padding:0;border:0;border-radius:0;background:transparent
+}
+.project-canvas[data-layout="stack"] .story-place .close-button{display:none}
+.project-canvas[data-layout="stack"] .story-place .place-period{order:-1}
+.project-canvas[data-layout="stack"] .chapter-note,
+.project-canvas[data-layout="stack"] .story-place .card-body,
+.project-canvas[data-layout="stack"] .story-place .gallery-caption{color:var(--canvas-muted)}
+.project-canvas[data-layout="stack"] .story-place .card-body p,
+.project-canvas[data-layout="stack"] .story-place .gallery-caption{font-size:13px;line-height:1.6}
 .project-canvas[data-layout="stack"][data-note="full"] .notes-section{
   inset:0;max-height:none;width:100%;border-radius:0;border:0;
   padding-top:var(--story-header-offset,60px);padding-bottom:var(--safe-bottom)
