@@ -18,15 +18,19 @@ test('brand assets resolve on root and nested pages',async({page})=>{
     await page.goto(route);
     const logo=page.locator('.site-header .brand img');
     await expect(logo).toHaveAttribute('alt','BAItlas');
+    await expect(logo).toHaveAttribute('src',/resources\/icons\/logo-light\.svg\?v=/);
     await expect.poll(()=>logo.evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
     const assets=await page.evaluate(async()=>{
       const links=[...document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"],link[rel="manifest"]')];
-      return Promise.all(links.map(async link=>({type:link.rel,status:(await fetch(link.href)).status})));
+      const manifestLink=document.querySelector('link[rel="manifest"]').href;
+      const manifest=await (await fetch(manifestLink)).json();
+      const assets=[...links.map(link=>link.href),...manifest.icons.map(icon=>new URL(icon.src,manifestLink).href)];
+      return Promise.all(assets.map(async url=>({path:new URL(url).pathname,status:(await fetch(url)).status})));
     });
-    expect(assets).toHaveLength(4);
-    expect(assets.every(asset=>asset.status===200)).toBe(true);
+    expect(assets).toHaveLength(6);
+    expect(assets.every(asset=>asset.path.startsWith('/resources/icons/')&&asset.status===200)).toBe(true);
     await page.getByRole('button',{name:'Turn lights off'}).click();
-    await expect(logo).toHaveAttribute('src',/\/logo-dark\.svg\?v=/);
+    await expect(logo).toHaveAttribute('src',/resources\/icons\/logo-dark\.svg\?v=/);
     await expect.poll(()=>logo.evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
     await page.getByRole('button',{name:'Turn lights on'}).click();
   }

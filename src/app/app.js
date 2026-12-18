@@ -15,7 +15,7 @@ function setTheme(theme){
   localStorage.setItem('baitlas-theme',theme);
   themeButton.setAttribute('aria-label',theme==='dark'?'Turn lights on':'Turn lights off');
   themeButton.setAttribute('aria-pressed',String(theme==='dark'));
-  document.querySelector('.brand img').src=versionedAsset(`logo-${theme==='dark'?'dark':'light'}.svg`);
+  document.querySelector('.brand img').src=versionedAsset(`resources/icons/logo-${theme==='dark'?'dark':'light'}.svg`);
   document.querySelector('meta[name="theme-color"]').content=theme==='dark'?'#172b2b':'#f6f4ec';
 }
 setTheme(localStorage.getItem('baitlas-theme')==='dark'?'dark':'light');

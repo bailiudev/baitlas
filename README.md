@@ -56,6 +56,7 @@ dist/                               Complete deployable site; built locally and 
   about/index.html
   big_bend/index.html, lewis_and_clark_expedition/index.html
   resources/                       Files loaded by the pages
+    icons/                          Favicons, wordmarks, and web manifest
     app.js, app.css                 Bundled browser code and styles
     version.json                    Release identifier used to refresh cached pages
     LEAFLET-LICENSE.txt
@@ -106,7 +107,7 @@ The workflow installs dependencies, builds `dist/`, runs content and desktop/mob
 
 Each build gives pages and runtime assets a new release identifier. On load, a page checks the current identifier and reloads with a fresh URL if its HTML came from an older deployment. This covers normal browser and GitHub Pages caching once the new deployment is available at the origin; a deployment still in progress cannot be displayed early.
 
-Brand assets live directly in `data/shared/icons/` and are copied to the root of `dist/` during content builds. The shared page template uses base-path-aware links for the favicon, touch icon, web manifest, and wordmarks. The lights-off control persists the chosen theme across pages.
+Brand assets live in `data/shared/icons/` and are copied to `dist/resources/icons/` during content builds. The shared page template uses base-path-aware links for the favicon, touch icon, web manifest, and wordmarks. The lights-off control persists the chosen theme across pages.
 
 ## Map behavior
 

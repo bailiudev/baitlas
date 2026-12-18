@@ -171,11 +171,11 @@ test('dist contains every runtime asset without source-directory paths',async()=
  assert.ok(aboutHtml.includes(`<meta name="baitlas-build" content="${version}"`));
  const icons=['favicon.ico','favicon.svg','apple-touch-icon.png','icon-192.png','icon-512.png','icon.svg','logo-light.svg','logo-dark.svg','site.webmanifest'];
  const catalog=await json('dist/resources/projects.json');
- assert.deepEqual((await readdir(new URL('dist/',root))).sort(),['about','index.html','resources',...icons,...catalog.map(project=>project.id)].sort());
+ assert.deepEqual((await readdir(new URL('dist/',root))).sort(),['about','index.html','resources',...catalog.map(project=>project.id)].sort());
  for(const asset of icons){
-  assert.deepEqual(await readFile(new URL(`dist/${asset}`,root)),await readFile(new URL(`data/shared/icons/${asset}`,root)));
+  assert.deepEqual(await readFile(new URL(`dist/resources/icons/${asset}`,root)),await readFile(new URL(`data/shared/icons/${asset}`,root)));
  }
- assert.deepEqual(JSON.parse(await readFile(new URL('dist/site.webmanifest',root),'utf8')).icons.map(icon=>icon.purpose),['any','any']);
+ assert.deepEqual((await json('dist/resources/icons/site.webmanifest')).icons.map(icon=>icon.purpose),['any','any']);
  await readFile(new URL('dist/resources/app.js',root));
  await readFile(new URL('dist/resources/app.css',root));
  await readFile(new URL('dist/resources/LEAFLET-LICENSE.txt',root));

@@ -12,6 +12,7 @@ const dist=path.join(root,'dist');
 const projectAssets=path.join(dist,'resources/projects');
 const sitePages=['about'];
 const legacyDirs=['read','hike','brand','content'];
+const legacyRootIcons=['apple-touch-icon.png','favicon.ico','favicon.svg','icon-192.png','icon-512.png','icon.svg','logo-dark.svg','logo-light.svg','site.webmanifest'];
 const projectIdPattern=/^[a-z0-9_-]+$/;
 const reservedProjectIds=new Set([...sitePages,...legacyDirs,'resources']);
 const read=p=>readFile(p,'utf8');
@@ -78,14 +79,14 @@ else {
     .filter(entry=>entry.isDirectory()&&projectIdPattern.test(entry.name)&&!reservedProjectIds.has(entry.name))
     .map(entry=>entry.name);
   await Promise.all([...legacyDirs,...sitePages,...previousPages].map(name=>rm(path.join(dist,name),{recursive:true,force:true})));
+  await Promise.all(legacyRootIcons.map(name=>rm(path.join(dist,name),{force:true})));
   await rm(projectAssets,{recursive:true,force:true});
   await rm(path.join(dist,'resources/projects.json'),{force:true});
   await rm(path.join(dist,'resources/home-basemap.geojson'),{force:true});
   await rm(path.join(dist,'about.html'),{force:true});
 }
-await mkdir(dist,{recursive:true});
-await cp(path.join(root,'data/shared/icons'),dist,{recursive:true});
 await mkdir(path.join(dist,'resources'),{recursive:true});
+await cp(path.join(root,'data/shared/icons'),path.join(dist,'resources/icons'),{recursive:true});
 await writeFile(path.join(dist,'resources/version.json'),JSON.stringify({version})+'\n');
 await writePage('index.html','home');
 await Promise.all(sitePages.map(page=>writePage(`${page}/index.html`,page)));
