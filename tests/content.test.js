@@ -154,7 +154,7 @@ test('About is embedded in its page from sanitized Markdown with site-relative l
  const source=await readFile(new URL('data/pages/about.md',root),'utf8');
  const result=await readFile(new URL('dist/about/index.html',root),'utf8');
  assert.ok(result.includes(markdown(source)));
- assert.match(result,/<h1>/);assert.match(result,/href="content\/"/);
+ assert.match(result,/<h1>/);assert.match(result,/<a href="\.\/"[^>]*>Find a project/);
  assert.ok(!markdown('<script>alert(1)</script>\n[bad](javascript:alert(1))').includes('javascript:'));
  assert.throws(()=>markdown('![Photo](images/photo.jpg)'),/project directory/);
 });
@@ -165,15 +165,13 @@ test('dist contains every runtime asset without source-directory paths',async()=
  assert.ok(html.includes(`<meta name="baitlas-build" content="${version}"`));
  assert.ok(html.includes(`resources/app.js?v=${version}`));
  assert.ok(html.includes(`resources/app.css?v=${version}`));
- for(const [route,base,page] of [['content/','../','content'],['about/','../','about']]) {
-  const pageHtml=await readFile(new URL(`dist/${route}index.html`,root),'utf8');
-  assert.ok(pageHtml.includes(`<base href="${base}"`));
-  assert.ok(pageHtml.includes(`data-page="${page}"`));
-  assert.ok(pageHtml.includes(`<meta name="baitlas-build" content="${version}"`));
- }
+ const aboutHtml=await readFile(new URL('dist/about/index.html',root),'utf8');
+ assert.ok(aboutHtml.includes('<base href="../"'));
+ assert.ok(aboutHtml.includes('data-page="about"'));
+ assert.ok(aboutHtml.includes(`<meta name="baitlas-build" content="${version}"`));
  const icons=['favicon.ico','favicon.svg','apple-touch-icon.png','icon-192.png','icon-512.png','icon.svg','logo-light.svg','logo-dark.svg','site.webmanifest'];
  const catalog=await json('dist/resources/projects.json');
- assert.deepEqual((await readdir(new URL('dist/',root))).sort(),['about','content','index.html','resources',...icons,...catalog.map(project=>project.id)].sort());
+ assert.deepEqual((await readdir(new URL('dist/',root))).sort(),['about','index.html','resources',...icons,...catalog.map(project=>project.id)].sort());
  for(const asset of icons){
   assert.deepEqual(await readFile(new URL(`dist/${asset}`,root)),await readFile(new URL(`data/shared/icons/${asset}`,root)));
  }
@@ -183,8 +181,6 @@ test('dist contains every runtime asset without source-directory paths',async()=
  await readFile(new URL('dist/resources/LEAFLET-LICENSE.txt',root));
  const directory=await json('dist/resources/directory.json');
  assert.deepEqual(directory.collections.map(row=>row.projects),[['lewis_and_clark_expedition'],['big_bend']]);
- const homeMap=await json('dist/resources/home-basemap.geojson');
- assert.deepEqual(homeMap.bbox,[-180,-90,180,90]);
  for(const {id,...metadata} of catalog){
   assert.equal(metadata.collections,undefined);
   assert.equal(metadata.homeFeatures,undefined);

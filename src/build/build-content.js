@@ -10,8 +10,8 @@ const root=fileURLToPath(new URL('../../',import.meta.url));
 const projectsDir=path.join(root,'data/projects');
 const dist=path.join(root,'dist');
 const projectAssets=path.join(dist,'resources/projects');
-const sitePages=['content','about'];
-const legacyDirs=['read','hike','brand'];
+const sitePages=['about'];
+const legacyDirs=['read','hike','brand','content'];
 const projectIdPattern=/^[a-z0-9_-]+$/;
 const reservedProjectIds=new Set([...sitePages,...legacyDirs,'resources']);
 const read=p=>readFile(p,'utf8');
@@ -80,6 +80,7 @@ else {
   await Promise.all([...legacyDirs,...sitePages,...previousPages].map(name=>rm(path.join(dist,name),{recursive:true,force:true})));
   await rm(projectAssets,{recursive:true,force:true});
   await rm(path.join(dist,'resources/projects.json'),{force:true});
+  await rm(path.join(dist,'resources/home-basemap.geojson'),{force:true});
   await rm(path.join(dist,'about.html'),{force:true});
 }
 await mkdir(dist,{recursive:true});
@@ -106,7 +107,3 @@ for(const item of published) {
 const catalog=published.map(({project:p})=>({id:p.id,title:p.title,description:p.description,period:p.period,category:p.category,region:p.region,featured:p.featured,published:p.published,home:p.home,url:`${p.id}/`,thumbnail:`resources/projects/${p.id}/thumbnail.svg`}));
 await writeFile(path.join(dist,'resources/projects.json'),JSON.stringify(catalog,null,2)+'\n');
 await writeFile(path.join(dist,'resources/directory.json'),JSON.stringify(directory,null,2)+'\n');
-if(published.some(item=>item.project.home)){
-  const homeBase=await prepareBasemap(published[0].dir,{basemap:'natural-earth',extent:[[-180,-90],[180,90]],kinds:['land','lakes'],tolerance:0.12});
-  await writeFile(path.join(dist,'resources/home-basemap.geojson'),serializeBasemap(homeBase));
-}

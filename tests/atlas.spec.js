@@ -110,31 +110,29 @@ test('project navigation floats over map and canvas surfaces stay translucent',a
     for(const name of ['label','button','note'])expect(styles[name]).toBeCloseTo(.6,2);
   }
   await page.getByRole('link',{name:'BAItlas home'}).click();
-  await expect(page.locator('.home-map-shell')).toBeVisible();
+  await expect(page.locator('.directory-page')).toBeVisible();
 });
 
-test('Home and Content link to flat project routes and About opens separately',async({page})=>{
+test('Home opens the project directory and the shared navigation links to Home and About',async({page})=>{
   await page.goto('/');
-  await expect(page.locator('.home-map-shell')).toBeVisible();
-  await expect(page.locator('.home-project-tooltip .home-project-link')).toHaveCount(2);
-  await expect(page.locator('.home-project-link[href="lewis_and_clark_expedition/"]')).toHaveCount(1);
-  await expect(page.locator('.home-project-link[href="big_bend/"]')).toHaveCount(1);
-  await expect(page.locator('.leaflet-control-zoom,.home-map-credit,.home-tour-bar')).toHaveCount(0);
-  expect(await page.locator('#home-map').evaluate(el=>el.getBoundingClientRect().height)).toBe(page.viewportSize().height);
-  await page.getByRole('link',{name:'Content',exact:true}).click();
   await expect(page.locator('.directory-section h2')).toHaveText(['History',"Bai's Journey: National Parks"]);
   await expect(page.locator('.directory-card')).toHaveCount(2);
+  await expect(page.getByRole('navigation',{name:'Main navigation'}).getByRole('link')).toHaveText(['About']);
   await expect(page.locator('.directory-heading')).toHaveCount(0);
   await expect(page.locator('.site-footer')).toBeHidden();
   await page.locator('.directory-card[href="lewis_and_clark_expedition/"]').click();
   await expect(page).toHaveURL(lewis);
   await expect(page.locator('.project-heading h1')).toHaveText('Lewis & Clark Expedition');
-  await page.getByRole('link',{name:'Content',exact:true}).click();
+  await page.getByRole('link',{name:'BAItlas home'}).click();
+  await expect(page).toHaveURL('/');
   await page.locator('.directory-card[href="big_bend/"]').click();
   await expect(page).toHaveURL(bigBend);
   await expect(page.locator('.project-heading h1')).toHaveText('Big Bend');
   await page.getByRole('link',{name:'About',exact:true}).click();
   await expect(page.locator('.about-page h1')).toBeVisible();
+  await page.getByRole('link',{name:'Find a project ↗'}).click();
+  await expect(page).toHaveURL('/');
+  await expect(page.locator('.directory-card')).toHaveCount(2);
 });
 
 test('legacy home links reach the new project routes while retired paths return 404',async({page,request})=>{
@@ -142,44 +140,25 @@ test('legacy home links reach the new project routes while retired paths return 
   await expect(page).toHaveURL(`${lewis}#event=leave-clatsop`);
   await page.goto('/#lewis_and_clark_expedition/leave-clatsop');
   await expect(page).toHaveURL(`${lewis}#event=leave-clatsop`);
-  for(const route of ['/read/','/hike/',`/read${lewis}`,`/hike${bigBend}`]){
+  await page.goto('/?page=hike');
+  await expect(page).toHaveURL('/');
+  await expect(page.locator('.directory-card')).toHaveCount(2);
+  for(const route of ['/content/','/read/','/hike/',`/read${lewis}`,`/hike${bigBend}`]){
     expect((await request.get(route)).status()).toBe(404);
   }
 });
 
-test('home and Content stay usable across themes and viewport sizes',async({page},testInfo)=>{
+test('homepage rows stay usable across themes and viewport sizes',async({page},testInfo)=>{
   await page.goto('/');
-  await expect(page.locator('.home-project-link')).toHaveCount(2);
-  await expect(page.locator('.home-project-link').first()).toBeVisible();
+  await expect(page.locator('.directory-card')).toHaveCount(2);
+  await expect(page.locator('.directory-card').first()).toBeVisible();
   const viewport=page.viewportSize();
   await page.screenshot({path:testInfo.outputPath('home-light.png')});
   await page.getByRole('button',{name:'Turn lights off'}).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
   await page.screenshot({path:testInfo.outputPath('home-dark.png')});
-  expect(await page.evaluate(()=>({scroll:document.documentElement.scrollHeight,view:innerHeight,width:document.documentElement.scrollWidth,inner:innerWidth}))).toMatchObject({view:viewport.height,inner:viewport.width});
-  await page.getByRole('link',{name:'Content',exact:true}).click();
-  await expect(page.locator('.directory-section')).toHaveCount(2);
-  await expect(page.locator('.directory-card')).toHaveCount(2);
-  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
-  await page.screenshot({path:testInfo.outputPath('content-dark.png')});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
   await page.getByRole('button',{name:'Turn lights on'}).click();
-  await page.screenshot({path:testInfo.outputPath('content-light.png')});
-});
-
-test('world map moves continuously after pointer interaction and with reduced motion enabled',async({page})=>{
-  await page.goto('/');
-  const pane=page.locator('.leaflet-map-pane');
-  const position=()=>pane.evaluate(el=>new DOMMatrixReadOnly(getComputedStyle(el).transform).m41);
-  const before=await position();
-  await expect.poll(position,{timeout:7000}).toBeLessThan(before-35);
-  await page.locator('#home-map').dispatchEvent('pointerdown');
-  const after=await position();
-  await expect.poll(position,{timeout:7000}).toBeLessThan(after-35);
-  await page.emulateMedia({reducedMotion:'reduce'});
-  await page.reload();
-  const reducedStart=await position();
-  await expect.poll(position,{timeout:7000}).toBeLessThan(reducedStart-35);
 });
 
 test('project theme changes map colors without losing the selected moment',async({page},testInfo)=>{
@@ -193,13 +172,9 @@ test('project theme changes map colors without losing the selected moment',async
   await expect(page.locator('#map')).toHaveCSS('background-color','rgb(220, 232, 230)');
 });
 
-test('empty catalog and missing home map data keep navigation usable',async({page})=>{
+test('empty catalog keeps homepage navigation usable',async({page})=>{
   await page.route('**/resources/projects.json*',route=>route.fulfill({contentType:'application/json',body:'[]'}));
-  await page.route('**/resources/home-basemap.geojson*',route=>route.abort());
   await page.goto('/');
-  await expect(page.locator('.home-map-shell')).toBeVisible();
-  await expect(page.locator('.home-project-marker')).toHaveCount(0);
-  await page.getByRole('link',{name:'Content',exact:true}).click();
   await expect(page.locator('.directory-empty')).toBeVisible();
   await expect(page.getByRole('link',{name:'About',exact:true})).toBeVisible();
 });

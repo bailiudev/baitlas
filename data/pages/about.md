@@ -8,10 +8,10 @@ A map gives a story somewhere to happen. A timeline gives it a rhythm. Field not
 
 ## Explore the atlas
 
-[Content](content/) collects all projects in one place. Each opens an interactive map, moments to follow, and notes to read.
+The homepage collects all projects in one place. Each opens an interactive map, moments to follow, and notes to read.
 
 ## Begin with a journey west
 
 The first story follows the Lewis & Clark Expedition. Historical sources accompany the account, and approximate geography is identified on the map. The historical route study is not a modern hiking guide.
 
-[Find a project ↗](content/)
+[Find a project ↗](./)

@@ -128,33 +128,11 @@ body.project-page{overflow:hidden;--canvas-surface:#fdfefa;--canvas-ink:#26352e;
 :root[data-theme="dark"] .about-page,:root[data-theme="dark"] .about-copy,:root[data-theme="dark"] .about-copy h2,:root[data-theme="dark"] .about-copy h3{color:var(--ink)}
 :root[data-theme="dark"] .about-page h1 em{color:#a4b9a8}
 
-/* Home and Content navigation floats over each page, like the project canvas. */
-.home-page .site-header,body[data-page="content"] .site-header{position:fixed;z-index:1100;top:0;left:0;right:0;height:62px;padding:env(safe-area-inset-top) max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));background:transparent;border:0;box-shadow:none;backdrop-filter:none;pointer-events:none}
-.home-page .site-header .brand,.home-page .site-header .nav-link,.home-page .theme-toggle,body[data-page="content"] .site-header .brand,body[data-page="content"] .site-header .nav-link,body[data-page="content"] .theme-toggle{pointer-events:auto}
-
-/* Full viewport geographic home. */
-body.home-page{overflow:hidden}
-.home-page main{position:fixed;inset:0;max-width:none;min-height:0;padding:0;margin:0}
-.home-page .site-footer{display:none}
-.home-map-shell,#home-map{position:absolute;inset:0;width:100%;height:100vh;height:100dvh;overflow:hidden}
-.home-map-shell{isolation:isolate}
-.home-page .leaflet-container{background:#dce8e6}
-.home-project-marker{background:none;border:0}
-.home-project-marker span{display:block;width:18px;height:18px;margin:3px;border:3px solid #fff;border-radius:50%;background:#a35d3d;box-shadow:0 0 0 2px #4e664f,0 2px 8px #0005}
-.home-project-marker.is-active span{width:22px;height:22px;margin:1px;background:#3d6957;box-shadow:0 0 0 3px #e6ede6,0 2px 10px #0005}
-.home-project-tooltip{padding:0!important;border:1px solid var(--line)!important;border-radius:8px!important;background:color-mix(in srgb,var(--paper) 92%,transparent)!important;color:var(--ink)!important;box-shadow:0 8px 26px #172b2b33!important;white-space:normal!important}
-.home-project-tooltip:before{border-top-color:var(--paper)!important}
-.home-project-link{display:block;min-width:180px;max-width:240px;padding:10px 12px;text-decoration:none;color:var(--ink)}
-.home-project-link span,.home-project-link strong{display:block}
-.home-project-kicker{font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
-.home-project-link strong{font:normal 18px/1.15 var(--sans);margin:6px 0}
-.home-project-open{font-size:11px;color:var(--accent)}
-.home-project-link:hover strong{text-decoration:underline}
-.home-page .leaflet-container .home-project-link{color:var(--ink)}
-
-/* Unified directory. */
-body[data-page="content"] main{max-width:none;padding:0 max(22px,4vw)}
-body[data-page="content"] .site-footer{display:none}
+/* Homepage navigation floats above the project rows. */
+body[data-page="home"] .site-header{position:fixed;z-index:1100;top:0;left:0;right:0;height:62px;padding:env(safe-area-inset-top) max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));background:transparent;border:0;box-shadow:none;backdrop-filter:none;pointer-events:none}
+body[data-page="home"] .site-header .brand,body[data-page="home"] .site-header .nav-link,body[data-page="home"] .theme-toggle{pointer-events:auto}
+body[data-page="home"] main{max-width:none;padding:0 max(22px,4vw)}
+body[data-page="home"] .site-footer{display:none}
 .directory-page{max-width:1480px;margin:auto;padding:112px 0 70px}
 .directory-section{margin:0 0 44px}
 .directory-row-head{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:12px}
@@ -186,15 +164,15 @@ body[data-page="content"] .site-footer{display:none}
   .site-header nav{gap:12px}
   .site-header .nav-link{font-size:12px}
   .theme-toggle{width:36px;height:36px;flex:0 0 36px;font-size:17px}
-  .home-page .site-header,body[data-page="content"] .site-header{height:calc(56px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top)}
-  body[data-page="content"] main{padding:0 max(16px,env(safe-area-inset-right))}
+  body[data-page="home"] .site-header{height:calc(56px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top)}
+  body[data-page="home"] main{padding:0 max(16px,env(safe-area-inset-right))}
   .directory-page{padding-top:calc(88px + env(safe-area-inset-top))}
   .directory-section{margin-bottom:35px}
   .directory-row-head h2{font-size:21px}
   .directory-item{flex-basis:clamp(210px,68vw,300px)}
 }
 @media(max-height:500px) and (orientation:landscape){
-  .home-page .site-header,body[data-page="content"] .site-header{height:48px}
+  body[data-page="home"] .site-header{height:48px}
 }
 
 /* Project chapters and the floating story panel. */

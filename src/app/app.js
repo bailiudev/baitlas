@@ -2,7 +2,6 @@ import './styles.css';
 import {fetchData,loadProject,versionedAsset,escapeHTML as h} from './project-loader.js';
 import {renderProject} from './project-view.js';
 import {renderCollection,renderAbout,projectURL} from './pages-view.js';
-import {renderHome} from './home-view.js';
 
 const main=document.querySelector('#main');
 const params=new URLSearchParams(location.search);
@@ -30,7 +29,7 @@ try {
     const legacyPage=params.get('page');
     if(page==='home'&&['read','hike','about'].includes(legacyPage)){
       const legacyProject=catalog.find(p=>p.id===params.get('project'));
-      const target=legacyProject&&legacyPage!=='about'?projectURL(legacyProject):legacyPage==='about'?'about/':'content/';
+      const target=legacyProject&&legacyPage!=='about'?projectURL(legacyProject):legacyPage==='about'?'about/':'./';
       const url=new URL(target,document.baseURI);url.hash=location.hash;location.replace(url.href);
     }else{
       const [legacyId,legacyEvent]=location.hash.slice(1).split('/');
@@ -44,15 +43,12 @@ try {
         const data=await loadProject(projectId);
         renderProject(main,data);
         document.title=`${data.project.title} · Baitlas`;
-      }else if(page==='content'){
-        const config=await fetchData('resources/directory.json').catch(()=>({}));
-        renderCollection(main,catalog,config);document.title='Content · Baitlas';
       }else if(page==='home'){
-        const basemap=await fetchData('resources/home-basemap.geojson').catch(()=>null);
-        renderHome(main,catalog,basemap);document.title='Baitlas · Stories grounded in place';
+        const config=await fetchData('resources/directory.json').catch(()=>({}));
+        renderCollection(main,catalog,config);
       }
     }
   }
 }catch(error){
-  main.innerHTML=`<section class="error-state" role="alert"><p class="eyebrow">A SMALL DETOUR</p><h1>Let’s find our way back.</h1><p>${h(error.message)}</p><a class="underlined-link" href="content/">Try Content ↗</a></section>`;
+  main.innerHTML=`<section class="error-state" role="alert"><p class="eyebrow">A SMALL DETOUR</p><h1>Let’s find our way back.</h1><p>${h(error.message)}</p><a class="underlined-link" href="./">Back to Home ↗</a></section>`;
 }

@@ -12,9 +12,9 @@ npm run build
 npm run serve
 ```
 
-Open **http://127.0.0.1:8000/** for the full-screen world map. Browse projects at `/content/` and site information at `/about/`. The project URLs are `/lewis_and_clark_expedition/` and `/big_bend/`. The former `/read/` and `/hike/` routes have been retired. Use an HTTP server to load the JSON assets in browsers.
+Open **http://127.0.0.1:8000/** to browse projects and `/about/` for site information. The project URLs are `/lewis_and_clark_expedition/` and `/big_bend/`. The former `/content/`, `/read/`, and `/hike/` routes have been retired. Use an HTTP server to load the JSON assets in browsers.
 
-The home map and historical project use locally bundled Leaflet, Natural Earth geography, and local media. Big Bend uses OpenStreetMap tiles for trail detail. No API key or CDN is needed at runtime. Source links open the original references when clicked.
+The historical project uses locally bundled Leaflet, Natural Earth geography, and local media. Big Bend uses OpenStreetMap tiles for trail detail. No API key or CDN is needed at runtime. Source links open the original references when clicked.
 
 ## Build and test
 
@@ -44,7 +44,7 @@ src/
 tests/                              Content and browser tests; ignored results/
 data/
   pages/about.md                    Site About copy
-  pages/directory.yaml              Tour order and curated Content rows
+  pages/directory.yaml              Curated homepage rows
   shared/icons/                     Favicons, wordmarks, and web manifest
   shared/maps/                      Original supplied Natural Earth datasets
   projects/lewis_and_clark_expedition/
@@ -53,15 +53,14 @@ data/
     images/fort-clatsop.jpg
 dist/                               Complete deployable site; built locally and ignored by Git
   index.html
-  content/index.html, about/index.html
+  about/index.html
   big_bend/index.html, lewis_and_clark_expedition/index.html
   resources/                       Files loaded by the pages
     app.js, app.css                 Bundled browser code and styles
     version.json                    Release identifier used to refresh cached pages
     LEAFLET-LICENSE.txt
     projects.json                   Shared project catalog
-    directory.json                  Curated Content rows
-    home-basemap.geojson            Generated geographic home basemap
+    directory.json                  Curated homepage rows
     projects/lewis_and_clark_expedition/
       project.json                  Metadata, sources, map config/features, timeline, cards, notes
       thumbnail.svg                 Generated geographic card preview
@@ -91,7 +90,7 @@ The content build checks schemas, coordinates, real calendar dates, duplicate ID
 
 Project pages open on a full-viewport overview with dated labels for a few routes and regions. Select a label or its map feature to fit the chapter and show its dated place labels. On desktop, **The story** shows the chapter introduction and expandable events below it. Several events can stay open together. On phones, the note initially shows the chapter introduction. The most recently selected marker replaces it with the place details in the same format. Deselecting markers returns to the previous place or the introduction. The mobile note defaults to one-third of the screen, and the map fits the space above it. Use **+** and **−** in the note header to switch between the default size, full height, and a header-only view. The top-right fit button and the **Back to overview** link both return from a chapter to the project-wide map and story, including **Key dates** and the shared references list. Maps support dragging, touch zoom, zoom buttons, and keyboard panning. Mouse-wheel zoom is enabled on the Hike map.
 
-Home shows a viewport-height world map that pans horizontally past project icons and permanent project cards. The world repeats at the edge so the left-to-right motion continues without a visible reset. Content has no footer and presents History with Lewis & Clark and Bai's Journey: National Parks with Big Bend, using build-generated map previews. The logo, Content and About links, and lights-off control float over Home and Content. About is a separate page. References remain in the Project Note. Big Bend's three hike lines are simplified from personal AllTrails GPX activity recordings. Its 45 trip photos are published as resized JPEGs with source metadata omitted. Thirty are matched to the recorded trails and appear at close zoom in the corresponding hike chapters. The **Around the park** chapter shows 11 other in-park photos and four outside-park photos at their GPS positions. Nearby photos share one icon and open as a gallery. Two dashed drive lines are inferred from photo stops and National Park Service public road centerlines. The Hike map uses OpenStreetMap tiles for trail detail and a shaded National Park Service boundary.
+The homepage shows History with Lewis & Clark and Bai's Journey: National Parks with Big Bend, using build-generated map previews. The homepage has no footer. The logo, About link, and lights-off control float above the project rows. References remain in the Project Note. Big Bend's three hike lines are simplified from personal AllTrails GPX activity recordings. Its 45 trip photos are published as resized JPEGs with source metadata omitted. Thirty are matched to the recorded trails and appear at close zoom in the corresponding hike chapters. The **Around the park** chapter shows 11 other in-park photos and four outside-park photos at their GPS positions. Nearby photos share one icon and open as a gallery. Two dashed drive lines are inferred from photo stops and National Park Service public road centerlines. The Hike map uses OpenStreetMap tiles for trail detail and a shaded National Park Service boundary.
 
 Chapters and places have reloadable URLs such as `/lewis_and_clark_expedition/#chapter=pacific&place=fort-clatsop`. Event links such as `/lewis_and_clark_expedition/#event=leave-clatsop` still open the corresponding place and dated event. Section and numbered reference links preserve the current project. Older home-page query and hash links redirect to the new project URLs. On GitHub Pages, directory routes use a trailing slash, and a request without it may redirect to the slash form.
 
