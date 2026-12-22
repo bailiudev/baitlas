@@ -47,7 +47,7 @@ data/
   pages/directory.yaml              Curated homepage rows
   shared/icons/                     Favicons, wordmarks, and web manifest
   shared/maps/                      Original supplied Natural Earth datasets
-  project/202602_big_bend/          Trip notes, photographs, GPX-derived tracks and maps
+  projects/202602_big_bend/         Trip notes, photographs, GPX-derived tracks and maps
   projects/lewis_and_clark_expedition/
     project.yaml, sources.yaml, timeline.yaml, notes.md, cards.yaml
     maps/config.yaml, points.yaml, labels.yaml, routes.yaml, regions.yaml
