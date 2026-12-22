@@ -1,7 +1,6 @@
 regions:
   - id: big-bend-national-park
     title: Big Bend National Park
-    color: "#648258"
     boundary:
       - [-103.18152, 29.65117]
       - [-103.18162, 29.66586]

@@ -1,0 +1,21 @@
+{
+  "pigments": {
+    "ivory": "#F7F3E9", "limestone": "#E8DFCD", "umber": "#786B56",
+    "charcoal": "#353832", "ochre": "#DDBB78", "terracotta": "#C98E70",
+    "straw": "#D2CB8D", "sage": "#A7B58B", "pine": "#64866D",
+    "lake": "#6796A8", "glacier": "#C5DCE0", "brick": "#8E5851", "slate": "#455167",
+    "mustard": "#91763A", "evergreen": "#436150",
+    "cream": "#F2E6C9", "wheat": "#EDD9AD", "peach": "#EAD0BC",
+    "celadon": "#C9D6B5", "warmGray": "#383A37", "oliveGray": "#403F3B", "brass": "#A57831"
+  },
+  "dayCycle": ["brick", "slate", "mustard", "evergreen"],
+  "roles": {
+    "plain": "cream", "sand": "wheat", "clay": "peach", "highland": "celadon",
+    "shadow": "warmGray", "forestShadow": "oliveGray",
+    "paper": "ivory", "ink": "charcoal", "road": "umber", "trail": "umber",
+    "river": "lake", "vista": "brass",
+    "boundary": "umber", "forest": "pine", "shrub": "sage", "grass": "straw",
+    "rock": "limestone", "ice": "glacier", "wetland": "sage", "desert": "ochre",
+    "bareDesert": "terracotta"
+  }
+}

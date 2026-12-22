@@ -11,6 +11,9 @@ const sets={land:'ne_10m_land',lakes:'ne_10m_lakes',rivers:'ne_10m_rivers_lake_c
 
 export async function prepareBasemap(projectDir,config) {
   let basemap;
+  if(config.basemap==='atlas') {
+    return JSON.parse(await readFile(path.join(projectDir,'maps/atlas/lines.geojson'),'utf8'));
+  }
   if(config.basemap==='natural-earth') {
     const [[west,south],[east,north]]=config.extent;
     const bbox=[west,south,east,north];

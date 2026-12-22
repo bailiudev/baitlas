@@ -1,0 +1,50 @@
+import L from 'leaflet';
+import {escapeHTML,versionedAsset} from './project-loader.js';
+
+export function addAtlas(map,data,renderer){
+  const {bounds:[west,south,east,north],colors,labels,insets}=data.map.atlas;
+  const pane=map.createPane('atlas-relief');
+  pane.style.zIndex='190';
+  pane.style.pointerEvents='none';
+  const images={};
+  const closeups=insets.map(([w,s,e,n],i)=>L.imageOverlay(
+    versionedAsset(`resources/projects/${data.project.id}/maps/atlas/inset-${i}.webp`),
+    [[s,w],[n,e]],{pane:'atlas-relief',alt:''}));
+  function updateInsets(){
+    for(const image of closeups){
+      if(map.getZoom()>=12 && image.getBounds().intersects(map.getBounds()))image.addTo(map).bringToFront();
+      else image.remove();
+    }
+  }
+  map.on('moveend',updateInsets);
+  function relief(){
+    const level=map.getZoom()>=11?'detail':'overview';
+    images[level]??=L.imageOverlay(versionedAsset(`resources/projects/${data.project.id}/maps/atlas/${level}.webp`),
+      [[south,west],[north,east]],{pane:'atlas-relief',alt:''});
+    images[level].addTo(map).bringToFront();
+  }
+  const linework=['road','trail','river','context'].map(kind=>L.geoJSON(data.basemap,{
+    renderer,interactive:false,filter:f=>f.properties.kind===kind
+  }).addTo(map));
+  const names=labels.map(({point:[lon,lat],text,kind,angle=0})=>L.marker([lat,lon],{
+    interactive:false,keyboard:false,pane:'shadowPane',
+    icon:L.divIcon({className:'atlas-label '+kind,iconSize:[170,32],
+      html:`<span style="transform:rotate(${Number(angle)}deg);color:${colors[kind==='river'?'river':'ink']}">${escapeHTML(text)}</span>`})
+  }));
+  function draw(){
+    relief();
+    updateInsets();
+    const zoom=map.getZoom();
+    linework[3].setStyle({color:colors.road,weight:zoom < 11 ? .65:1.3,opacity:zoom < 11 ? 0:.32});
+    linework[0].setStyle({color:colors.road,weight:zoom < 11 ? .85:1.6,opacity:zoom < 11 ? .44:.65});
+    linework[1].setStyle({color:colors.trail,weight:1.4,opacity:zoom < 11 ? 0:.76,dashArray:'3 4'});
+    linework[2].setStyle({color:colors.river,weight:Math.min(10,Math.max(2.5,zoom-6)),opacity:.92});
+    names.forEach((marker,i)=>{
+      const {min=0,max=18}=labels[i];
+      if(zoom>=min&&zoom<=max) marker.addTo(map);
+      else marker.remove();
+    });
+  }
+  map.on('zoomend',draw);
+  map.whenReady(draw);
+}

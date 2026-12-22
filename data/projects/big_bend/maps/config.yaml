@@ -1,16 +1,11 @@
-basemap: natural-earth
+basemap: atlas
 source:
-  title: Natural Earth 1:10 million
-  url: https://www.naturalearthdata.com/
-  license: public domain
-  datasets: [ne_10m_land, ne_10m_lakes, ne_10m_rivers_lake_centerlines]
-  location: data/shared/maps/
-  note: Background geography is generated for offline fallback; the Hike map uses OpenStreetMap tiles for trail detail.
-tileLayer:
-  url: https://tile.openstreetmap.org/{z}/{x}/{y}.png
-  attribution:
-    title: OpenStreetMap contributors
-    url: https://www.openstreetmap.org/copyright
+  title: Copernicus DEM GLO-30 and ESA WorldCover 2021
+  url: https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM
+  license: Copernicus DEM public licence and WorldCover CC BY 4.0
+  datasets: [GLO-30, WorldCover-v200, NHD, TIGER-2025, NPS-Trails]
+  location: maps/atlas/
+  note: Generalized landscape colors and shaded relief for storytelling. Woodland tint increases with elevation. Not for navigation.
 zoom:
   min: 8
   max: 16
@@ -43,7 +38,7 @@ disclaimer: Roadside photos appear across the map; zoom in to a trail for its ph
 attribution:
   title: National Park Service park boundary
   url: https://catalog.data.gov/dataset/big-bend-national-park-tract-and-boundary-data
-  note: park region
+  note: Relief · Copernicus DEM | © ESA WorldCover 2021 | USGS · Census
 markerAnchors:
   emory-peak: [32, 25]
   lost-mine: [0, 26]
@@ -78,7 +73,7 @@ chapters:
     features: [big-bend-national-park, drive-day1, drive-day2]
     places: []
     regionalPhotos: true
-    summary: The drives trace photo stops around Big Bend, including several outside the park boundary. The dashed lines are estimates based on those stops and public road data.
+    summary: The drives trace photo stops around Big Bend, including several outside the park boundary. The driving routes are estimates based on those stops and public road data.
 bounds:
   - [-103.782242, 28.9718876]
   - [-102.839989, 29.6950912]

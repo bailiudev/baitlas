@@ -176,8 +176,8 @@ export function renderProject(container,data) {
 
   function showLabels(){
     const placeIds=chapter?.places || (chapters.size?[]:[...byId.keys()].filter(id=>!byId.get(id).properties.photo));
-    const items=chapter||!chapters.size?[]:[...chapters.values()].map(item=>({
-      ...item,kind:'chapter',coordinates:item.anchor,color:areaColors.get(item.features[0])
+    const items=chapter||!chapters.size?[]:[...chapters.values()].map((item,i)=>({
+      ...item,number:data.map.atlas&&!item.regionalPhotos?i+1:null,kind:'chapter',coordinates:item.anchor,color:areaColors.get(item.features[0])
     }));
     const visiblePlaces=new Set(placeIds);
     const selected=byId.get(overviewSelection[0]);
@@ -187,6 +187,10 @@ export function renderProject(container,data) {
       const event=firstEventByPlace.get(id);
       const color=areaColors.get(chapter?.features[0]||p.route);
       items.push({kind:'place',id,title:p.title,period:p.period||(event?dateLabel(event.date):''),coordinates:geometry.coordinates,color});
+    }
+    if(data.map.atlas){
+      labelLayer.classList.toggle('atlas-chapters',!chapter);
+      for(const role of ['paper','ink'])labelLayer.style.setProperty('--atlas-'+role,data.map.atlas.colors[role]);
     }
     labels.set(items);
     labelLayer.setAttribute('aria-label',chapter?'Places in '+chapter.title:chapters.size?'Map chapters':'Map places');

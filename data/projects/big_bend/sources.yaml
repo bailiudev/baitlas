@@ -11,5 +11,15 @@ sources:
     url: https://mapservices.nps.gov/arcgis/rest/services/NationalDatasets/NPS_Public_Roads_Geographic/MapServer
   - title: Big Bend night skies — National Park Service
     url: https://www.nps.gov/bibe/planyourvisit/stargazing.htm
-  - title: OpenStreetMap contributors
-    url: https://www.openstreetmap.org/copyright
+  - title: National Park Service public trails
+    url: https://mapservices.nps.gov/arcgis/rest/services/NationalDatasets/NPS_Public_Trails_Geographic/MapServer
+  - title: USGS National Hydrography Dataset · Rio Grande
+    url: https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/6
+  - title: U.S. Census Bureau TIGER/Line 2025 · Brewster County roads
+    url: https://www2.census.gov/geo/tiger/TIGER2025/ROADS/
+  - title: ESA WorldCover 10 m 2021 v200 · © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium
+    url: https://doi.org/10.5281/zenodo.7254221
+  - title: Copernicus DEM GLO-30 · Modified Copernicus DEM data © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA. All rights reserved.
+    url: https://registry.opendata.aws/copernicus-dem/
+  - title: USGS 3DEP · 1/3 arc-second elevation model
+    url: https://www.usgs.gov/3d-elevation-program

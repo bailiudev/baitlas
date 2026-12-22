@@ -285,3 +285,16 @@ body[data-page="home"] .site-footer{display:none}
 @media(max-height:500px) and (orientation:landscape){
   .project-canvas .leaflet-top.leaflet-right{top:calc(67px + env(safe-area-inset-top,0px))}
 }
+
+.atlas-label{display:grid;place-items:center;text-align:center;white-space:pre;pointer-events:none;font:600 11px/1.2 Arial,sans-serif;text-shadow:0 0 3px ivory,0 0 5px ivory}
+.atlas-label.park{font-size:15px;letter-spacing:2px}
+.atlas-label.range,.atlas-label.river{font:italic 600 11px Georgia,serif;letter-spacing:1.4px}
+.atlas-label.town span:before{content:'◆ ';font-size:9px}
+.atlas-chapters circle{fill:rgb(var(--marker-rgb));stroke:var(--atlas-paper);stroke-width:1.5}
+.atlas-chapters text{font:700 12px Arial,sans-serif;text-anchor:middle;dominant-baseline:central;fill:var(--atlas-paper)}
+.atlas-chapters .map-label-button{
+  color:var(--atlas-ink);background:transparent;border-color:transparent;border-radius:3px;
+  padding:3px;box-shadow:none;text-shadow:0 0 2px var(--atlas-paper),0 0 4px var(--atlas-paper),0 0 7px var(--atlas-paper);
+}
+.atlas-chapters .map-label-button span{color:#51483b}
+.atlas-chapters .map-label-button:is(:hover,:focus-visible){background:#f7f3e9e6;border-color:rgb(var(--marker-rgb))}

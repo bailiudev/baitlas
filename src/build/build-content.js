@@ -1,3 +1,4 @@
+import {applyHikingColors} from './hiking-colors.js';
 import {readFile,writeFile,readdir,mkdir,access,copyFile,cp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -49,9 +50,21 @@ for(const entry of (await readdir(projectsDir,{withFileTypes:true})).sort((a,b)=
     cards[cardId]=markdown(text,id);
   }
   const notes=markdown(await read(path.join(dir,'notes.md')),id);
+  const colors=map.basemap==='atlas'
+    ? applyHikingColors(features,JSON.parse(await read(path.join(root,'data/shared/colors/hiking.json'))))
+    : null;
   validateContent(project,map,timeline,features,cards,sources);
   const basemap=await prepareBasemap(dir,map);
   const runtimeAssets=new Set();
+  if(map.basemap==='atlas'){
+    const {bounds,labels=[],insets=[]}=yaml(await read(path.join(dir,'maps/terrain.yaml')));
+    map.atlas={colors,bounds,labels,insets:insets.map(item=>item.bounds)};
+    for(const level of ['overview','detail',...insets.map((_,i)=>'inset-'+i)]){
+      const file='maps/atlas/'+level+'.webp';
+      await access(path.join(dir,file));
+      runtimeAssets.add(file);
+    }
+  }
   for(const f of features)if(f.properties.photo)runtimeAssets.add(f.properties.thumbnail);
   map.basemap=`resources/projects/${id}/maps/basemap.geojson`;
   for(const html of [...Object.values(cards),notes]) for(const m of html.matchAll(/src="([^"]+)"/g)) {

@@ -3,3 +3,4 @@ node_modules/
 tests/results/
 
 dist/
+.atlas-cache/

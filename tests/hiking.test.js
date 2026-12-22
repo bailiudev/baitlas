@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {applyHikingColors} from '../src/build/hiking-colors.js';
+import {hikingRouteStyle} from '../src/app/hiking-route.js';
+
+const palette=JSON.parse(await readFile(new URL('../data/shared/colors/hiking.json',import.meta.url)));
+const cycle=['#8E5851','#455167','#91763A','#436150'];
+
+test('hiking palette follows trip days independently of route order and mode',()=>{
+  const features=[5,1,2,3,4,8,9,2].map((day,i)=>({properties:{day,kind:'route',mode:i%2?'drive':'hike'}}));
+  applyHikingColors(features,palette);
+  assert.deepEqual(features.map(f=>f.properties.color),[cycle[0],...cycle,cycle[3],cycle[0],cycle[1]]);
+  for(const day of [0,-1,1.5,undefined]){
+    assert.throws(()=>applyHikingColors([{properties:{kind:'route',day}}],palette),/Invalid trip day/);
+  }
+});
+
+test('Big Bend uses solid equal-width tracks with muted inactive layers',async()=>{
+  const data=JSON.parse(await readFile(new URL('../dist/resources/projects/big_bend/project.json',import.meta.url)));
+  const routes=data.features.features.map(f=>f.properties).filter(p=>p.kind==='route');
+  assert.deepEqual(Object.fromEntries(routes.map(p=>[p.id,p.color])),{
+    emory:cycle[0],lost:cycle[0],santa:cycle[1],'drive-day1':cycle[0],'drive-day2':cycle[1]
+  });
+  for(const route of routes){
+    const style=hikingRouteStyle(route,false);
+    assert.deepEqual(style,{color:route.color,weight:3.6,opacity:1,dashArray:null});
+    assert.deepEqual(hikingRouteStyle(route,true),{...style,opacity:route.mode==='drive'?0.22:0.26});
+  }
+});

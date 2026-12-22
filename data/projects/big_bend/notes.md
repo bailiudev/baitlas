@@ -44,11 +44,11 @@ I had heard about the park's rich wildlife and dark skies. I saw just that one r
 
 ### About this map
 
-The three solid colored lines come from the supplied AllTrails GPX activity recordings, simplified for display. The dashed blue lines are **estimated drives** on February 21 and 22, traced through photo locations over National Park Service road centerlines. The drive is an inference, not a recorded GPS track, and does not establish every turn or stop. The photos use their embedded GPS coordinates; those within 100 meters of a recorded hike are placed on the nearest displayed trail point. The **Around the park** chapter shows the roadside photos. Zoom in on a hike chapter to see photos along its trail. Nearby photos share an icon that opens a gallery in the story panel. Individual icons open a photo card there.
+Brick red traces February 21 and slate blue traces February 22. The three hikes follow AllTrails GPS recordings simplified for display. The **estimated drives** connect photo locations along National Park Service road centerlines. Select a hike to highlight its recorded track. The photos use their embedded GPS coordinates; those within 100 meters of a recorded hike are placed on the nearest displayed trail point. The **Around the park** chapter shows the roadside photos. Zoom in on a hike chapter to see photos along its trail. Nearby photos share an icon that opens a gallery in the story panel. Individual icons open a photo card there.
 
 The shaded park shape uses [National Park Service boundary geometry](https://services6.arcgis.com/YPZZRcK4Jvh09Ovf/ArcGIS/rest/services/Most_Suitable_trails_WFL1/FeatureServer/3). The driving lines use the [NPS public roads dataset](https://mapservices.nps.gov/arcgis/rest/services/NationalDatasets/NPS_Public_Roads_Geographic/MapServer). The map viewport is limited to the park's published geographic extent: **103.782242°W–102.839989°W, 28.9718876°N–29.6950912°N**.
 
-Trail detail is supplied by [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Recorded GPS lines and photo points are personal observations, not a navigation guide.
+Trail detail comes from the [National Park Service](https://mapservices.nps.gov/arcgis/rest/services/NationalDatasets/NPS_Public_Trails_Geographic/MapServer). Recorded GPS lines and photo points are personal observations, not a navigation guide.
 
 ### Outside the park
 

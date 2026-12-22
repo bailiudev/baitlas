@@ -14,11 +14,11 @@ npm run serve
 
 Open **http://127.0.0.1:8000/** to browse projects and `/about/` for site information. The project URLs are `/lewis_and_clark_expedition/` and `/big_bend/`. The former `/content/`, `/read/`, and `/hike/` routes have been retired. Use an HTTP server to load the JSON assets in browsers.
 
-The historical project uses locally bundled Leaflet, Natural Earth geography, and local media. Big Bend uses OpenStreetMap tiles for trail detail. No API key or CDN is needed at runtime. Source links open the original references when clicked.
+The historical project uses locally bundled Leaflet, Natural Earth geography, and local media. Big Bend uses locally prepared shaded relief and vector linework. No API key or CDN is needed at runtime. Source links open the original references when clicked.
 
 ## Build and test
 
-The normal build generates the basemap from the preserved shapefiles. No separate map-preparation command is needed.
+The normal build generates historical geography from preserved shapefiles and packages the prepared hiking assets. No GIS dependencies or network access are required for a normal build.
 
 Build before running the content tests, which inspect `dist/`:
 
@@ -91,7 +91,7 @@ The content build checks schemas, coordinates, real calendar dates, duplicate ID
 
 Project pages open on a full-viewport overview with dated labels for a few routes and regions. Select a label or its map feature to fit the chapter and show its dated place labels. On desktop, **The story** shows the chapter introduction and expandable events below it. Several events can stay open together. On phones, the note initially shows the chapter introduction. The most recently selected marker replaces it with the place details in the same format. Deselecting markers returns to the previous place or the introduction. The mobile note defaults to one-third of the screen, and the map fits the space above it. Use **+** and **−** in the note header to switch between the default size, full height, and a header-only view. The top-right fit button and the **Back to overview** link both return from a chapter to the project-wide map and story, including **Key dates** and the shared references list. Maps support dragging, touch zoom, zoom buttons, and keyboard panning. Mouse-wheel zoom is enabled on the Hike map.
 
-The homepage shows History with Lewis & Clark and Bai's Journey: National Parks with Big Bend, using build-generated map previews. The homepage has no footer. The logo, About link, and lights-off control float above the project rows. References remain in the Project Note. Big Bend's three hike lines are simplified from personal AllTrails GPX activity recordings. Its 45 trip photos are published as resized JPEGs with source metadata omitted. Thirty are matched to the recorded trails and appear at close zoom in the corresponding hike chapters. The **Around the park** chapter shows 11 other in-park photos and four outside-park photos at their GPS positions. Nearby photos share one icon and open as a gallery. Two dashed drive lines are inferred from photo stops and National Park Service public road centerlines. The Hike map uses OpenStreetMap tiles for trail detail and a shaded National Park Service boundary.
+The homepage shows History with Lewis & Clark and Bai's Journey: National Parks with Big Bend, using build-generated map previews. The homepage has no footer. The logo, About link, and lights-off control float above the project rows. References remain in the Project Note. Big Bend's three hike lines are simplified from personal AllTrails GPX activity recordings. Its 45 trip photos are published as resized JPEGs with source metadata omitted. Thirty are matched to the recorded trails and appear at close zoom in the corresponding hike chapters. The **Around the park** chapter shows 11 other in-park photos and four outside-park photos at their GPS positions. Nearby photos share one icon and open as a gallery. Two driving routes are inferred from photo stops and National Park Service public road centerlines. The Hike map fades terrain beyond the National Park Service boundary.
 
 Chapters and places have reloadable URLs such as `/lewis_and_clark_expedition/#chapter=pacific&place=fort-clatsop`. Event links such as `/lewis_and_clark_expedition/#event=leave-clatsop` still open the corresponding place and dated event. Section and numbered reference links preserve the current project. Older home-page query and hash links redirect to the new project URLs. On GitHub Pages, directory routes use a trailing slash, and a request without it may redirect to the slash form.
 
@@ -112,3 +112,24 @@ Brand assets live in `data/shared/icons/` and are copied to `dist/resources/icon
 ## Map behavior
 
 `map-view.js` owns Leaflet behavior and shared visual defaults (control placement, zoom limits, marker sizes, route strokes, and five-degree grid spacing). It consumes the basemap's land/lakes/rivers layer contract. Geographic labels, source attribution, marker-specific pixel anchors, and project caveats belong to authored content. Grid bounds are derived from the project's map extent; there are no expedition IDs or named geographic labels in the browser map code.
+
+## Hiking basemaps
+
+Use `basemap: atlas` in a project’s `maps/config.yaml` and add a sibling `terrain.yaml`. Big Bend is a worked example. The palette in `data/shared/colors/hiking.json` maps semantic roles to shared pigments. Set a positive, one-based `day` on every atlas route in `maps/routes.yaml`. All segments for a day share its color, including `mode: drive`. The four colors in `dayCycle` repeat from day five. Selecting a trail dims drives to 22% and other hikes to 26%. Regenerate terrain when changing its pigments, source data, mask or bounds.
+
+```sh
+python3 -m venv .atlas-cache/venv
+source .atlas-cache/venv/bin/activate
+python3 -m pip install -r src/build/requirements.txt
+npm run prepare-maps -- big_bend
+npm run build
+```
+
+Omit the project ID to regenerate all configured maps. The first preparation uses curl and caches downloads by URL in ignored `.atlas-cache/`. Keep the generated `maps/atlas/` assets with the project. Refresh cached inputs when upstream data changes in place.
+
+- Set bounds as west, south, east, north in degrees, including a margin around the view. Use an optional region ID as the mask. Unmasked projects retain color throughout.
+- The renderer reprojects Copernicus GLO-30 and ESA WorldCover 2021 to Web Mercator. Override WorldCover class numbers in `cover` for local ecology. Big Bend uses an interpretive highland tint and warm bare ground. These are illustrative colors, not a geology survey.
+- Supply vector URLs by role (road, trail, river) as line GeoJSON or a Census TIGER roads ZIP. Configure suitable regional queries and credits for each new project. Labels use longitude, latitude and optional zoom limits.
+- Optional insets use a higher-resolution DEM covering each inset. Big Bend uses USGS 3DEP at approximately 10 m with 40 m contours. Inset images load only at close zoom. The map is for storytelling and cannot establish trail access or safety.
+
+The overview uses directional ridge shading with `overview.shadowStrength` defaulting to 0.8. Without authored washes it uses generalized land cover. For custom artwork, set `overview.ground` to a palette role and `overview.washes` to a local GeoJSON file of ordered WGS84 polygons with `properties.role`. Big Bend’s washes capture the approved illustrative landscape boundaries. Close views retain the detailed elevation and land-cover layers.

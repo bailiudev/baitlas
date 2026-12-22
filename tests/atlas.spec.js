@@ -91,7 +91,11 @@ test('project navigation floats over map and canvas surfaces stay translucent',a
     const widths=await page.locator('.leaflet-control-zoom > *').evaluateAll(elements=>elements.map(el=>el.getBoundingClientRect().width));
     expect(Math.max(...widths)-Math.min(...widths)).toBeLessThan(2);
     if(url===lewis)await expect(page.locator('.leaflet-control-attribution')).toHaveCount(0);
-    else await expect(page.locator('.leaflet-control-attribution')).toContainText('OpenStreetMap contributors');
+    else {
+      await expect(page.locator('.leaflet-control-attribution')).toContainText('Copernicus DEM');
+      await expect(page.locator('img[src*="atlas/overview.webp"]')).toBeVisible();
+      await expect(page.locator('.atlas-chapters text')).toHaveText(['1','2','3']);
+    }
     const styles=await page.evaluate(()=>{
       const alpha=selector=>{
         const canvas=document.createElement('canvas');
@@ -111,7 +115,7 @@ test('project navigation floats over map and canvas surfaces stay translucent',a
     expect(styles.titleBorder).toBe('0px');
     expect(styles.titleShadow).toBe('none');
     expect(styles.labelBlur).toBe('none');
-    for(const name of ['label','button','note'])expect(styles[name]).toBeCloseTo(.6,2);
+    for(const name of ['label','button','note'])expect(styles[name]).toBeCloseTo(name==='label'&&url===bigBend?0:.6,2);
   }
   await page.getByRole('link',{name:'BAItlas home'}).click();
   await expect(page.locator('.directory-page')).toBeVisible();
@@ -445,10 +449,11 @@ test('Big Bend chapters retain named places and photo galleries',async({page})=>
 });
 
 test('Emory Peak Loop refits as the available map height changes',async({page})=>{
-  await page.route('https://tile.openstreetmap.org/**',route=>route.abort());
+
   await page.setViewportSize({width:1037,height:620});
   await openCanvas(page,bigBend);
   await page.getByRole('button',{name:/Emory Peak loop/}).click();
+  await expect(page.locator('img[src*="atlas/inset-0.webp"]')).toBeVisible();
   const smallScale=await pixelsPerMeter(page);
 
   await page.setViewportSize({width:1037,height:1160});

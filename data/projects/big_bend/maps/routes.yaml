@@ -3,7 +3,7 @@ routes:
     legend_order: 1
     legend_label: Emory Peak via South Rim and Boot Springs
     title: Emory Peak via South Rim and Boot Springs
-    color: "#b45f44"
+    day: 1
     period: "February 21, 2026"
     approximate: false
     description: "Recorded GPS track; small positioning errors may remain."
@@ -491,7 +491,7 @@ routes:
     legend_order: 2
     legend_label: Lost Mine Trail
     title: Lost Mine Trail
-    color: "#6f8260"
+    day: 1
     period: "February 21, 2026"
     approximate: false
     description: "Recorded GPS track; small positioning errors may remain."
@@ -639,7 +639,7 @@ routes:
     legend_order: 3
     legend_label: Santa Elena Canyon
     title: Santa Elena Canyon
-    color: "#3a7790"
+    day: 2
     period: "February 22, 2026"
     approximate: false
     description: "Recorded GPS track; small positioning errors may remain."
@@ -734,7 +734,7 @@ routes:
     legend_order: 4
     legend_label: Inferred park drive · Feb 21
     title: Inferred park drive · February 21
-    color: "#5d7082"
+    day: 1
     mode: drive
     approximate: true
     description: "Estimated from photo GPS stops and NPS public road centerlines; not a recorded drive track."
@@ -898,7 +898,7 @@ routes:
     legend_order: 5
     legend_label: Inferred park drive · Feb 22
     title: Inferred park drive · February 22
-    color: "#5d7082"
+    day: 2
     mode: drive
     approximate: true
     description: "Estimated from photo GPS stops and NPS public road centerlines; not a recorded drive track."

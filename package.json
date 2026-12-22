@@ -4,6 +4,7 @@
   "type": "module",
   "version": "0.1.0",
   "scripts": {
+    "prepare-maps": "python3 src/build/prepare-maps.py",
     "build": "BAITLAS_FULL_BUILD=1 node src/build/build-content.js && node src/build/build-app.js",
     "build:content": "node src/build/build-content.js",
     "build:app": "node src/build/build-app.js",

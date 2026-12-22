@@ -1,4 +1,6 @@
+import {hikingRouteStyle} from './hiking-route.js';
 import L from 'leaflet';
+import {addAtlas} from './atlas.js';
 import 'leaflet/dist/leaflet.css';
 import {escapeHTML as h,versionedAsset} from './project-loader.js';
 const latLng=c=>[c[1],c[0]];
@@ -6,6 +8,8 @@ export function createMap(element,data,{onChapter,onPhotos}) {
   const {features,basemap}=data;
   const config=data.map;
   const style=config.style;
+  const atlas=config.atlas;
+  const background=()=>atlas?.colors.paper || (dark()?'#172e34':style.ocean);
   const dark=()=>document.documentElement.dataset.theme==='dark';
   const basemapStyle=kind=>{
     if(!dark())return style[kind];
@@ -16,7 +20,7 @@ export function createMap(element,data,{onChapter,onPhotos}) {
   const zoom=config.zoom||{min:3,max:9,selected:6};
   const extent=L.latLngBounds(config.extent.map(latLng));
   const map=L.map(element,{zoomControl:false,attributionControl:!!(config.attribution||config.tileLayer),preferCanvas:true,minZoom:zoom.min,maxZoom:zoom.max,zoomSnap:0.25,maxBounds:extent,maxBoundsViscosity:config.tileLayer?1:0.8,scrollWheelZoom:!!config.photoMinZoom});
-  element.style.background=dark()?'#172e34':style.ocean;
+  element.style.background=background();
   L.control.zoom({position:'topright'}).addTo(map);
   L.control.scale({position:'bottomleft',imperial:false,maxWidth:100}).addTo(map);
   map.attributionControl?.setPrefix(false);
@@ -26,26 +30,31 @@ export function createMap(element,data,{onChapter,onPhotos}) {
   const basePane=map.createPane('project-basemap');
   basePane.style.zIndex='199';
   const baseRenderer=L.canvas({padding:0.5,pane:'project-basemap'});
-  for(const kind of ['land','lakes','rivers']) baseLayers.push(L.geoJSON(basemap,{filter:f=>f.properties.kind===kind,style:basemapStyle(kind),interactive:false,renderer:baseRenderer}).addTo(map));
+  if(atlas) addAtlas(map,data,baseRenderer);
+  else for(const kind of ['land','lakes','rivers']) baseLayers.push(L.geoJSON(basemap,{filter:f=>f.properties.kind===kind,style:basemapStyle(kind),interactive:false,renderer:baseRenderer}).addTo(map));
   if(config.tileLayer) {
     const credit=config.tileLayer.attribution;
     L.tileLayer(config.tileLayer.url,{maxZoom:zoom.max,attribution:`&copy; <a href="${h(credit.url)}">${h(credit.title)}</a>`}).addTo(map);
   }
   const themeObserver=new MutationObserver(()=>{
-    element.style.background=dark()?'#172e34':style.ocean;
+    element.style.background=background();
     ['land','lakes','rivers'].forEach((kind,i)=>baseLayers[i]?.setStyle(basemapStyle(kind)));
   });
   themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
   const graticule=L.layerGroup().addTo(map);
   const [[west,south],[east,north]]=config.extent;
-  for(let lon=Math.ceil(west/5)*5;lon<=east;lon+=5)L.polyline([[south,lon],[north,lon]],{color:'#607976',weight:0.5,opacity:0.16,interactive:false}).addTo(graticule);
-  for(let lat=Math.ceil(south/5)*5;lat<=north;lat+=5)L.polyline([[lat,west],[lat,east]],{color:'#607976',weight:0.5,opacity:0.16,interactive:false}).addTo(graticule);
+  if(!atlas) for(let lon=Math.ceil(west/5)*5;lon<=east;lon+=5)L.polyline([[south,lon],[north,lon]],{color:'#607976',weight:0.5,opacity:0.16,interactive:false}).addTo(graticule);
+  if(!atlas) for(let lat=Math.ceil(south/5)*5;lat<=north;lat+=5)L.polyline([[lat,west],[lat,east]],{color:'#607976',weight:0.5,opacity:0.16,interactive:false}).addTo(graticule);
   const chapterByFeature=new Map((config.chapters||[]).flatMap(chapter=>chapter.features.map(id=>[id,chapter])));
   const featureById=new Map(features.features.map(feature=>[feature.properties.id,feature]));
   let chapter=null;
   const areaStyle=({properties:p})=>{
     const owner=chapterByFeature.get(p.id);
     const muted=chapter ? owner!==chapter : owner?.regionalPhotos&&p.kind==='region';
+    if(atlas){
+      if(p.kind==='region')return {color:p.color,weight:1,opacity:.37,fill:true,fillOpacity:0};
+      return hikingRouteStyle(p,muted);
+    }
     if(p.kind==='region')return {color:p.color,fillColor:p.color,weight:1.3,opacity:muted?0.26:0.65,fillOpacity:muted?0.06:0.12};
     return {color:p.color,weight:p.mode==='drive'?2:3.5,opacity:muted?0.25:0.93,dashArray:p.mode==='drive'?'6 6':config.tileLayer?null:'7 5'};
   };
@@ -53,7 +62,16 @@ export function createMap(element,data,{onChapter,onPhotos}) {
   const areaRenderer=L.canvas({tolerance:7});
   const renderAreas=()=>{
     areas.clearLayers();
-    for(const kind of ['region','route']) L.geoJSON(features,{
+    // Keep the selected trail above any overlapping approach roads.
+    const active=f=>chapterByFeature.get(f.properties.id)===chapter;
+    const ordered=atlas&&chapter
+      ? [...features.features.filter(f=>!active(f)),...features.features.filter(active)]
+      : features;
+    if(atlas) L.geoJSON(features,{
+      filter:f=>f.properties.kind==='route',renderer:areaRenderer,interactive:false,
+      style:f=>({...areaStyle(f),color:atlas.colors.paper,weight:areaStyle(f).weight+2})
+    }).addTo(areas);
+    for(const kind of ['region','route']) L.geoJSON(ordered,{
       filter:f=>f.properties.kind===kind,
       renderer:areaRenderer,
       style:areaStyle,
@@ -61,7 +79,7 @@ export function createMap(element,data,{onChapter,onPhotos}) {
         const p=feature.properties;
         const owner=chapterByFeature.get(p.id);
         if(owner&&!chapter){
-          const caveat=kind==='region'?config.regionNote:config.routeNote;
+          const caveat=kind==='region'?config.regionNote:atlas&&p.mode==='drive'?p.description:config.routeNote;
           layer.bindTooltip(`${h(owner.title)}<br><small>${h(owner.period)}${caveat?` · ${h(caveat)}`:''}</small>`,{sticky:true});
           layer.on('click',()=>onChapter(owner.id));
         }else{
