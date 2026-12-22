@@ -26,10 +26,11 @@ export function addAtlas(map,data,renderer){
   const linework=['road','trail','river','context'].map(kind=>L.geoJSON(data.basemap,{
     renderer,interactive:false,filter:f=>f.properties.kind===kind
   }).addTo(map));
-  const names=labels.map(({point:[lon,lat],text,kind,angle=0})=>L.marker([lat,lon],{
+  const labelColors={river:colors.river,territory:colors.road,village:colors.road};
+  const names=labels.map(({point:[lon,lat],text,kind,angle=0,placement})=>L.marker([lat,lon],{
     interactive:false,keyboard:false,pane:'shadowPane',
-    icon:L.divIcon({className:'atlas-label '+kind,iconSize:[170,32],
-      html:`<span style="transform:rotate(${Number(angle)}deg);color:${colors[kind==='river'?'river':'ink']}">${escapeHTML(text)}</span>`})
+    icon:L.divIcon({className:'atlas-label '+kind+(placement==='south'?' south':''),iconSize:[170,32],
+      html:`<span style="transform:rotate(${Number(angle)}deg);color:${labelColors[kind]||colors.ink}">${escapeHTML(text)}</span>`})
   }));
   function draw(){
     relief();

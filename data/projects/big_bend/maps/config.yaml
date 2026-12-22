@@ -1,11 +1,11 @@
 basemap: atlas
 source:
-  title: Copernicus DEM GLO-30 and ESA WorldCover 2021
+  title: Copernicus DEM GLO-30 and USGS 3DEP
   url: https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM
-  license: Copernicus DEM public licence and WorldCover CC BY 4.0
-  datasets: [GLO-30, WorldCover-v200, NHD, TIGER-2025, NPS-Trails]
+  license: Copernicus DEM public licence and USGS public domain
+  datasets: [GLO-30, USGS-3DEP, NHD, TIGER-2025, NPS-Trails]
   location: maps/atlas/
-  note: Generalized landscape colors and shaded relief for storytelling. Woodland tint increases with elevation. Not for navigation.
+  note: Generalized landscape colors and shaded relief for storytelling. All views share the same illustrative landscape boundaries. Not for navigation.
 zoom:
   min: 8
   max: 16
@@ -38,7 +38,7 @@ disclaimer: Roadside photos appear across the map; zoom in to a trail for its ph
 attribution:
   title: National Park Service park boundary
   url: https://catalog.data.gov/dataset/big-bend-national-park-tract-and-boundary-data
-  note: Relief · Copernicus DEM | © ESA WorldCover 2021 | USGS · Census
+  note: Relief · Copernicus DEM and USGS 3DEP | USGS · Census
 markerAnchors:
   emory-peak: [32, 25]
   lost-mine: [0, 26]

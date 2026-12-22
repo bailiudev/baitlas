@@ -1,4 +1,4 @@
-"""Generalized atlas relief for park-wide views in Web Mercator."""
+"""Shared pencil relief for all map scales in Web Mercator."""
 import numpy as np
 from PIL import Image
 from rasterio.features import rasterize
@@ -10,10 +10,11 @@ def ramp(value):
     return np.clip(value, 0, 1)
 
 
-def ridge_ink(elevation, metres):
+def ridge_ink(elevation, metres, scale=1):
     """Accumulate elongated crests and incised valleys at three scales."""
     ink = np.zeros_like(elevation)
     for radius, weight in [(2.2, .55), (5, .74), (10, .43)]:
+        radius *= scale
         dy, dx = np.gradient(smooth(elevation, radius), metres)
         yy, xy = np.gradient(dy)
         xx = np.gradient(dx, axis=1)
@@ -32,13 +33,25 @@ def ridge_ink(elevation, metres):
     return .76*np.tanh(ink*1.65)
 
 
-def overview(elevation, metres, transform, mask, cover, tints, color, spec):
+def pencil_relief(elevation, metres, transform, mask, cover, tints, color, spec, *, inset=False):
     h, w = elevation.shape
     y, x = np.ogrid[:h, :w]
     x, y = x.astype('float32')/w, y.astype('float32')/h
     fade = ramp(np.minimum(np.minimum(x, 1-x), np.minimum(y, 1-y))/.062)
     focus = smooth(mask.astype('float32'), .9)
-    ink = ridge_ink(elevation, metres)*spec.get('shadowStrength', .8)
+    # Thin the strokes as the ground resolution increases. Suppress broad
+    # patches between ridge lines when a trail fills the viewport.
+    ink = ridge_ink(elevation, metres, .6 if inset else 1)
+    if inset:
+        ink = .56*ink + .66*np.maximum(ink-smooth(ink, 3), 0)
+    ink *= spec.get('shadowStrength', .8)
+    # Taper broken pencil marks along steep faces outside the park.
+    exterior = None
+    if not mask.all():
+        dy, dx = np.gradient(smooth(elevation, 6), metres)
+        slope = np.hypot(dx, dy)
+        edge = ramp(1-abs(slope-.21)/(.002+np.hypot(*np.gradient(slope))*1.6))
+        exterior = edge*ramp(.49-2*(dx+dy))
     washes = spec.get('washes')
     if washes:
         # Optional editorial polygons are layered in drawing order.
@@ -57,6 +70,14 @@ def overview(elevation, metres, transform, mask, cover, tints, color, spec):
         else:
             base = paper + .46*(smooth(tints[:, i][cover], 10)-paper)
         tint = (1-forest)*color('shadow')[i] + forest*color('forestShadow')[i]
-        value = (base-paper)*focus - ink*tint*(.26+.74*focus)
-        rgb[:, :, i] = np.clip(paper+fade*value, 0, 255)
-    return Image.fromarray(rgb)
+        inside = base - ink*tint
+        if exterior is not None:
+            outside = paper - ink*(36, 39, 41)[i] - exterior*(12, 13, 14)[i]
+            inside = inside*focus + outside*(1-focus)
+        # Blend inset edges into the underlying map, never into a white frame.
+        value = inside if inset else paper + fade*(inside-paper)
+        rgb[:, :, i] = np.clip(value, 0, 255)
+    image = Image.fromarray(rgb)
+    if inset:
+        image.putalpha(Image.fromarray((fade*255).astype('uint8')))
+    return image

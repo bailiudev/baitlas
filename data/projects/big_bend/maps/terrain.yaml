@@ -1,20 +1,23 @@
-bounds: [-103.99, 28.87, -102.6, 29.82]
+bounds: [-103.999, 28.775, -102.591, 29.915]
 mask: big-bend-national-park
 overview:
   ground: plain
   washes: washes.geojson
   shadowStrength: 0.8
 cover: {20: desert, 60: bareDesert}
-woodlandElevation: [1180, 1720]
+approachRoads: [US Hwy 385, State Hwy 118, FM 170 Hwy, Ranch Rd 170, Marathon Rd, Terlingua Ghost Town Rd]
 vectors:
   road: https://www2.census.gov/geo/tiger/TIGER2025/ROADS/tl_2025_48043_roads.zip
   river: https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/6/query?geometry=-103.99,28.87,-102.6,29.82&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&where=gnis_name%3D%27Rio%20Grande%27&outFields=gnis_name&outSR=4326&geometryPrecision=5&f=geojson
   trail: https://mapservices.nps.gov/arcgis/rest/services/NationalDatasets/NPS_Public_Trails_Geographic/MapServer/0/query?geometry=-103.99,28.87,-102.6,29.82&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=*&outSR=4326&geometryPrecision=5&f=geojson
 labels:
+  - {text: TEXAS, point: [-103.46, 29.59], kind: territory, max: 10.75}
+  - {text: MEXICO, point: [-103.58, 29.052], kind: territory, placement: south, angle: 20, max: 10.75}
+  - {text: Terlingua, point: [-103.614, 29.32], kind: village, min: 9}
   - {text: "BIG BEND\nNATIONAL PARK", point: [-103.16, 29.41], kind: park, min: 9, max: 11}
   - {text: RIO GRANDE, point: [-103.44, 28.986], kind: river, angle: 25, min: 9}
   - {text: SIERRA DEL CARMEN, point: [-102.87, 29.15], kind: range, angle: -57, min: 9}
-  - {text: CHISOS MOUNTAINS, point: [-103.29, 29.21], kind: range, angle: -12, min: 11}
+  - {text: CHISOS MOUNTAINS, point: [-103.29, 29.21], kind: range, angle: -12, min: 11, max: 12.75}
   - {text: Panther Junction, point: [-103.206, 29.328], kind: town, min: 10}
   - {text: Castolon, point: [-103.514, 29.138], kind: town, min: 11}
   - {text: Chisos Basin, point: [-103.303, 29.276], kind: town, min: 12}

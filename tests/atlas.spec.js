@@ -406,6 +406,21 @@ test('chapter, selected card and story sheet survive resizing',async({page},test
   await expect(page.locator('.chapter-event')).toHaveCount(0);
 });
 
+test('Big Bend keeps context in the overview and loads trail relief on demand',async({page})=>{
+  await openCanvas(page,bigBend);
+  const insets=page.locator('img[src*="atlas/inset-"]');
+  await expect(insets).toHaveCount(0);
+  await expect(page.locator('.atlas-label.territory')).toHaveText(['TEXAS','MEXICO']);
+  for(const [chapter,index] of [['emory',0],['lost',0],['santa',1]]){
+    await page.locator(`[data-chapter="${chapter}"]`).first().click();
+    await expect(page.locator(`img[src*="atlas/inset-${index}.webp"]`)).toHaveJSProperty('complete',true);
+    await expect.poll(()=>page.locator(`img[src*="atlas/inset-${index}.webp"]`).evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
+    await expect(page.locator('.atlas-label.territory')).toHaveCount(0);
+    await page.locator('#reset-map').click();
+    await expect(insets).toHaveCount(0);
+  }
+});
+
 test('Big Bend chapters retain named places and photo galleries',async({page})=>{
   if(test.info().project.name==='mobile')await page.setViewportSize({width:740,height:1250});
   await openCanvas(page,bigBend);
