@@ -91,7 +91,10 @@ test('project navigation floats over map and canvas surfaces stay translucent',a
     else {
       await expect(page.locator('.leaflet-control-attribution')).toContainText('Copernicus DEM');
       await expect(page.locator('img[src*="maps/atlas/"]').first()).toBeVisible();
-      await expect(page.locator('.atlas-chapters text')).toHaveText(['1','2','3']);
+      await expect(page.locator('.atlas-chapters .trail-badge')).toHaveCount(3);
+      await expect(page.locator('.atlas-chapters .map-label-button span')).toHaveText([
+        '16.7 mi · 3,323 ft','5.1 mi · 1,150 ft','2.5 mi · 400 ft'
+      ]);
     }
     const styles=await page.evaluate(()=>{
       const alpha=selector=>{
@@ -416,7 +419,7 @@ test('Big Bend keeps context in the overview and loads trail relief on demand',a
   await expect(insets).toHaveCount(0);
   await expect(page.locator('.atlas-label.village')).toContainText('Terlingua');
   for(const [chapter,index,cover] of [['emory_peak',0,'day1_emory_06'],['lost_mine',0,'day1_mine_04'],['santa_elena_canyon',1,'day2_elena_05']]){
-    await page.locator(`[data-chapter="${chapter}"]`).first().click();
+    await tapChapterGeometry(page,chapter);
     await expect(page).toHaveURL(bigBend+chapter+'/');
     await page.reload();
     await expect(page.locator('.trip-note img')).toHaveAttribute('src',new RegExp(cover));
@@ -429,13 +432,60 @@ test('Big Bend keeps context in the overview and loads trail relief on demand',a
   }
 });
 
+test('Big Bend zoom keeps photo markers separated and restores the overview',async({page},testInfo)=>{
+  await openCanvas(page,bigBend);
+  const dots=page.locator('.drive-dot');
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  const names=()=>dots.evaluateAll(nodes=>nodes.map(node=>node.title).sort());
+  const overview=await names();
+  const layout=()=>dots.evaluateAll(nodes=>{
+    const boxes=nodes.map(n=>n.getBoundingClientRect());
+    const lines=nodes.flatMap(n=>[...n.querySelectorAll('line')]);
+    return {
+      gap:Math.min(...boxes.flatMap((a,i)=>boxes.slice(i+1).map(b=>Math.hypot(a.x-b.x,a.y-b.y)))),
+      lengths:lines.map(line=>line.getTotalLength())
+    };
+  });
+  const before=await layout();
+  if(testInfo.project.name==='desktop')expect(overview.length).toBe(15);
+  else expect(overview.length).toBeGreaterThanOrEqual(10);
+  expect(before.gap).toBeGreaterThan(23);
+  expect(before.lengths.length).toBeGreaterThan(0);
+  expect(Math.max(...before.lengths)).toBeLessThanOrEqual(24.01);
+  const scale=await pixelsPerMeter(page);
+  await page.locator('.leaflet-control-zoom-in').click();
+  await expect.poll(()=>pixelsPerMeter(page)).toBeGreaterThan(scale*1.5);
+  await expect(page.locator('.leaflet-zoom-anim')).toHaveCount(0);
+  await expect.poll(()=>dots.count()).toBeGreaterThanOrEqual(overview.length);
+  const after=await layout();
+  expect(after.gap).toBeGreaterThan(23);
+  if(testInfo.project.name==='mobile')expect(await dots.count()).toBeGreaterThan(overview.length);
+  else expect(after.lengths.length).toBeLessThan(before.lengths.length);
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+  await expect(page.locator('.leaflet-pan-anim')).toHaveCount(0);
+  expect(errors).toEqual([]);
+  await page.screenshot({path:testInfo.outputPath('zoomed.png')});
+  await page.locator('#reset-map').click();
+  await expect.poll(names).toEqual(overview);
+});
+
 test('Big Bend roadside photos replace the story in place',async({page},testInfo)=>{
   await openCanvas(page,bigBend);
   await expect(page.locator('.map-label-button')).toHaveCount(3);
   const dots=page.locator('.drive-dot');
-  await expect(dots).toHaveCount(15);
-  await expect(dots.first().locator('span')).toHaveCSS('background-color','rgb(255, 255, 255)');
-  await expect(dots.first().locator('span')).toHaveCSS('width','10px');
+  const initial=await dots.count();
+  expect(initial).toBeGreaterThan(0);
+  expect(initial).toBeLessThanOrEqual(15);
+  await expect(dots.locator('svg [fill-rule="evenodd"]')).toHaveCount(initial);
+  for(const icon of [dots.first(),page.locator('.trail-badge').first()]){
+    const glyph=icon.locator('path[fill-rule="evenodd"]');
+    await expect(glyph).toHaveCSS('fill','rgb(247, 243, 233)');
+    await expect(glyph).toHaveCSS('stroke','none');
+  }
+  await expect(dots.first().locator('svg')).toHaveCSS('width','16px');
+  const colors=await dots.locator('svg').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('color').toLowerCase()));
+  expect(colors).toEqual(expect.arrayContaining(['#8e5851','#455167']));
   await expect(page.locator('.trip-note img')).toHaveAttribute('src',/day2_afternoon_drive_01/);
   const checkLayout=async()=>{
     const bar=await page.locator('.note-toolbar').boundingBox();
@@ -457,7 +507,7 @@ test('Big Bend roadside photos replace the story in place',async({page},testInfo
   }
   await page.screenshot({path:testInfo.outputPath('collapsed.png')});
   await page.locator('.note-expand').click();
-  await dots.first().click();
+  await page.locator('.drive-dot[title="Open Maverick Junction"]').click();
   await expect(title).toHaveText('Maverick Junction');
   await expect(page.locator('.story-place img')).toHaveAttribute('src',/day1_morning_drive_01/);
   await expect(page.locator('.story-place')).toContainText('entrance sign');

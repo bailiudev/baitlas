@@ -241,6 +241,7 @@ markers:
   title: Lost Mine Trail · 05
   trail: lost
 - id: day1_morning_drive_01
+  route: drive-day1
   coordinates:
   - -103.507667
   - 29.301072
@@ -250,6 +251,7 @@ markers:
   category: Architecture
   title: Maverick Junction
 - id: day1_morning_drive_02
+  route: drive-day1
   coordinates:
   - -103.462517
   - 29.317055
@@ -259,6 +261,7 @@ markers:
   category: Road
   title: West entrance road
 - id: day1_morning_drive_03
+  route: drive-day1
   coordinates:
   - -103.256988
   - 29.333912
@@ -268,6 +271,7 @@ markers:
   category: Road
   title: Chisos Basin Road
 - id: day1_morning_drive_04
+  route: drive-day1
   coordinates:
   - -103.258737
   - 29.317403
@@ -277,6 +281,7 @@ markers:
   category: Mountain
   title: Chisos Mountains
 - id: day1_morning_drive_05
+  route: drive-day1
   coordinates:
   - -103.280905
   - 29.282913
@@ -356,6 +361,7 @@ markers:
   title: Santa Elena Canyon · 07
   trail: santa
 - id: day2_morning_drive_01
+  route: drive-day2
   coordinates:
   - -103.369492
   - 29.279495
@@ -365,6 +371,7 @@ markers:
   category: Architecture
   title: Sam Nail Ranch
 - id: day2_morning_drive_02
+  route: drive-day2
   coordinates:
   - -103.398758
   - 29.221655
@@ -374,6 +381,7 @@ markers:
   category: Road
   title: Ross Maxwell Scenic Drive
 - id: day2_morning_drive_03
+  route: drive-day2
   coordinates:
   - -103.487013
   - 29.1496
@@ -383,6 +391,7 @@ markers:
   category: Valley
   title: Tuff Canyon
 - id: day2_morning_drive_04
+  route: drive-day2
   coordinates:
   - -103.538322
   - 29.146464
@@ -392,6 +401,7 @@ markers:
   category: Valley
   title: West of Castolon
 - id: day2_morning_drive_05
+  route: drive-day2
   coordinates:
   - -103.579925
   - 29.154461
@@ -401,6 +411,7 @@ markers:
   category: Architecture
   title: Dorgan House
 - id: day2_afternoon_drive_01
+  route: drive-day2
   coordinates:
   - -103.604095
   - 29.168438
@@ -410,6 +421,7 @@ markers:
   category: Valley
   title: Santa Elena Canyon Overlook
 - id: day2_afternoon_drive_02
+  route: drive-day2
   coordinates:
   - -103.514747
   - 29.134114
@@ -419,6 +431,7 @@ markers:
   category: Architecture
   title: Castolon
 - id: day2_afternoon_drive_03
+  route: drive-day2
   coordinates:
   - -103.435455
   - 29.166345
@@ -428,6 +441,7 @@ markers:
   category: Mountain
   title: Mule Ears
 - id: day2_afternoon_drive_04
+  route: drive-day2
   coordinates:
   - -103.430205
   - 29.180258
@@ -437,6 +451,7 @@ markers:
   category: Mountain
   title: Ross Maxwell Scenic Drive
 - id: day2_afternoon_drive_05
+  route: drive-day2
   coordinates:
   - -103.377175
   - 29.214675

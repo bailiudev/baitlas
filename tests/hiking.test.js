@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {applyHikingColors} from '../src/build/hiking-colors.js';
-import {driveLanes,hikingRouteStyle} from '../src/app/hiking-route.js';
+import {driveLanes,hikingRouteStyle,rankPhotoStops,placePhotoStops} from '../src/app/hiking-route.js';
 
 const palette=JSON.parse(await readFile(new URL('../data/shared/colors/hiking.json',import.meta.url)));
 const cycle=['#8E5851','#455167','#91763A','#436150'];
@@ -54,4 +54,30 @@ test('Big Bend has 15 roadside stops, 29 hiking photos and two closed drives wit
     assert.deepEqual(left.at(-1),projected[0].at(-1));
     assert.deepEqual(right.at(-1),projected[1].at(-1));
   }
+});
+
+test('photo stops retain GPS positions, reserve trail anchors and group inseparable photos',()=>{
+  const points=[0,1,140,70,200].map((x,id)=>({x,y:0,id}));
+  const stops=rankPhotoStops(points,[{x:250,y:0}]);
+  assert.deepEqual(stops.map(s=>s.x),[0,140,70,200]);
+  assert.deepEqual(stops.map(s=>s.gap),[250,110,70,50]);
+  assert.deepEqual(stops[0].ids,[0,1]);
+  for(const stop of stops)assert.equal(stop.x,points[stop.id].x);
+});
+
+test('short leaders use opposite sides, collapse at higher zoom and hide blocked stops',()=>{
+  const route=new Map([['road',[{x:-100,y:0},{x:100,y:0}]]]);
+  const stops=[0,15,18].map(x=>({x,y:0,route:'road'}));
+  const placed=placePhotoStops(stops,[],route,25);
+  assert.equal(placed.length,3);
+  assert.equal(placed[0].y,0);
+  assert.ok(placed[1].y*placed[2].y<0);
+  for(const p of placed){
+    assert.equal(p.base.y,0);
+    assert.ok(Math.hypot(p.x-p.base.x,p.y-p.base.y)<=24);
+  }
+  const spread=placePhotoStops(stops.map(p=>({...p,x:p.x*10})),[],route,25);
+  assert.ok(spread.every(p=>p.x===p.base.x&&p.y===p.base.y));
+  assert.equal(placePhotoStops(stops,[{x:0,y:0}],route,25,
+    [{left:-50,right:50,top:-50,bottom:50}]).length,0);
 });

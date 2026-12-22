@@ -1,4 +1,5 @@
-import {hikingRouteStyle,driveLanes} from './hiking-route.js';
+import {tripSymbol} from './trip-symbol.js';
+import {hikingRouteStyle,driveLanes,rankPhotoStops,placePhotoStops} from './hiking-route.js';
 import L from 'leaflet';
 import {addAtlas} from './atlas.js';
 import 'leaflet/dist/leaflet.css';
@@ -81,7 +82,7 @@ export function createMap(element,data,{onChapter,onPhoto}) {
         const owner=chapterByFeature.get(p.id);
         if(owner&&!chapter){
           const caveat=kind==='region'?config.regionNote:atlas&&p.mode==='drive'?p.description:config.routeNote;
-          layer.bindTooltip(`${h(owner.title)}<br><small>${h(owner.period)}${caveat?` · ${h(caveat)}`:''}</small>`,{sticky:true});
+          layer.bindTooltip(`${h(owner.title)}<br><small>${h(owner.trailStats||owner.period)}${caveat?` · ${h(caveat)}`:''}</small>`,{sticky:true});
           layer.on('click',()=>onChapter(owner.id));
         }else{
           layer.options.interactive=false;
@@ -103,35 +104,78 @@ export function createMap(element,data,{onChapter,onPhoto}) {
       element.setAttribute('aria-pressed',String(active));
     }
   }
-  const photoIcon=L.divIcon({className:'drive-dot',html:'<span></span>',iconSize:[22,22],iconAnchor:[11,11]});
+  function photoIcon(p,dx,dy){
+    const color=featureById.get(p.trail||p.route)?.properties.color||'#594b38';
+    const leader=dx||dy
+      ? `<line x1="8" y1="8" x2="${8+dx}" y2="${8+dy}" stroke="${h(color)}" stroke-width="1" opacity=".82"/>`
+      : '';
+    return L.divIcon({
+      className:'drive-dot',iconSize:[22,22],iconAnchor:[11,11],
+      html:`<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" color="${h(color)}">${leader}${tripSymbol(p.category)}</svg>`
+    });
+  }
   const photoMinZoom=config.photoMinZoom??14;
+  const projectMax=coords=>map.project(latLng(coords),zoom.max);
+  const anchors=(config.subpages?config.chapters||[]:[]).map(c=>projectMax(c.anchor));
+  const stops=rankPhotoStops(
+    photoFeatures.map(f=>({id:f.properties.id,...projectMax(f.geometry.coordinates)})),
+    anchors
+  );
+  const photoGroups=new Map(stops.map(stop=>[stop.id,stop.ids]));
+  const routes=new Map(features.features.filter(f=>f.properties.kind==='route'&&photoFeatures.length)
+    .map(f=>[f.properties.id,f.geometry.coordinates.map(projectMax)]));
   const updatePhotos=()=>{
-    photoLayer.clearLayers();photoMarkers.clear();
-    const visible=photoFeatures.filter(({properties:p})=>{
+    const remaining=new Set(photoMarkers.keys());
+    const level=map.getZoom();
+    const scale=map.getZoomScale(level,zoom.max);
+    const scaled=({x,y})=>({x:x*scale,y:y*scale});
+    const candidates=stops.filter(stop=>{
+      const p=featureById.get(stop.id).properties;
       if(config.subpages)return true;
       if(config.chapters && (p.trail?!chapter?.features.includes(p.trail):!chapter?.regionalPhotos))return false;
-      return !p.trail||map.getZoom()>=photoMinZoom;
+      return !p.trail||level>=photoMinZoom;
+    }).map(stop=>{
+      const p=featureById.get(stop.id).properties;
+      return {id:stop.id,route:p.trail||p.route,...scaled(stop)};
     });
-    // Offset overlapping dots in screen space, preserving the source GPS coordinates.
-    const occupied=(config.subpages?config.chapters||[]:[]).map(c=>map.project(latLng(c.anchor)));
-    for(const {geometry,properties:p} of visible){
-      const origin=map.project(latLng(geometry.coordinates));
-      let point=origin;
-      for(let i=0;occupied.some(other=>point.distanceTo(other)<20);i++){
-        const radius=22*(1+Math.floor(i/8)),angle=i*Math.PI/4;
-        point=origin.add([radius*Math.cos(angle),radius*Math.sin(angle)]);
+    const screenRoutes=new Map([...routes].map(([id,path])=>[id,path.map(scaled)]));
+    const gap=map.getSize().x<600?25:29;
+    const obstacles=(atlas?.labels||[]).filter(l=>l.kind==='town'&&level>=(l.min??0)&&level<=(l.max??18))
+      .map(l=>{
+        const {x,y}=map.project(latLng(l.point));
+        const halfWidth=l.text.length*3+6;
+        return {left:x-halfWidth,right:x+halfWidth,top:y-7,bottom:y+7};
+      });
+    const arrange=points=>placePhotoStops(points,anchors.map(scaled),screenRoutes,gap,obstacles);
+    let layout=arrange(candidates);
+    const selected=candidates.find(p=>selectedPhotos.includes(p.id));
+    if(selected&&!layout.some(p=>p.id===selected.id)){
+      layout=arrange([selected,...candidates.filter(p=>p!==selected)]);
+    }
+    for(const {id,x,y,base} of layout){
+      const p=featureById.get(id).properties;
+      remaining.delete(id);
+      const location=map.unproject([x,y],level);
+      const icon=photoIcon(p,base.x-x,base.y-y);
+      const existing=photoMarkers.get(id);
+      if(existing){
+        existing.setLatLng(location).setIcon(icon);
+        continue;
       }
-      occupied.push(point);
       const title=`Open ${p.title}`;
-      const marker=L.marker(map.unproject(point),{title,alt:title,keyboard:true,icon:photoIcon}).addTo(photoLayer);
+      const marker=L.marker(location,{title,alt:title,keyboard:true,icon}).addTo(photoLayer);
       marker.bindTooltip(h(title),{direction:'top',offset:[0,-11]});
       marker.on('click',()=>onPhoto(p.id));
       photoMarkers.set(p.id,marker);
     }
+    for(const id of remaining){
+      photoLayer.removeLayer(photoMarkers.get(id));
+      photoMarkers.delete(id);
+    }
     photoLayer.addTo(map);
     updatePhotoSelection();
   };
-  map.on('zoomend',updatePhotos);
+  map.on('zoomend resize',updatePhotos);
   const labelLayer=L.layerGroup().addTo(map);
   for(const feature of features.features.filter(f=>f.properties.kind==='label')) {
     const {text,style}=feature.properties;
@@ -197,6 +241,7 @@ export function createMap(element,data,{onChapter,onPhoto}) {
       updatePhotos();
     },
     setPadding(next){padding=next;},
+    photoGroup(id){return photoGroups.get(id)||[id];},
     highlightPhotos(ids){
       selectedPhotos=ids;
       updatePhotoSelection();

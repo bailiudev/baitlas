@@ -129,7 +129,7 @@ export function renderProject(container,data) {
     const bottom=layoutMode==='stack'?panel.top-bounds.top-10:bounds.height-Math.max(22,inset('bottom'));
     const controls=[root.querySelector('.leaflet-control-zoom')];
     if(layoutMode==='side'&&sheetMode==='hidden') controls.push(notePanel);
-    if(trip) controls.push(...root.querySelectorAll('.drive-dot'));
+    if(trip) controls.push(...root.querySelectorAll('.drive-dot,.drive-dot line,.atlas-label.territory span,.atlas-label.town span'));
     const obstacles=controls.map(el=>{
       const box=el.getBoundingClientRect();
       return {left:box.left-bounds.left,top:box.top-bounds.top,right:box.right-bounds.left,bottom:box.bottom-bounds.top};
@@ -189,8 +189,8 @@ export function renderProject(container,data) {
 
   function showLabels(){
     const placeIds=chapter?.places || (chapters.size?[]:[...byId.keys()].filter(id=>!byId.get(id).properties.photo));
-    const items=chapter||!chapters.size?[]:[...chapters.values()].map((item,i)=>({
-      ...item,number:data.map.atlas&&!item.regionalPhotos?i+1:null,kind:'chapter',coordinates:item.anchor,color:areaColors.get(item.features[0])
+    const items=chapter||!chapters.size?[]:[...chapters.values()].map(item=>({
+      ...item,period:item.trailStats||item.period,kind:'chapter',coordinates:item.anchor,color:areaColors.get(item.features[0])
     }));
     const visiblePlaces=new Set(placeIds);
     const selected=byId.get(overviewSelection[0]);
@@ -221,7 +221,7 @@ export function renderProject(container,data) {
 
   function renderCard(ids,event){
     if(trip&&ids.length){
-      placePanel.innerHTML=cards[ids[0]];
+      placePanel.innerHTML=map.photoGroup(ids[0]).map(id=>cards[id]).join('');
       placePanel.hidden=false;
     } else if(ids.length) {
       const feature=byId.get(ids[0]);

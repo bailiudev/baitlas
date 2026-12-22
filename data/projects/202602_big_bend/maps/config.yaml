@@ -48,6 +48,7 @@ subpages: true
 storyTitle: Big Bend National Park (Feb 2026)
 chapters:
   - id: emory_peak
+    trailStats: 16.7 mi · 3,323 ft
     title: Emory Peak loop
     storyTitle: Emory Peak
     period: Feb 21, 2026
@@ -56,6 +57,7 @@ chapters:
     places: [emory-peak]
     summary: The 16.7-mile loop climbs from Chisos Basin to Emory Peak, continues along the South Rim, and returns through Boot Canyon.
   - id: lost_mine
+    trailStats: 5.1 mi · 1,150 ft
     title: Lost Mine Trail
     period: Feb 21, 2026
     anchor: [-103.26667, 29.26703]
@@ -63,6 +65,7 @@ chapters:
     places: [lost-mine]
     summary: A separate 5.1-mile out-and-back ends at an overlook above the Chisos Mountains. The trip photos catch the late light near the top.
   - id: santa_elena_canyon
+    trailStats: 2.5 mi · 400 ft
     title: Santa Elena Canyon
     period: Feb 22, 2026
     anchor: [-103.61981, 29.16306]

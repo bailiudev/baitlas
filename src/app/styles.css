@@ -250,7 +250,9 @@ body[data-page="home"] .site-footer{display:none}
 .atlas-label.range,.atlas-label.river{font:italic 600 11px Georgia,serif;letter-spacing:1.4px}
 .atlas-label.town span:before{content:'◆ ';font-size:9px}
 .atlas-chapters circle{fill:rgb(var(--marker-rgb));stroke:var(--atlas-paper);stroke-width:1.5}
-.atlas-chapters text{font:700 12px Arial,sans-serif;text-anchor:middle;dominant-baseline:central;fill:var(--atlas-paper)}
+.trail-badge{color:rgb(var(--marker-rgb));pointer-events:all;cursor:pointer}
+.trail-badge:hover,.drive-dot:is(:hover,:focus-visible,.selected) svg{color:var(--atlas-ink,#26352e)}
+.drive-dot.selected svg{outline:2px solid var(--atlas-ink,#26352e);outline-offset:1px}
 .atlas-chapters .map-label-button{
   color:var(--atlas-ink);background:transparent;border-color:transparent;border-radius:3px;
   padding:3px;box-shadow:none;text-shadow:0 0 2px var(--atlas-paper),0 0 4px var(--atlas-paper),0 0 7px var(--atlas-paper);
@@ -268,8 +270,8 @@ body[data-page="home"] .site-footer{display:none}
 }
 
 .leaflet-marker-icon.drive-dot{display:grid;place-items:center}
-.drive-dot span{width:10px;height:10px;border-radius:50%;background:white;box-shadow:0 0 0 1px #26352e88,0 1px 4px #142b2b80}
-.drive-dot:is(:hover,:focus-visible,.selected) span{box-shadow:0 0 0 3px #243b37,0 1px 6px #142b2b80}
+.drive-dot svg{border-radius:50%;overflow:visible}
+.drive-dot line{pointer-events:none}
 .trip-note,.trip-photo{font-size:14px;line-height:1.65;color:var(--canvas-ink)}
 .trip-note img,.trip-photo img{display:block;width:100%;height:auto;border-radius:5px}
 .trip-note p,.trip-photo p{margin:0 0 14px}
