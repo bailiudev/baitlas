@@ -1,6 +1,6 @@
 # Baitlas
 
-A local, static storytelling atlas following the **Baitlas Design** file architecture. The published projects are `lewis_and_clark_expedition` and `big_bend`, each with an interactive chapter map, place cards, and a floating Project Note.
+A local, static storytelling atlas following the **Baitlas Design** file architecture. The published projects are `lewis_and_clark_expedition` and `202602_big_bend`, each with an interactive chapter map, place cards, and a floating Project Note.
 
 ## Build and view the MVP
 
@@ -12,7 +12,7 @@ npm run build
 npm run serve
 ```
 
-Open **http://127.0.0.1:8000/** to browse projects and `/about/` for site information. The project URLs are `/lewis_and_clark_expedition/` and `/big_bend/`. The former `/content/`, `/read/`, and `/hike/` routes have been retired. Use an HTTP server to load the JSON assets in browsers.
+Open **http://127.0.0.1:8000/** to browse projects and `/about/` for site information. The project URLs are `/lewis_and_clark_expedition/` and `/202602_big_bend/`. The former `/content/`, `/read/`, and `/hike/` routes have been retired. Use an HTTP server to load the JSON assets in browsers.
 
 The historical project uses locally bundled Leaflet, Natural Earth geography, and local media. Big Bend uses locally prepared shaded relief and vector linework. No API key or CDN is needed at runtime. Source links open the original references when clicked.
 
@@ -47,6 +47,7 @@ data/
   pages/directory.yaml              Curated homepage rows
   shared/icons/                     Favicons, wordmarks, and web manifest
   shared/maps/                      Original supplied Natural Earth datasets
+  project/202602_big_bend/          Trip notes, photographs, GPX-derived tracks and maps
   projects/lewis_and_clark_expedition/
     project.yaml, sources.yaml, timeline.yaml, notes.md, cards.yaml
     maps/config.yaml, points.yaml, labels.yaml, routes.yaml, regions.yaml
@@ -54,7 +55,7 @@ data/
 dist/                               Complete deployable site; built locally and ignored by Git
   index.html
   about/index.html
-  big_bend/index.html, lewis_and_clark_expedition/index.html
+  202602_big_bend/index.html, lewis_and_clark_expedition/index.html
   resources/                       Files loaded by the pages
     icons/                          Favicons, wordmarks, and web manifest
     app.js, app.css                 Bundled browser code and styles
@@ -115,13 +116,15 @@ Brand assets live in `data/shared/icons/` and are copied to `dist/resources/icon
 
 ## Hiking basemaps
 
+Big Bend uses `subpages: true` in `maps/config.yaml`. Each chapter ID becomes a static URL under `/202602_big_bend/` and the first place card supplies the trail story. The overview shows roadside photos. The trail pages show only the photos and track for that hike. Driving routes are estimates based on road centerlines. The two out-and-back drives share identical vertices from Terlingua to the junction so their lines can be separated in screen pixels.
+
 Use `basemap: atlas` in a project’s `maps/config.yaml` and add a sibling `terrain.yaml`. Big Bend is a worked example. The palette in `data/shared/colors/hiking.json` maps semantic roles to shared pigments. Set a positive, one-based `day` on every atlas route in `maps/routes.yaml`. All segments for a day share its color, including `mode: drive`. The four colors in `dayCycle` repeat from day five. Selecting a trail dims drives to 22% and other hikes to 26%. Regenerate terrain when changing its pigments, source data, mask or bounds.
 
 ```sh
 python3 -m venv .atlas-cache/venv
 source .atlas-cache/venv/bin/activate
 python3 -m pip install -r src/build/requirements.txt
-npm run prepare-maps -- big_bend
+npm run prepare-maps -- 202602_big_bend
 npm run build
 ```
 

@@ -8,7 +8,7 @@ import {validateContent} from './validate.js';
 import {prepareBasemap,serializeBasemap} from './build-map.js';
 import {validateDirectory,mapThumbnail} from './catalog.js';
 const root=fileURLToPath(new URL('../../',import.meta.url));
-const projectsDir=path.join(root,'data/projects');
+const projectRoots=['data/projects','data/project'].map(dir=>path.join(root,dir));
 const dist=path.join(root,'dist');
 const projectAssets=path.join(dist,'resources/projects');
 const sitePages=['about'];
@@ -32,10 +32,11 @@ async function writePage(relative,page,project='') {
   await writeFile(destination,html);
 }
 const output=[];
-for(const entry of (await readdir(projectsDir,{withFileTypes:true})).sort((a,b)=>a.name.localeCompare(b.name))) {
+for(const projectsDir of projectRoots) for(const entry of (await readdir(projectsDir,{withFileTypes:true})).sort((a,b)=>a.name.localeCompare(b.name))) {
   if(!entry.isDirectory()) continue;
   const id=entry.name, dir=path.join(projectsDir,id);
   const project=yaml(await read(path.join(dir,'project.yaml')));
+  if(output.some(item=>item.id===id)) throw new Error(`Duplicate project: ${id}`);
   if(project.id!==id || !projectIdPattern.test(id)) throw new Error(`Project ID must match its folder: ${id}`);
   if(reservedProjectIds.has(id)) throw new Error(`Project ID conflicts with a site path: ${id}`);
   const sources=yaml(await read(path.join(dir,'sources.yaml')));
@@ -116,6 +117,9 @@ for(const item of published) {
     await copyFile(path.join(item.dir,relative),target);
   }
   await writePage(`${item.id}/index.html`,'project',item.id);
+  if(item.map.subpages) for(const chapter of item.map.chapters){
+    await writePage(`${item.id}/${chapter.id}/index.html`,'project',item.id);
+  }
   console.log(`Built ${item.id}: ${item.timeline.length} events, ${item.features.features.length} features, ${Object.keys(item.cards).length} cards`);
 }
 const catalog=published.map(({project:p})=>({id:p.id,title:p.title,description:p.description,period:p.period,category:p.category,region:p.region,featured:p.featured,published:p.published,home:p.home,url:`${p.id}/`,thumbnail:`resources/projects/${p.id}/thumbnail.svg`}));

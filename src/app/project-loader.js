@@ -19,6 +19,23 @@ export async function loadProject(id) {
   content.notes=versionImages(content.notes);
   content.cards=Object.fromEntries(Object.entries(content.cards).map(([key,html])=>[key,versionImages(html)]));
   const {map}=content;
+  if(map.subpages){
+    const slug=location.pathname.split('/').filter(Boolean).at(-1);
+    const trail=map.chapters.find(c=>c.id===slug);
+    content.trail=trail;
+    content.timeline=[];
+    if(trail){
+      content.notes=content.cards[trail.places[0]];
+      content.project.title=trail.title;
+      content.features.features=content.features.features.filter(({properties:p})=>
+        trail.features.includes(p.id)||trail.features.includes(p.trail));
+      const points=content.features.features.flatMap(f=>f.geometry.type==='Point'?[f.geometry.coordinates]:f.geometry.coordinates);
+      map.bounds=[Math.min,Math.max].map(limit=>[0,1].map(axis=>limit(...points.map(p=>p[axis]))));
+      delete map.chapters;
+    }else{
+      content.features.features=content.features.features.filter(f=>!f.properties.trail);
+    }
+  }
   const basemap=await fetchData(map.basemap);
   return {...content,basemap};
 }

@@ -142,7 +142,7 @@ test('directory configuration keeps the requested project rows',async()=>{
  const config=yaml(await readFile(new URL('data/pages/directory.yaml',root),'utf8'));
  const catalog=await json('dist/resources/projects.json');
  assert.doesNotThrow(()=>validateDirectory(config,catalog));
- assert.deepEqual(config.collections.map(row=>[row.title,...row.projects]),[['History','lewis_and_clark_expedition'],["Bai's Journey: National Parks",'big_bend']]);
+ assert.deepEqual(config.collections.map(row=>[row.title,...row.projects]),[['History','lewis_and_clark_expedition'],["Bai's Journey: National Parks",'202602_big_bend']]);
  assert.throws(()=>validateDirectory({...config,collections:[{id:'missing',title:'Missing',projects:['missing']}]},catalog),/unknown project/);
  assert.throws(()=>validateDirectory({...config,collections:[{id:'all',title:'All',projects:[catalog[0].id,catalog[0].id]}]},catalog),/repeats project/);
  const invalid=structuredClone(catalog);invalid[0].home.anchor=[200,30];
@@ -180,7 +180,7 @@ test('dist contains every runtime asset without source-directory paths',async()=
  await readFile(new URL('dist/resources/app.css',root));
  await readFile(new URL('dist/resources/LEAFLET-LICENSE.txt',root));
  const directory=await json('dist/resources/directory.json');
- assert.deepEqual(directory.collections.map(row=>row.projects),[['lewis_and_clark_expedition'],['big_bend']]);
+ assert.deepEqual(directory.collections.map(row=>row.projects),[['lewis_and_clark_expedition'],['202602_big_bend']]);
  for(const {id,...metadata} of catalog){
   assert.equal(metadata.collections,undefined);
   assert.equal(metadata.homeFeatures,undefined);

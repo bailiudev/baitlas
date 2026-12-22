@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 const lewis='/lewis_and_clark_expedition/';
-const bigBend='/big_bend/';
+const bigBend='/202602_big_bend/';
 
 test('stale HTML refreshes to the current deployment',async({page})=>{
   const html=await readFile(new URL('../dist/about/index.html',import.meta.url),'utf8');
@@ -93,7 +93,7 @@ test('project navigation floats over map and canvas surfaces stay translucent',a
     if(url===lewis)await expect(page.locator('.leaflet-control-attribution')).toHaveCount(0);
     else {
       await expect(page.locator('.leaflet-control-attribution')).toContainText('Copernicus DEM');
-      await expect(page.locator('img[src*="atlas/overview.webp"]')).toBeVisible();
+      await expect(page.locator('img[src*="maps/atlas/"]').first()).toBeVisible();
       await expect(page.locator('.atlas-chapters text')).toHaveText(['1','2','3']);
     }
     const styles=await page.evaluate(()=>{
@@ -133,7 +133,7 @@ test('Home opens the project directory and the shared navigation links to Home a
   await expect(page.locator('.project-heading h1')).toHaveText('Lewis & Clark Expedition');
   await page.getByRole('link',{name:'BAItlas home'}).click();
   await expect(page).toHaveURL('/');
-  await page.locator('.directory-card[href="big_bend/"]').click();
+  await page.locator('.directory-card[href="202602_big_bend/"]').click();
   await expect(page).toHaveURL(bigBend);
   await expect(page.locator('.project-heading h1')).toHaveText('Big Bend');
   await page.getByRole('link',{name:'About',exact:true}).click();
@@ -151,7 +151,7 @@ test('legacy home links reach the new project routes while retired paths return 
   await page.goto('/?page=hike');
   await expect(page).toHaveURL('/');
   await expect(page.locator('.directory-card')).toHaveCount(2);
-  for(const route of ['/content/','/read/','/hike/',`/read${lewis}`,`/hike${bigBend}`]){
+  for(const route of ['/big_bend/','/content/','/read/','/hike/',`/read${lewis}`,`/hike${bigBend}`]){
     expect((await request.get(route)).status()).toBe(404);
   }
 });
@@ -379,7 +379,7 @@ test('mobile story defaults to one-third and the map refits to the available spa
   await openCanvas(page,bigBend);
   await page.getByRole('button',{name:/Emory Peak loop/}).tap();
   expect(await heightRatio()).toBeCloseTo(1/3,2);
-  await expect(page.getByRole('button',{name:/Emory Peak loop Feb 21/})).toBeVisible();
+  await expect(page.locator('.trip-note')).toContainText('Overall a super nice trail!');
   const defaultScale=await pixelsPerMeter(page);
   await decrease.tap();
   await expect.poll(()=>pixelsPerMeter(page)).toBeGreaterThan(defaultScale*1.15);
@@ -410,57 +410,44 @@ test('Big Bend keeps context in the overview and loads trail relief on demand',a
   await openCanvas(page,bigBend);
   const insets=page.locator('img[src*="atlas/inset-"]');
   await expect(insets).toHaveCount(0);
-  await expect(page.locator('.atlas-label.territory')).toHaveText(['TEXAS','MEXICO']);
-  for(const [chapter,index] of [['emory',0],['lost',0],['santa',1]]){
+  await expect(page.locator('.atlas-label.village')).toContainText('Terlingua');
+  for(const [chapter,index,cover] of [['emory_peak',0,'day1_emory_06'],['lost_mine',0,'day1_mine_04'],['santa_elena_canyon',1,'day2_elena_05']]){
     await page.locator(`[data-chapter="${chapter}"]`).first().click();
-    await expect(page.locator(`img[src*="atlas/inset-${index}.webp"]`)).toHaveJSProperty('complete',true);
+    await expect(page).toHaveURL(bigBend+chapter+'/');
+    await page.reload();
+    await expect(page.locator('.trip-note img')).toHaveAttribute('src',new RegExp(cover));
     await expect.poll(()=>page.locator(`img[src*="atlas/inset-${index}.webp"]`).evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
-    await expect(page.locator('.atlas-label.territory')).toHaveCount(0);
-    await page.locator('#reset-map').click();
+    await expect(page.locator('.drive-dot')).toHaveCount(0);
+    await expect(page.locator('.photo-marker').first()).toBeVisible();
+    await page.getByRole('link',{name:'Back to overview'}).click();
+    await expect(page).toHaveURL(bigBend);
     await expect(insets).toHaveCount(0);
   }
 });
 
-test('Big Bend chapters retain named places and photo galleries',async({page})=>{
-  if(test.info().project.name==='mobile')await page.setViewportSize({width:740,height:1250});
+test('Big Bend roadside photos replace the story in place',async({page},testInfo)=>{
   await openCanvas(page,bigBend);
-  await expect(page.locator('.map-label-button')).toHaveCount(4);
-  await expect(page.locator('.photo-marker')).toHaveCount(0);
-  await page.getByRole('button',{name:/Emory Peak loop/}).click();
-  await expect(page.getByRole('button',{name:/Emory Peak loop Feb 21/})).toBeVisible();
-  await page.getByRole('link',{name:'Back to overview'}).click();
-  await tapChapterGeometry(page,'park');
-  await expect(page.locator('.chapter-note h2')).toHaveText('Around the park');
-  const gallery=page.locator('.photo-cluster').first();
-  await gallery.click();
+  await expect(page.locator('.map-label-button')).toHaveCount(3);
+  const dots=page.locator('.drive-dot');
+  await expect(dots).toHaveCount(15);
+  await expect(dots.first().locator('span')).toHaveCSS('background-color','rgb(255, 255, 255)');
+  await expect(dots.first().locator('span')).toHaveCSS('width','10px');
+  await expect(page.locator('.trip-note img')).toHaveAttribute('src',/day2_afternoon_drive_01/);
+  await page.screenshot({path:testInfo.outputPath('bend.png')});
+  await dots.first().click();
+  await expect(page.locator('.story-place img')).toHaveAttribute('src',/day1_morning_drive_01/);
+  await expect(page.locator('.story-place')).toContainText('entrance sign');
+  await expect(page.locator('.trip-note')).toBeHidden();
+  await expect(page).toHaveURL(bigBend);
+  await page.getByRole('button',{name:'Close place card'}).click();
+  await expect(page.locator('.trip-note')).toBeVisible();
+  await page.locator('[data-chapter="emory_peak"]').first().click();
+  await page.locator('.photo-cluster').first().click();
   await expect(page.locator('.story-place.photo-gallery')).toBeVisible();
-  const firstImage=await page.locator('.gallery-main').getAttribute('src');
   await page.getByRole('button',{name:'Next photo'}).click();
   await expect(page.locator('.gallery-position')).toHaveText(/2 of/);
-  if(test.info().project.name==='mobile'){
-    await expect(page.locator('.project-canvas')).toHaveAttribute('data-note','default');
-    await expect(page.locator('.chapter-note')).toBeHidden();
-    const markers=page.locator('.photo-marker');
-    const nextIndex=await markers.evaluateAll(elements=>elements.findIndex(marker=>{
-      const box=marker.getBoundingClientRect();
-      const hit=document.elementFromPoint(box.left+box.width/2,box.top+box.height/2);
-      return marker.getAttribute('aria-pressed')==='false'&&marker.contains(hit);
-    }));
-    expect(nextIndex).toBeGreaterThanOrEqual(0);
-    const next=markers.nth(nextIndex);
-    await next.click();
-    await expect(page.locator('.photo-marker[aria-pressed="true"]')).toHaveCount(2);
-    await expect(page.locator('.story-place img').first()).not.toHaveAttribute('src',firstImage);
-    await next.click();
-    await expect(page.locator('.gallery-main')).toHaveAttribute('src',firstImage);
-    await gallery.click();
-    await expect(page.locator('.story-place')).toBeHidden();
-    await expect(page.locator('.chapter-note h2')).toBeVisible();
-  } else {
-    await expect(page.locator('.chapter-note h2')).toBeVisible();
-    await expect(page.locator('.story-place')).toHaveCSS('border-top-width','1px');
-    await expect(page.getByRole('button',{name:'Close photo gallery'})).toBeVisible();
-  }
+  await page.getByRole('button',{name:'Close photo gallery'}).click();
+  await expect(page.locator('.trip-note')).toBeVisible();
 });
 
 test('Emory Peak Loop refits as the available map height changes',async({page})=>{
@@ -474,11 +461,9 @@ test('Emory Peak Loop refits as the available map height changes',async({page})=
   await page.setViewportSize({width:1037,height:1160});
   await expect.poll(()=>pixelsPerMeter(page)).toBeGreaterThan(smallScale*1.6);
 
-  const place=page.getByRole('button',{name:/Emory Peak loop Feb 21/});
-  await place.click();
   await page.setViewportSize({width:1037,height:620});
   await expect.poll(()=>pixelsPerMeter(page)).toBeCloseTo(smallScale,3);
-  await expect(place).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('.trip-note')).toBeVisible();
 });
 
 test('an empty date list still leaves chapter maps and stories available',async({page})=>{

@@ -1,4 +1,4 @@
-import {hikingRouteStyle} from './hiking-route.js';
+import {hikingRouteStyle,driveLanes} from './hiking-route.js';
 import L from 'leaflet';
 import {addAtlas} from './atlas.js';
 import 'leaflet/dist/leaflet.css';
@@ -59,6 +59,20 @@ export function createMap(element,data,{onChapter,onPhotos}) {
     return {color:p.color,weight:p.mode==='drive'?2:3.5,opacity:muted?0.25:0.93,dashArray:p.mode==='drive'?'6 6':config.tileLayer?null:'7 5'};
   };
   const areas=L.layerGroup().addTo(map);
+  const drives=features.features.filter(f=>f.properties.mode==='drive');
+  const splitDrives=config.subpages&&drives.length===2&&drives.every(({geometry:{coordinates:path}})=>
+    path.every(([x,y],i)=>x===path.at(-1-i)[0]&&y===path.at(-1-i)[1]));
+  if(splitDrives){
+    const lines=drives.map(({properties:p})=>L.polyline([],{...hikingRouteStyle(p,false),interactive:false,smoothFactor:0}).addTo(map));
+    const updateLanes=()=>{
+      const paths=drives.map(({geometry:g})=>g.coordinates.slice(0,Math.ceil(g.coordinates.length/2)).map(c=>map.project(latLng(c))));
+      driveLanes(paths,lines[0].options.weight).forEach((path,i)=>{
+        lines[i].setLatLngs(path.map(p=>map.unproject([p.x,p.y])));
+      });
+    };
+    map.on('zoomend',updateLanes);
+  }
+  const useArea=f=>!splitDrives||f.properties.mode!=='drive';
   const areaRenderer=L.canvas({tolerance:7});
   const renderAreas=()=>{
     areas.clearLayers();
@@ -68,11 +82,11 @@ export function createMap(element,data,{onChapter,onPhotos}) {
       ? [...features.features.filter(f=>!active(f)),...features.features.filter(active)]
       : features;
     if(atlas) L.geoJSON(features,{
-      filter:f=>f.properties.kind==='route',renderer:areaRenderer,interactive:false,
+      filter:f=>useArea(f)&&f.properties.kind==='route',renderer:areaRenderer,interactive:false,
       style:f=>({...areaStyle(f),color:atlas.colors.paper,weight:areaStyle(f).weight+2})
     }).addTo(areas);
     for(const kind of ['region','route']) L.geoJSON(ordered,{
-      filter:f=>f.properties.kind===kind,
+      filter:f=>useArea(f)&&f.properties.kind===kind,
       renderer:areaRenderer,
       style:areaStyle,
       onEachFeature(feature,layer){
@@ -102,7 +116,9 @@ export function createMap(element,data,{onChapter,onPhotos}) {
       element.setAttribute('aria-pressed',String(active));
     }
   }
+  const dots=config.subpages&&!data.trail;
   const photoIcon=(group)=>{
+    if(dots)return L.divIcon({className:'drive-dot',html:'<span></span>',iconSize:[22,22],iconAnchor:[11,11]});
     const p=group[0].properties;
     const src=versionedAsset(`resources/projects/${data.project.id}/${p.thumbnail}`);
     const count=group.length;
@@ -113,13 +129,27 @@ export function createMap(element,data,{onChapter,onPhotos}) {
   const updatePhotos=()=>{
     photoLayer.clearLayers();photoMarkers.clear();
     const visible=photoFeatures.filter(({properties:p})=>{
+      if(config.subpages)return true;
       if(config.chapters && (p.trail?!chapter?.features.includes(p.trail):!chapter?.regionalPhotos))return false;
       return !p.trail||map.getZoom()>=photoMinZoom;
     });
     const points=visible.map(f=>map.project(latLng(f.geometry.coordinates),map.getZoom()));
+    // Spread nearby stops only at low zoom. Their source coordinates stay intact.
+    if(dots){
+      const badges=config.chapters.map(c=>map.project(latLng(c.anchor)));
+      for(const [i,p] of points.entries()){
+        for(const q of [...badges,...points.slice(0,i)]){
+          const d=p.distanceTo(q);
+          if(d>=20)continue;
+          const angle=Math.atan2(p.y-q.y,p.x-q.x);
+          p.x=q.x+20*Math.cos(angle);
+          p.y=q.y+20*Math.sin(angle);
+        }
+      }
+    }
     const groupOf=visible.map((_,i)=>i);
     const find=i=>groupOf[i]===i?i:(groupOf[i]=find(groupOf[i]));
-    for(let i=0;i<visible.length;i++)for(let j=i+1;j<visible.length;j++)if(points[i].distanceTo(points[j])<44)groupOf[find(j)]=find(i);
+    for(let i=0;i<visible.length;i++)for(let j=i+1;j<visible.length;j++)if(!dots&&points[i].distanceTo(points[j])<44)groupOf[find(j)]=find(i);
     const groups=new Map();
     for(let i=0;i<visible.length;i++){const key=find(i);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(i);}
     for(const indexes of groups.values()){
@@ -161,6 +191,7 @@ export function createMap(element,data,{onChapter,onPhotos}) {
     updateBounds();
   }
   const chapterBounds=()=>{
+    if(dots)return L.latLngBounds(drives.flatMap(f=>f.geometry.coordinates.map(latLng))).pad(.09);
     if(!chapter)return L.latLngBounds(config.bounds.map(latLng));
     const bounds=L.latLngBounds([]);
     for(const id of [...chapter.features,...chapter.places]){

@@ -306,3 +306,17 @@ body[data-page="home"] .site-footer{display:none}
   .atlas-label.territory.south span{top:20px}
   .atlas-label.village span{font-size:11px}
 }
+
+.leaflet-marker-icon.drive-dot{display:grid;place-items:center}
+.drive-dot span{width:10px;height:10px;border-radius:50%;background:white;box-shadow:0 0 0 1px #26352e88,0 1px 4px #142b2b80}
+.drive-dot:is(:hover,:focus-visible,.selected) span{box-shadow:0 0 0 3px #243b37,0 1px 6px #142b2b80}
+.trip-note{font-size:14px;line-height:1.65;color:var(--canvas-ink)}
+.trip-note img{display:block;width:100%;height:auto;border-radius:5px}
+.trip-note p{margin:0 0 14px}
+.trip-note ul{padding-left:1.3em}
+.trip-note li{margin-bottom:12px}
+.trip-days{display:grid;gap:8px;margin-bottom:16px;font-size:13px}
+.trip-days div{display:flex;align-items:baseline;gap:10px}
+.trip-days strong{white-space:nowrap;border-left:4px solid;padding-left:7px}
+.trip-days a{color:inherit;text-underline-offset:3px;text-decoration:underline}
+.trip-days small{color:var(--canvas-muted)}

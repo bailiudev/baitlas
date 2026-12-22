@@ -54,7 +54,22 @@ export function renderProject(container,data) {
   const expand=root.querySelector('.note-expand');
   const collapse=root.querySelector('.note-collapse');
   const status=root.querySelector('.map-selection-status');
-  const notesView=renderNotes(projectNote,notes,sources,project.category,Object.values(cards));
+  const trip=data.map.subpages;
+  const parentURL=new URL(project.id+'/',document.baseURI);
+  if(trip){
+    projectNote.classList.add('trip-note','prose');
+    projectNote.innerHTML=notes;
+    if(data.trail){
+      overviewLink.href=parentURL;
+    }else{
+      const drives=features.features.filter(f=>f.properties.mode==='drive');
+      projectNote.insertAdjacentHTML('afterbegin',`<nav class="trip-days" aria-label="Driving routes">${drives.map(({properties:p})=>{
+        const stops=[...chapters.values()].filter(c=>features.features.some(f=>c.features.includes(f.properties.id)&&f.properties.day===p.day));
+        return `<div><strong style="border-color:${h(p.color)}">Day ${p.day}</strong><span>${h(p.origin)} → ${stops.map(c=>`<a href="${h(project.id)}/${h(c.id)}/">${h(c.title)}</a>`).join(' → ')} → ${h(p.origin)}</span></div>`;
+      }).join('')}<small>${h(data.map.disclaimer)}</small></nav>`);
+    }
+  }
+  const notesView=trip?null:renderNotes(projectNote,notes,sources,project.category,Object.values(cards));
   const keyDates=renderKeyDates(timeline,selectEvent);
   if(keyDates) projectNote.querySelector('.notes-copy').after(keyDates);
 
@@ -82,7 +97,7 @@ export function renderProject(container,data) {
       activeEvent=null;
     }
     updateSelection();
-    if(!chapter&&chapters.size) {
+    if(!trip&&!chapter&&chapters.size) {
       cameraMode='fit';
       showLabels();
     }
@@ -117,6 +132,7 @@ export function renderProject(container,data) {
     const bottom=layoutMode==='stack'?panel.top-bounds.top-10:bounds.height-Math.max(22,inset('bottom'));
     const controls=[root.querySelector('.leaflet-control-zoom')];
     if(layoutMode==='side'&&sheetMode==='hidden') controls.push(notePanel);
+    if(trip) controls.push(...root.querySelectorAll('.drive-dot'));
     const obstacles=controls.map(el=>{
       const box=el.getBoundingClientRect();
       return {left:box.left-bounds.left,top:box.top-bounds.top,right:box.right-bounds.left,bottom:box.bottom-bounds.top};
@@ -238,7 +254,8 @@ export function renderProject(container,data) {
     labels.select([...chapterSelections.keys(),...overviewSelection]);
     const highlighted=mobileChapter?photos.flatMap(([,photo])=>photo.ids):ids.slice(0,1);
     map.highlightPhotos(highlighted);
-    overviewLink.hidden=!chapter&&!ids.length;
+    if(trip) projectNote.hidden=ids.length>0;
+    overviewLink.hidden=trip?!data.trail:!chapter&&!ids.length;
     noteTitle.hidden=!overviewLink.hidden;
   }
 
@@ -308,6 +325,7 @@ export function renderProject(container,data) {
   function selectChapter(id){
     const next=chapters.get(id);
     if(!next)return;
+    if(trip){location.assign(new URL(id+'/',parentURL));return;}
     applyView(next);
     writeLocation();
     overviewLink.focus({preventScroll:true});
@@ -341,12 +359,16 @@ export function renderProject(container,data) {
     activeEvent=null;
     updateSelection(true);
     refreshMap();
-    writeLocation();
+    if(!trip)writeLocation();
     if(sheetMode!=='hidden') placePanel.scrollIntoView({block:'nearest'});
   }
 
   function showPhotos(ids){
     cameraMode='free';
+    if(trip){
+      if(sheetMode==='hidden')setSheet('default');
+      noteContent.scrollTop=0;
+    }
     if(chapter){
       const mobile=layoutMode==='stack';
       const matches=photoSelections().filter(([,photo])=>!mobile||photo.ids.some(id=>ids.includes(id)));
@@ -358,7 +380,7 @@ export function renderProject(container,data) {
     }
     updateSelection(!chapter||layoutMode==='side');
     refreshMap();
-    writeLocation();
+    if(!trip)writeLocation();
     if(sheetMode!=='hidden') placePanel.scrollIntoView({block:'nearest'});
   }
 
@@ -418,6 +440,7 @@ export function renderProject(container,data) {
     else {cameraMode='fit';refreshMap();}
   };
   overviewLink.onclick=event=>{
+    if(data.trail)return;
     if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
     event.preventDefault();
     overview();
@@ -434,7 +457,7 @@ export function renderProject(container,data) {
     window.removeEventListener('hashchange',readLocation);
     resize.disconnect();
     labels.destroy();
-    notesView.destroy();
+    notesView?.destroy();
     map.destroy();
     document.body.classList.remove('project-page');
   }};

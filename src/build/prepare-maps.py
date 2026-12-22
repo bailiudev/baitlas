@@ -116,7 +116,7 @@ def vectors(spec, out):
     (out/'lines.geojson').write_text(json.dumps(dict(type='FeatureCollection', features=features), separators=(',',':')))
 
 
-for config in sorted((ROOT/'data/projects').glob('*/maps/terrain.yaml')):
+for config in sorted((ROOT/'data').glob('project*/*/maps/terrain.yaml')):
     if sys.argv[1:] and config.parents[1].name not in sys.argv[1:]:
         continue
     spec = yaml.safe_load(config.read_text())

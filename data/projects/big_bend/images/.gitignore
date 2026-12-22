@@ -1,4 +1,0 @@
-# Retain downloaded source images locally; publish web-ready JPEGs.
-*.b64
-*.heic
-img_3662_full.jpg

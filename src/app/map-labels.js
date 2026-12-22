@@ -33,6 +33,7 @@ export function createMapLabels(container, map, getArea, onSelect) {
       b.x+=Math.cos(angle)*shift;
       b.y+=Math.sin(angle)*shift;
     }
+    for(const {x,y} of anchors)occupied.push({left:x-10,right:x+10,top:y-10,bottom:y+10});
     for (const {button, line, dot, numeral, coordinates} of ordered) {
       const [lon, lat] = coordinates;
       const point=map.latLngToContainerPoint([lat, lon]);
@@ -144,6 +145,9 @@ export function createMapLabels(container, map, getArea, onSelect) {
         let numeral;
         if(item.number){
           dot.setAttribute('r',10);
+          dot.addEventListener('click',()=>onSelect(kind,id));
+          dot.style.pointerEvents='auto';
+          dot.style.cursor='pointer';
           numeral=document.createElementNS(svgNS,'text');
           numeral.textContent=item.number;
           numeral.setAttribute('aria-hidden','true');
