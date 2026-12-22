@@ -108,7 +108,7 @@ def vectors(spec, out):
             if not part.is_empty and part.geom_type in ('MultiLineString','LineString'):
                 pieces = [(kind, part)]
                 if kind == 'road' and spec.get('boundary'):
-                    outside = 'road' if name in spec.get('approachRoads', []) else 'context'
+                    outside = 'approach' if name in spec.get('approachRoads', []) else 'context'
                     pieces = [('road', part.intersection(focus)), (outside, part.difference(focus))]
                 for role, piece in pieces:
                     if not piece.is_empty and piece.geom_type in ('LineString', 'MultiLineString'):

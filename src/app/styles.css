@@ -257,7 +257,8 @@ body[data-page="home"] .site-footer{display:none}
 }
 .atlas-chapters .map-label-button span{color:#51483b}
 .atlas-chapters .map-label-button:is(:hover,:focus-visible){background:#f7f3e9e6;border-color:rgb(var(--marker-rgb))}
-.atlas-label.territory span{font:italic 18px Georgia,serif;letter-spacing:6px;opacity:.78;text-shadow:0 0 6px ivory}
+.atlas-label.territory span{font:italic 18px Georgia,serif;letter-spacing:6px;opacity:.936}
+.atlas-label.territory span,.atlas-label.village span{text-shadow:0 0 5px var(--atlas-exterior)}
 .atlas-label.village span{font:13px Georgia,serif;position:relative;top:-14px}
 .atlas-label.village span:after{position:absolute;content:'';width:5px;height:5px;border-radius:50%;background:currentColor;top:19px;left:calc(50% - 3px);border:1px solid ivory}
 @media(max-width:600px){

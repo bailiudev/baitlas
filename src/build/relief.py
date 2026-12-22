@@ -64,15 +64,17 @@ def pencil_relief(elevation, metres, transform, mask, cover, tints, color, spec,
     else:
         forest = smooth((cover == 10).astype('float32'), 10)
     rgb = np.empty((h, w, 3), 'uint8')
-    for i, paper in enumerate(color('paper')):
+    # The exterior ink coefficients were calibrated at 65% strength.
+    gain = spec.get('exteriorStrength', .65) / .65
+    for i, paper in enumerate(color('exteriorPaper')):
         if washes:
             base = smooth(colors[:, i][zones], 3)
         else:
-            base = paper + .46*(smooth(tints[:, i][cover], 10)-paper)
+            base = .54*color('paper')[i] + .46*smooth(tints[:, i][cover], 10)
         tint = (1-forest)*color('shadow')[i] + forest*color('forestShadow')[i]
         inside = base - ink*tint
         if exterior is not None:
-            outside = paper - ink*(36, 39, 41)[i] - exterior*(12, 13, 14)[i]
+            outside = paper - gain*(ink*(36, 39, 41)[i] + exterior*(12, 13, 14)[i])
             inside = inside*focus + outside*(1-focus)
         # Blend inset edges into the underlying map, never into a white frame.
         value = inside if inset else paper + fade*(inside-paper)

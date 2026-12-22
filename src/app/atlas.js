@@ -23,10 +23,13 @@ export function addAtlas(map,data,renderer){
       [[south,west],[north,east]],{pane:'atlas-relief',alt:''});
     images[level].addTo(map).bringToFront();
   }
-  const linework=['road','trail','river','context'].map(kind=>L.geoJSON(data.basemap,{
-    renderer,interactive:false,filter:f=>f.properties.kind===kind
-  }).addTo(map));
-  const labelColors={river:colors.river,territory:colors.road,village:colors.road};
+  const linework={};
+  for(const kind of ['road','trail','river','context','approach']){
+    linework[kind]=L.geoJSON(data.basemap,{
+      renderer,interactive:false,filter:f=>f.properties.kind===kind
+    }).addTo(map);
+  }
+  const labelColors={river:colors.river,territory:colors.road,village:colors.village};
   const names=labels.map(({point:[lon,lat],text,kind,angle=0,placement})=>L.marker([lat,lon],{
     interactive:false,keyboard:false,pane:'shadowPane',
     icon:L.divIcon({className:'atlas-label '+kind+(placement==='south'?' south':''),iconSize:[170,32],
@@ -36,10 +39,11 @@ export function addAtlas(map,data,renderer){
     relief();
     updateInsets();
     const zoom=map.getZoom();
-    linework[3].setStyle({color:colors.road,weight:zoom < 11 ? .65:1.3,opacity:zoom < 11 ? 0:.32});
-    linework[0].setStyle({color:colors.road,weight:zoom < 11 ? .85:1.6,opacity:zoom < 11 ? .44:.65});
-    linework[1].setStyle({color:colors.trail,weight:1.4,opacity:zoom < 11 ? 0:.76,dashArray:'3 4'});
-    linework[2].setStyle({color:colors.river,weight:Math.min(10,Math.max(2.5,zoom-6)),opacity:.92});
+    linework.context.setStyle({color:colors.road,weight:zoom < 11 ? .65:1.3,opacity:zoom < 11 ? 0:.32});
+    linework.road.setStyle({color:colors.road,weight:zoom < 11 ? .85:1.6,opacity:zoom < 11 ? .44:.65});
+    linework.approach.setStyle({color:colors.road,weight:zoom < 11 ? .85:1.6,opacity:zoom < 11 ? .572:.65});
+    linework.trail.setStyle({color:colors.trail,weight:1.4,opacity:zoom < 11 ? 0:.76,dashArray:'3 4'});
+    linework.river.setStyle({color:colors.river,weight:Math.min(10,Math.max(2.5,zoom-6)),opacity:.92});
     names.forEach((marker,i)=>{
       const {min=0,max=18}=labels[i];
       if(zoom>=min&&zoom<=max) marker.addTo(map);

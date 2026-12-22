@@ -16,6 +16,16 @@ test('hiking palette follows trip days independently of route order and mode',()
   }
 });
 
+test('Big Bend distinguishes approach roads and exterior paper from the journey',async()=>{
+  const base=new URL('../dist/resources/projects/202602_big_bend/',import.meta.url);
+  const {map}=JSON.parse(await readFile(new URL('project.json',base)));
+  assert.equal(map.atlas.colors.exteriorPaper,'#F0ECE2');
+  assert.equal(map.atlas.colors.paper,'#F7F3E9');
+  const lines=JSON.parse(await readFile(new URL('maps/basemap.geojson',base)));
+  const kinds=new Set(lines.features.map(f=>f.properties.kind));
+  for(const kind of ['approach','road','context'])assert.ok(kinds.has(kind),kind);
+});
+
 test('Big Bend uses solid equal-width tracks with muted inactive layers',async()=>{
   const data=JSON.parse(await readFile(new URL('../dist/resources/projects/202602_big_bend/project.json',import.meta.url)));
   const routes=data.features.features.map(f=>f.properties).filter(p=>p.kind==='route');

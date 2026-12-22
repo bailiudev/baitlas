@@ -4,6 +4,7 @@ overview:
   ground: plain
   washes: washes.geojson
   shadowStrength: 0.8
+  exteriorStrength: 1.0
 cover: {20: desert, 60: bareDesert}
 approachRoads: [US Hwy 385, State Hwy 118, FM 170 Hwy, Ranch Rd 170, Marathon Rd, Terlingua Ghost Town Rd]
 vectors:

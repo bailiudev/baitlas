@@ -12,7 +12,8 @@ export function createMap(element,data,{onChapter,onPhoto}) {
   const zoom=config.zoom||{min:3,max:9,selected:6};
   const extent=L.latLngBounds(config.extent.map(latLng));
   const map=L.map(element,{zoomControl:false,attributionControl:!!(config.attribution||config.tileLayer),preferCanvas:true,minZoom:zoom.min,maxZoom:zoom.max,zoomSnap:0.25,maxBounds:extent,maxBoundsViscosity:config.tileLayer?1:0.8,scrollWheelZoom:!!config.photoMinZoom});
-  element.style.background=atlas?.colors.paper || style.ocean;
+  if(atlas) element.style.setProperty('--atlas-exterior',atlas.colors.exteriorPaper);
+  element.style.background=atlas ? 'var(--atlas-exterior)' : style.ocean;
   L.control.zoom({position:'topright'}).addTo(map);
   L.control.scale({position:'bottomleft',imperial:false,maxWidth:100}).addTo(map);
   map.attributionControl?.setPrefix(false);
