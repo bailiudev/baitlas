@@ -7,7 +7,7 @@ source:
   location: maps/atlas/
   note: Generalized landscape colors and shaded relief for storytelling. All views share the same illustrative landscape boundaries. Not for navigation.
 zoom:
-  min: 8
+  min: 7
   max: 16
   selected: 13
 photoMinZoom: 13

@@ -146,7 +146,22 @@ export function createMap(element,data,{onChapter,onPhoto}) {
     const southEast=map.project(extent.getSouthEast(),level).add([padding.right,padding.bottom]);
     map.setMaxBounds(L.latLngBounds(map.unproject(northWest,level),map.unproject(southEast,level)));
   }
+  // Leaflet ignores a new view while an animated zoom is in progress.
+  let zooming=false,pendingFit=null;
+  map.on('zoomstart',()=>{zooming=true;});
+  map.on('zoomend',()=>{
+    zooming=false;
+    if(pendingFit){
+      const fit=pendingFit;
+      pendingFit=null;
+      map.once('moveend',fit);
+    }
+  });
   function fitBounds(bounds,maxZoom=zoom.max) {
+    if(zooming){
+      pendingFit=()=>fitBounds(bounds,maxZoom);
+      return;
+    }
     const {x,y}=map.getSize();
     if(x<=padding.left+padding.right||y<=padding.top+padding.bottom)return;
     // The old zoom's bounds would constrain the new center before the fit can take effect.
@@ -156,7 +171,6 @@ export function createMap(element,data,{onChapter,onPhoto}) {
     updateBounds();
   }
   const chapterBounds=()=>{
-    if(config.subpages&&!data.trail)return L.latLngBounds(drives.flatMap(f=>f.geometry.coordinates.map(latLng))).pad(.09);
     if(!chapter)return L.latLngBounds(config.bounds.map(latLng));
     const bounds=L.latLngBounds([]);
     for(const id of [...chapter.features,...chapter.places]){

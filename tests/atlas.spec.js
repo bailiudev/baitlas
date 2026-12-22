@@ -381,6 +381,35 @@ test('chapter, selected card and story sheet survive resizing',async({page},test
   await expect(page.locator('.chapter-event')).toHaveCount(0);
 });
 
+test('Big Bend fits the entire park on load and reset',async({page},testInfo)=>{
+  const {map}=JSON.parse(await readFile(new URL('../dist/resources/projects/202602_big_bend/project.json',import.meta.url)));
+  const [west,south,east,north]=map.atlas.bounds;
+  const [[left,bottom],[right,top]]=map.bounds;
+  const mercator=lat=>Math.asinh(Math.tan(lat*Math.PI/180));
+  const x=lon=>(lon-west)/(east-west);
+  const y=lat=>(mercator(north)-mercator(lat))/(mercator(north)-mercator(south));
+  const relief=page.locator('img[src*="atlas/overview.webp"]');
+  async function parkFits(){
+    const image=await relief.boundingBox();
+    const panel=await page.locator('#map-notes').boundingBox();
+    const header=await page.locator('.site-header').boundingBox();
+    const {width,height}=page.viewportSize();
+    const side=await page.locator('.project-canvas').getAttribute('data-layout')==='side';
+    return image.x+x(left)*image.width>=0 && image.x+x(right)*image.width<=(side?panel.x:width)
+      && image.y+y(top)*image.height>=header.y+header.height && image.y+y(bottom)*image.height<=(side?height:panel.y);
+  }
+  await openCanvas(page,bigBend);
+  await expect.poll(parkFits).toBe(true);
+  await page.locator('.leaflet-control-zoom-in').click();
+  await expect.poll(parkFits).toBe(false);
+  await page.locator('#reset-map').click();
+  await expect.poll(parkFits).toBe(true);
+  if(testInfo.project.name==='mobile'){
+    await page.setViewportSize({width:568,height:320});
+    await expect.poll(parkFits).toBe(true);
+  }
+});
+
 test('Big Bend keeps context in the overview and loads trail relief on demand',async({page})=>{
   await openCanvas(page,bigBend);
   const insets=page.locator('img[src*="atlas/inset-"]');
