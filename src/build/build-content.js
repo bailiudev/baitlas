@@ -13,7 +13,7 @@ const dist=path.join(root,'dist');
 const projectAssets=path.join(dist,'resources/projects');
 const sitePages=['about'];
 const legacyDirs=['read','hike','brand','content'];
-const legacyRootIcons=['apple-touch-icon.png','favicon.ico','favicon.svg','icon-192.png','icon-512.png','icon.svg','logo-dark.svg','logo-light.svg','site.webmanifest'];
+const legacyRootIcons=['apple-touch-icon.png','favicon.ico','favicon.svg','icon-192.png','icon-512.png','icon.svg','logo-light.svg','site.webmanifest'];
 const projectIdPattern=/^[a-z0-9_-]+$/;
 const reservedProjectIds=new Set([...sitePages,...legacyDirs,'resources']);
 const read=p=>readFile(p,'utf8');

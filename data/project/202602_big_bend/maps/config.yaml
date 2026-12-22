@@ -45,9 +45,11 @@ markerAnchors:
 routeNote: Recorded GPS track
 regionNote: ""
 subpages: true
+storyTitle: Big Bend National Park (Feb 2026)
 chapters:
   - id: emory_peak
     title: Emory Peak loop
+    storyTitle: Emory Peak
     period: Feb 21, 2026
     anchor: [-103.30519, 29.24602]
     features: [emory]

@@ -1,5 +1,5 @@
 import './styles.css';
-import {fetchData,loadProject,versionedAsset,escapeHTML as h} from './project-loader.js';
+import {fetchData,loadProject,escapeHTML as h} from './project-loader.js';
 import {renderProject} from './project-view.js';
 import {renderCollection,renderAbout,projectURL} from './pages-view.js';
 
@@ -9,17 +9,6 @@ const page=document.body.dataset.page;
 const projectId=document.body.dataset.project;
 document.querySelector('.skip-link').href=`${location.pathname}${location.search}#main`;
 for(const link of document.querySelectorAll('[data-page-link]'))if(link.dataset.pageLink===page){link.classList.add('active');link.setAttribute('aria-current','page');}
-const themeButton=document.querySelector('.theme-toggle');
-function setTheme(theme){
-  document.documentElement.dataset.theme=theme;
-  localStorage.setItem('baitlas-theme',theme);
-  themeButton.setAttribute('aria-label',theme==='dark'?'Turn lights on':'Turn lights off');
-  themeButton.setAttribute('aria-pressed',String(theme==='dark'));
-  document.querySelector('.brand img').src=versionedAsset(`resources/icons/logo-${theme==='dark'?'dark':'light'}.svg`);
-  document.querySelector('meta[name="theme-color"]').content=theme==='dark'?'#172b2b':'#f6f4ec';
-}
-setTheme(localStorage.getItem('baitlas-theme')==='dark'?'dark':'light');
-themeButton.onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
 try {
   if(location.protocol==='file:')throw new Error('Serve this atlas over HTTP: npm run serve.');
   if(page==='about'){

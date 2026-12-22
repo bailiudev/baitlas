@@ -169,7 +169,7 @@ test('dist contains every runtime asset without source-directory paths',async()=
  assert.ok(aboutHtml.includes('<base href="../"'));
  assert.ok(aboutHtml.includes('data-page="about"'));
  assert.ok(aboutHtml.includes(`<meta name="baitlas-build" content="${version}"`));
- const icons=['favicon.ico','favicon.svg','apple-touch-icon.png','icon-192.png','icon-512.png','icon.svg','logo-light.svg','logo-dark.svg','site.webmanifest'];
+ const icons=['favicon.ico','favicon.svg','apple-touch-icon.png','icon-192.png','icon-512.png','icon.svg','logo-light.svg','site.webmanifest'];
  const catalog=await json('dist/resources/projects.json');
  assert.deepEqual((await readdir(new URL('dist/',root))).sort(),['about','index.html','resources',...catalog.map(project=>project.id)].sort());
  for(const asset of icons){

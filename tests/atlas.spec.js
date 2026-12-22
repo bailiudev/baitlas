@@ -29,10 +29,7 @@ test('brand assets resolve on root and nested pages',async({page})=>{
     });
     expect(assets).toHaveLength(6);
     expect(assets.every(asset=>asset.path.startsWith('/resources/icons/')&&asset.status===200)).toBe(true);
-    await page.getByRole('button',{name:'Turn lights off'}).click();
-    await expect(logo).toHaveAttribute('src',/resources\/icons\/logo-dark\.svg\?v=/);
-    await expect.poll(()=>logo.evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
-    await page.getByRole('button',{name:'Turn lights on'}).click();
+    await expect(page.locator('.theme-toggle')).toHaveCount(0);
   }
 });
 
@@ -80,10 +77,10 @@ async function tapChapterGeometry(page,id){
 }
 
 test('project navigation floats over map and canvas surfaces stay translucent',async({page})=>{
-  for(const [url,title] of [[lewis,'Lewis & Clark Expedition'],[bigBend,'Big Bend']]){
+  for(const [url,title] of [[lewis,'Lewis & Clark Expedition'],[bigBend,'Big Bend National Park (Feb 2026)']]){
     await openCanvas(page,url);
-    await expect(page.locator('.canvas-header h1')).toHaveText(title);
-    await expect(page.locator('.canvas-header .back-link,.canvas-header .project-heading span')).toHaveCount(0);
+    await expect(page.locator('.note-title')).toHaveText(title);
+    await expect(page.locator('.canvas-header')).toHaveCount(0);
     await expect(page.locator('.layer-menu,.canvas-legend,.map-disclaimer')).toHaveCount(0);
     await expect(page.locator('.leaflet-control-zoom > button:first-child')).toHaveAttribute('id','reset-map');
     await expect(page.locator('#reset-map svg')).toBeVisible();
@@ -105,15 +102,11 @@ test('project navigation floats over map and canvas surfaces stay translucent',a
         context.fillRect(0,0,1,1);
         return context.getImageData(0,0,1,1).data[3]/255;
       };
-      const titleStyle=getComputedStyle(document.querySelector('.canvas-header'));
       const labelStyle=getComputedStyle(document.querySelector('.map-label-button'));
-      return {header:alpha('.site-header'),title:alpha('.canvas-header'),label:alpha('.map-label-button'),button:alpha('#reset-map'),note:alpha('.notes-section'),pointer:getComputedStyle(document.querySelector('.site-header')).pointerEvents,titleBorder:titleStyle.borderTopWidth,titleShadow:titleStyle.boxShadow,labelBlur:labelStyle.backdropFilter};
+      return {header:alpha('.site-header'),label:alpha('.map-label-button'),button:alpha('#reset-map'),note:alpha('.notes-section'),pointer:getComputedStyle(document.querySelector('.site-header')).pointerEvents,labelBlur:labelStyle.backdropFilter};
     });
     expect(styles.header).toBe(0);
     expect(styles.pointer).toBe('none');
-    expect(styles.title).toBe(0);
-    expect(styles.titleBorder).toBe('0px');
-    expect(styles.titleShadow).toBe('none');
     expect(styles.labelBlur).toBe('none');
     for(const name of ['label','button','note'])expect(styles[name]).toBeCloseTo(name==='label'&&url===bigBend?0:.6,2);
   }
@@ -130,12 +123,12 @@ test('Home opens the project directory and the shared navigation links to Home a
   await expect(page.locator('.site-footer')).toBeHidden();
   await page.locator('.directory-card[href="lewis_and_clark_expedition/"]').click();
   await expect(page).toHaveURL(lewis);
-  await expect(page.locator('.project-heading h1')).toHaveText('Lewis & Clark Expedition');
+  await expect(page.locator('.note-title')).toHaveText('Lewis & Clark Expedition');
   await page.getByRole('link',{name:'BAItlas home'}).click();
   await expect(page).toHaveURL('/');
   await page.locator('.directory-card[href="202602_big_bend/"]').click();
   await expect(page).toHaveURL(bigBend);
-  await expect(page.locator('.project-heading h1')).toHaveText('Big Bend');
+  await expect(page.locator('.note-title')).toHaveText('Big Bend National Park (Feb 2026)');
   await page.getByRole('link',{name:'About',exact:true}).click();
   await expect(page.locator('.about-page h1')).toBeVisible();
   await page.getByRole('link',{name:'Find a project ↗'}).click();
@@ -156,28 +149,13 @@ test('legacy home links reach the new project routes while retired paths return 
   }
 });
 
-test('homepage rows stay usable across themes and viewport sizes',async({page},testInfo)=>{
+test('homepage rows stay usable across viewport sizes',async({page},testInfo)=>{
   await page.goto('/');
   await expect(page.locator('.directory-card')).toHaveCount(2);
   await expect(page.locator('.directory-card').first()).toBeVisible();
   const viewport=page.viewportSize();
   await page.screenshot({path:testInfo.outputPath('home-light.png')});
-  await page.getByRole('button',{name:'Turn lights off'}).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
-  await page.screenshot({path:testInfo.outputPath('home-dark.png')});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
-  await page.getByRole('button',{name:'Turn lights on'}).click();
-});
-
-test('project theme changes map colors without losing the selected moment',async({page},testInfo)=>{
-  await openCanvas(page,`${lewis}#event=great-falls`);
-  await page.getByRole('button',{name:'Turn lights off'}).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
-  await expect(page.locator('[data-place="great-falls"]')).toHaveAttribute('aria-pressed','true');
-  await expect(page.locator('#map')).toHaveCSS('background-color','rgb(23, 46, 52)');
-  await page.screenshot({path:testInfo.outputPath('project-dark.png')});
-  await page.getByRole('button',{name:'Turn lights on'}).click();
-  await expect(page.locator('#map')).toHaveCSS('background-color','rgb(220, 232, 230)');
 });
 
 test('empty catalog keeps homepage navigation usable',async({page})=>{
@@ -360,9 +338,6 @@ test('mobile story defaults to one-third and the map refits to the available spa
   await expect(canvas).toHaveAttribute('data-note','full');
   expect((await sheet.boundingBox()).height).toBe(page.viewportSize().height);
   expect(await opacity()).toBeCloseTo(.9,2);
-  await page.getByRole('button',{name:'Turn lights off'}).tap();
-  expect(await opacity()).toBeCloseTo(.9,2);
-  await page.getByRole('button',{name:'Turn lights on'}).tap();
   await decrease.tap();
   await expect(canvas).toHaveAttribute('data-note','default');
   expect(await opacity()).toBeCloseTo(.6,2);
@@ -417,8 +392,8 @@ test('Big Bend keeps context in the overview and loads trail relief on demand',a
     await page.reload();
     await expect(page.locator('.trip-note img')).toHaveAttribute('src',new RegExp(cover));
     await expect.poll(()=>page.locator(`img[src*="atlas/inset-${index}.webp"]`).evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
-    await expect(page.locator('.drive-dot')).toHaveCount(0);
-    await expect(page.locator('.photo-marker').first()).toBeVisible();
+    await expect(page.locator('.drive-dot').first()).toBeVisible();
+    await expect(page.locator('.photo-marker,.photo-gallery,.close-button')).toHaveCount(0);
     await page.getByRole('link',{name:'Back to overview'}).click();
     await expect(page).toHaveURL(bigBend);
     await expect(insets).toHaveCount(0);
@@ -433,8 +408,28 @@ test('Big Bend roadside photos replace the story in place',async({page},testInfo
   await expect(dots.first().locator('span')).toHaveCSS('background-color','rgb(255, 255, 255)');
   await expect(dots.first().locator('span')).toHaveCSS('width','10px');
   await expect(page.locator('.trip-note img')).toHaveAttribute('src',/day2_afternoon_drive_01/);
+  const checkLayout=async()=>{
+    const bar=await page.locator('.note-toolbar').boundingBox();
+    const content=await page.locator('.note-content').boundingBox();
+    expect(bar.y+bar.height).toBeLessThanOrEqual(content.y+1);
+    expect(content.width).toBeCloseTo(bar.width,0);
+  };
+  await checkLayout();
   await page.screenshot({path:testInfo.outputPath('bend.png')});
+  const title=page.locator('.note-title');
+  await expect(title).toHaveText('Big Bend National Park (Feb 2026)');
+  await expect(page.locator('.trip-days')).toHaveCount(0);
+  await expect(page.locator('.note-toolbar')).toHaveCSS('border-bottom-width','0px');
+  await page.locator('.note-collapse').click();
+  if(testInfo.project.name==='desktop'){
+    const panel=await page.locator('#map-notes').boundingBox();
+    const controls=await page.locator('.leaflet-control-zoom').boundingBox();
+    expect(panel.x+panel.width).toBeLessThan(controls.x);
+  }
+  await page.screenshot({path:testInfo.outputPath('collapsed.png')});
+  await page.locator('.note-expand').click();
   await dots.first().click();
+  await expect(title).toHaveText('Maverick Junction');
   await expect(page.locator('.story-place img')).toHaveAttribute('src',/day1_morning_drive_01/);
   await expect(page.locator('.story-place')).toContainText('entrance sign');
   await expect(page.locator('.trip-note')).toBeHidden();
@@ -442,11 +437,21 @@ test('Big Bend roadside photos replace the story in place',async({page},testInfo
   await page.getByRole('button',{name:'Close place card'}).click();
   await expect(page.locator('.trip-note')).toBeVisible();
   await page.locator('[data-chapter="emory_peak"]').first().click();
-  await page.locator('.photo-cluster').first().click();
-  await expect(page.locator('.story-place.photo-gallery')).toBeVisible();
-  await page.getByRole('button',{name:'Next photo'}).click();
-  await expect(page.locator('.gallery-position')).toHaveText(/2 of/);
-  await page.getByRole('button',{name:'Close photo gallery'}).click();
+  await expect(title).toHaveText('Emory Peak');
+  await expect(page.locator('.canvas-header,.close-button')).toHaveCount(0);
+  for(const index of [0,1]){
+    const dot=dots.nth(index);
+    await dot.click();
+    await expect(title).toHaveText((await dot.getAttribute('title')).slice(5));
+    await expect(page.locator('.story-place img')).toHaveAttribute('alt',await title.innerText());
+    await expect(page.locator('.drive-dot.selected')).toHaveCount(1);
+    await expect(page.locator('.trip-note')).toBeHidden();
+  }
+  await checkLayout();
+  await page.screenshot({path:testInfo.outputPath('trail.png')});
+  await dots.nth(1).click();
+  await expect(title).toHaveText('Emory Peak');
+  await expect(page.locator('.drive-dot.selected')).toHaveCount(0);
   await expect(page.locator('.trip-note')).toBeVisible();
 });
 

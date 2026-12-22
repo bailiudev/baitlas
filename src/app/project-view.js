@@ -19,14 +19,14 @@ export function renderProject(container,data) {
   document.body.classList.add('project-page');
   container.innerHTML=`<section class="project-canvas" aria-label="${h(project.title)} project canvas">
     <div id="map" class="canvas-map" role="region" tabindex="0" aria-label="Interactive map of ${h(project.title)}"></div>
-    <div class="canvas-header"><div class="project-heading"><h1>${h(project.title)}</h1></div></div>
     <button id="reset-map" class="leaflet-control-overview" type="button" aria-label="Fit complete project map" title="Fit map"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4H4v5m11-5h5v5m0 6v5h-5M4 15v5h5"/></svg></button>
     <div class="map-labels" role="group" aria-label="Map chapters"></div>
-    <section id="map-notes" class="notes-section" aria-label="The story">
+    <section id="map-notes" class="notes-section" aria-labelledby="note-title">
       <div class="note-toolbar">
-        <span class="note-title">The story</span>
-        <a class="story-overview" href="${h(overviewPath)}" hidden><span aria-hidden="true">←</span> Back to overview</a>
+        <a class="story-overview" href="${h(overviewPath)}" aria-label="Back to overview" title="Back to overview" hidden>←</a>
+        <h1 id="note-title" class="note-title"></h1>
         <div>
+          ${data.map.subpages&&!data.trail?'<button type="button" class="close-button" data-close-card aria-label="Close place card" hidden>×</button>':''}
           <button type="button" class="note-expand" aria-controls="story-content" aria-label="Expand story">+</button>
           <button type="button" class="note-collapse" aria-controls="story-content" aria-label="Hide story">−</button>
         </div>
@@ -55,19 +55,13 @@ export function renderProject(container,data) {
   const collapse=root.querySelector('.note-collapse');
   const status=root.querySelector('.map-selection-status');
   const trip=data.map.subpages;
+  const defaultTitle=data.trail?(data.trail.storyTitle||project.title):(data.map.storyTitle||project.title);
+  const closePhoto=root.querySelector('[data-close-card]');
   const parentURL=new URL(project.id+'/',document.baseURI);
   if(trip){
     projectNote.classList.add('trip-note','prose');
     projectNote.innerHTML=notes;
-    if(data.trail){
-      overviewLink.href=parentURL;
-    }else{
-      const drives=features.features.filter(f=>f.properties.mode==='drive');
-      projectNote.insertAdjacentHTML('afterbegin',`<nav class="trip-days" aria-label="Driving routes">${drives.map(({properties:p})=>{
-        const stops=[...chapters.values()].filter(c=>features.features.some(f=>c.features.includes(f.properties.id)&&f.properties.day===p.day));
-        return `<div><strong style="border-color:${h(p.color)}">Day ${p.day}</strong><span>${h(p.origin)} → ${stops.map(c=>`<a href="${h(project.id)}/${h(c.id)}/">${h(c.title)}</a>`).join(' → ')} → ${h(p.origin)}</span></div>`;
-      }).join('')}<small>${h(data.map.disclaimer)}</small></nav>`);
-    }
+    if(data.trail) overviewLink.href=parentURL;
   }
   const notesView=trip?null:renderNotes(projectNote,notes,sources,project.category,Object.values(cards));
   const keyDates=renderKeyDates(timeline,selectEvent);
@@ -111,9 +105,13 @@ export function renderProject(container,data) {
     else if(isPhoto) element.focus({preventScroll:true});
     else labels.focus('place',previous);
   });
+  if(trip){
+    placePanel.classList.add('trip-photo','prose');
+    if(closePhoto)closePhoto.onclick=()=>{showPhoto(overviewSelection[0]);element.focus({preventScroll:true});};
+  }
   const map=createMap(element,data,{
     onChapter:selectChapter,
-    onPhotos:showPhotos
+    onPhoto:showPhoto
   });
   const labels=createMapLabels(labelLayer,map.map,focusRect,(kind,id)=>{
     if(kind==='chapter') selectChapter(id);
@@ -123,11 +121,10 @@ export function renderProject(container,data) {
 
   function focusRect(){
     const bounds=root.getBoundingClientRect();
-    const title=root.querySelector('.canvas-header').getBoundingClientRect();
     const header=document.querySelector('.site-header').getBoundingClientRect();
     const panel=notePanel.getBoundingClientRect();
     const inset=side=>parseFloat(getComputedStyle(root).getPropertyValue('--safe-'+side))||0;
-    const top=Math.max(header.bottom,title.bottom)-bounds.top+8;
+    const top=header.bottom-bounds.top+8;
     const right=layoutMode==='side'&&sheetMode!=='hidden'?panel.left-bounds.left-12:bounds.width-Math.max(12,inset('right'));
     const bottom=layoutMode==='stack'?panel.top-bounds.top-10:bounds.height-Math.max(22,inset('bottom'));
     const controls=[root.querySelector('.leaflet-control-zoom')];
@@ -223,8 +220,10 @@ export function renderProject(container,data) {
   }
 
   function renderCard(ids,event){
-    if(ids.length>1) card.showGallery(ids.map(id=>byId.get(id)),project.id);
-    else if(ids.length) {
+    if(trip&&ids.length){
+      placePanel.innerHTML=cards[ids[0]];
+      placePanel.hidden=false;
+    } else if(ids.length) {
       const feature=byId.get(ids[0]);
       const p=feature.properties;
       const first=firstEventByPlace.get(p.id);
@@ -246,7 +245,7 @@ export function renderProject(container,data) {
       renderCard(ids,event);
       if(mobileChapter) {
         noteContent.scrollTop=0;
-        status.textContent=ids.length>1?'Photo gallery':byId.get(ids[0])?.properties.title||chapter.title;
+        status.textContent=byId.get(ids[0])?.properties.title||chapter.title;
       }
     }
     chapterNote.hidden=!chapter||(mobileChapter&&ids.length>0);
@@ -256,7 +255,8 @@ export function renderProject(container,data) {
     map.highlightPhotos(highlighted);
     if(trip) projectNote.hidden=ids.length>0;
     overviewLink.hidden=trip?!data.trail:!chapter&&!ids.length;
-    noteTitle.hidden=!overviewLink.hidden;
+    noteTitle.textContent=trip?(byId.get(ids[0])?.properties.title||defaultTitle):project.title;
+    if(closePhoto)closePhoto.hidden=!ids.length;
   }
 
   function restoreChapterSelections(params){
@@ -272,9 +272,6 @@ export function renderProject(container,data) {
           const matching=entries.filter(entry=>entry.place===id);
           if(matching.length) rememberSelection([id],matching);
         }
-      } else if(kind==='photos'){
-        const ids=[...new Set(id.split(','))].filter(photoId=>byId.get(photoId)?.properties.photo);
-        if(ids.length) rememberSelection(ids);
       }
     }
   }
@@ -312,7 +309,6 @@ export function renderProject(container,data) {
         if(selectedEntries.length) {
           for(const entry of selectedEntries) params.append(entry.event?'event':'place',entry.event?.id||entry.place);
         } else if(ids.length===1) params.append('place',ids[0]);
-        else if(layoutMode==='stack') params.append('photos',ids.join(','));
       }
     }
     if(activeEvent) params.set('event',activeEvent.id);
@@ -363,25 +359,24 @@ export function renderProject(container,data) {
     if(sheetMode!=='hidden') placePanel.scrollIntoView({block:'nearest'});
   }
 
-  function showPhotos(ids){
+  function showPhoto(id){
     cameraMode='free';
     if(trip){
       if(sheetMode==='hidden')setSheet('default');
       noteContent.scrollTop=0;
     }
     if(chapter){
-      const mobile=layoutMode==='stack';
-      const matches=photoSelections().filter(([,photo])=>!mobile||photo.ids.some(id=>ids.includes(id)));
-      for(const [id] of matches)chapterSelections.delete(id);
-      if(!mobile||!matches.length)rememberSelection(ids);
+      const selected=chapterSelections.has(id);
+      for(const [key] of photoSelections())chapterSelections.delete(key);
+      if(!selected)rememberSelection([id]);
     } else {
-      overviewSelection=ids;
+      overviewSelection=overviewSelection[0]===id?[]:[id];
       activeEvent=null;
     }
-    updateSelection(!chapter||layoutMode==='side');
+    updateSelection();
     refreshMap();
     if(!trip)writeLocation();
-    if(sheetMode!=='hidden') placePanel.scrollIntoView({block:'nearest'});
+    if(!trip&&sheetMode!=='hidden') placePanel.scrollIntoView({block:'nearest'});
   }
 
   function selectEvent(id,{write=true}={}){
