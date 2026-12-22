@@ -101,13 +101,14 @@ export function createMap(element,data,{onChapter,onPhoto}) {
       if(!element)continue;
       const active=activeMarkers.has(marker);
       element.classList.toggle('selected',active);
+      element.setAttribute('aria-label',marker.options.alt);
       element.setAttribute('aria-pressed',String(active));
     }
   }
   function photoIcon(p,dx,dy){
     const color=featureById.get(p.trail||p.route)?.properties.color||'#594b38';
     const leader=dx||dy
-      ? `<line x1="8" y1="8" x2="${8+dx}" y2="${8+dy}" stroke="${h(color)}" stroke-width="1" opacity=".82"/>`
+      ? `<line x1="8" y1="8" x2="${8+dx}" y2="${8+dy}" stroke="${h(color)}" stroke-width="1" stroke-linecap="round"/>`
       : '';
     return L.divIcon({
       className:'drive-dot',iconSize:[22,22],iconAnchor:[11,11],
@@ -162,9 +163,7 @@ export function createMap(element,data,{onChapter,onPhoto}) {
         existing.setLatLng(location).setIcon(icon);
         continue;
       }
-      const title=`Open ${p.title}`;
-      const marker=L.marker(location,{title,alt:title,keyboard:true,icon}).addTo(photoLayer);
-      marker.bindTooltip(h(title),{direction:'top',offset:[0,-11]});
+      const marker=L.marker(location,{alt:`Open ${p.title}`,keyboard:true,icon}).addTo(photoLayer);
       marker.on('click',()=>onPhoto(p.id));
       photoMarkers.set(p.id,marker);
     }

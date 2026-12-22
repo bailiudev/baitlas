@@ -12,6 +12,6 @@ const shapes = {
 export function tripSymbol(category) {
   const shape=Object.hasOwn(shapes,category)?shapes[category]:shapes.Photo;
   const paper='var(--atlas-paper, #f7f3e9)';
-  return `<path fill="currentColor" stroke="${paper}" stroke-width="1" d="M.5 8a7.5 7.5 0 1 0 15 0 7.5 7.5 0 1 0-15 0Z"/>
+  return `<path fill="currentColor" d="M.5 8a7.5 7.5 0 1 0 15 0 7.5 7.5 0 1 0-15 0Z"/>
     <path fill="${paper}" fill-rule="evenodd" d="${shape}"/>`;
 }

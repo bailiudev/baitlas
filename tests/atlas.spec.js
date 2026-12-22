@@ -437,7 +437,7 @@ test('Big Bend zoom keeps photo markers separated and restores the overview',asy
   const dots=page.locator('.drive-dot');
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
-  const names=()=>dots.evaluateAll(nodes=>nodes.map(node=>node.title).sort());
+  const names=()=>dots.evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-label')).sort());
   const overview=await names();
   const layout=()=>dots.evaluateAll(nodes=>{
     const boxes=nodes.map(n=>n.getBoundingClientRect());
@@ -479,11 +479,16 @@ test('Big Bend roadside photos replace the story in place',async({page},testInfo
   expect(initial).toBeLessThanOrEqual(15);
   await expect(dots.locator('svg [fill-rule="evenodd"]')).toHaveCount(initial);
   for(const icon of [dots.first(),page.locator('.trail-badge').first()]){
+    await expect(icon.locator('path:first-of-type')).toHaveCSS('stroke','none');
     const glyph=icon.locator('path[fill-rule="evenodd"]');
     await expect(glyph).toHaveCSS('fill','rgb(247, 243, 233)');
     await expect(glyph).toHaveCSS('stroke','none');
   }
   await expect(dots.first().locator('svg')).toHaveCSS('width','16px');
+  const leader=dots.locator('line').first();
+  await expect(leader).toHaveCSS('stroke-width','1px');
+  await expect(leader).toHaveCSS('opacity','1');
+  await expect(page.locator('.drive-dot[title]')).toHaveCount(0);
   const colors=await dots.locator('svg').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('color').toLowerCase()));
   expect(colors).toEqual(expect.arrayContaining(['#8e5851','#455167']));
   await expect(page.locator('.trip-note img')).toHaveAttribute('src',/day2_afternoon_drive_01/);
@@ -507,7 +512,10 @@ test('Big Bend roadside photos replace the story in place',async({page},testInfo
   }
   await page.screenshot({path:testInfo.outputPath('collapsed.png')});
   await page.locator('.note-expand').click();
-  await page.locator('.drive-dot[title="Open Maverick Junction"]').click();
+  const entrance=page.getByRole('button',{name:'Open Maverick Junction'});
+  if(testInfo.project.name==='mobile')await entrance.tap();
+  else await entrance.click();
+  await expect(page.locator('.leaflet-tooltip:visible')).toHaveCount(0);
   await expect(title).toHaveText('Maverick Junction');
   await expect(page.locator('.story-place img')).toHaveAttribute('src',/day1_morning_drive_01/);
   await expect(page.locator('.story-place')).toContainText('entrance sign');
@@ -521,7 +529,7 @@ test('Big Bend roadside photos replace the story in place',async({page},testInfo
   for(const index of [0,1]){
     const dot=dots.nth(index);
     await dot.click();
-    await expect(title).toHaveText((await dot.getAttribute('title')).slice(5));
+    await expect(title).toHaveText((await dot.getAttribute('aria-label')).slice(5));
     await expect(page.locator('.story-place img')).toHaveAttribute('alt',await title.innerText());
     await expect(page.locator('.drive-dot.selected')).toHaveCount(1);
     await expect(page.locator('.trip-note')).toBeHidden();
