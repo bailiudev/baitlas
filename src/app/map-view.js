@@ -37,7 +37,7 @@ export function createMap(element,data,{onChapter,onPhoto}) {
   }
   element.style.background=atlas ? 'var(--atlas-exterior)' : style.ocean;
   L.control.zoom({position:'topright'}).addTo(map);
-  L.control.scale({position:'bottomleft',imperial:false,maxWidth:100}).addTo(map);
+  if(!atlas)L.control.scale({position:'bottomleft',imperial:false,maxWidth:100}).addTo(map);
   map.attributionControl?.setPrefix(false);
   const attribution=config.attribution;
   if(attribution)map.attributionControl.addAttribution(`<a href="${h(attribution.url)}">${h(attribution.title)}</a>${attribution.note?` · ${h(attribution.note)}`:''}`);

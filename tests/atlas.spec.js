@@ -60,11 +60,9 @@ async function openCanvas(page,url=lewis){
   await expect(page.locator('.map-label-button:visible').first()).toBeVisible();
 }
 
-function pixelsPerMeter(page){
-  return page.locator('.leaflet-control-scale-line').evaluate(line=>{
-    const [amount,unit]=line.textContent.trim().split(' ');
-    return line.getBoundingClientRect().width/(Number(amount)*(unit==='km'?1000:1));
-  });
+// Both relief levels cover the same projected extent, independent of UI controls.
+function reliefWidth(page){
+  return page.locator('.leaflet-atlas-relief-pane img[src*="overview.webp"],.leaflet-atlas-relief-pane img[src*="detail.webp"]').last().evaluate(img=>img.getBoundingClientRect().width);
 }
 
 async function tapChapterGeometry(page,id){
@@ -89,7 +87,8 @@ test('project navigation floats over map and canvas surfaces stay translucent',a
     expect(Math.max(...widths)-Math.min(...widths)).toBeLessThan(2);
     if(url===lewis)await expect(page.locator('.leaflet-control-attribution')).toHaveCount(0);
     else {
-      await expect(page.locator('.leaflet-control-attribution')).toContainText('Copernicus DEM');
+      await expect(page.locator('.leaflet-control-attribution,.leaflet-control-scale')).toHaveCount(0);
+      await expect(page.getByRole('button',{name:'Map credits',exact:true})).toBeVisible();
       await expect(page.locator('img[src*="maps/atlas/"]').first()).toBeVisible();
       await expect(page.locator('.atlas-chapters .trail-badge')).toHaveCount(3);
       await expect(page.locator('.atlas-chapters .map-label-button span')).toHaveText([
@@ -358,11 +357,11 @@ test('mobile story defaults to one-third and the map refits to the available spa
   await page.getByRole('button',{name:/Emory Peak loop/}).tap();
   expect(await heightRatio()).toBeCloseTo(1/3,2);
   await expect(page.locator('.trip-note')).toContainText('Overall a super nice trail!');
-  const defaultScale=await pixelsPerMeter(page);
+  const defaultScale=await reliefWidth(page);
   await decrease.tap();
-  await expect.poll(()=>pixelsPerMeter(page)).toBeGreaterThan(defaultScale*1.15);
+  await expect.poll(()=>reliefWidth(page)).toBeGreaterThan(defaultScale*1.15);
   await increase.tap();
-  await expect.poll(()=>pixelsPerMeter(page)).toBeCloseTo(defaultScale,3);
+  await expect.poll(()=>reliefWidth(page)).toBeCloseTo(defaultScale,3);
 });
 
 test('chapter, selected card and story sheet survive resizing',async({page},testInfo)=>{
@@ -458,9 +457,9 @@ test('Big Bend zoom keeps photo markers separated and restores the overview',asy
   expect(before.gap).toBeGreaterThan(23);
   expect(before.lengths.length).toBeGreaterThan(0);
   expect(Math.max(...before.lengths)).toBeLessThanOrEqual(24.01);
-  const scale=await pixelsPerMeter(page);
+  const scale=await reliefWidth(page);
   await page.locator('.leaflet-control-zoom-in').click();
-  await expect.poll(()=>pixelsPerMeter(page)).toBeGreaterThan(scale*1.5);
+  await expect.poll(()=>reliefWidth(page)).toBeGreaterThan(scale*1.5);
   await expect(page.locator('.leaflet-zoom-anim')).toHaveCount(0);
   await expect.poll(()=>dots.count()).toBeGreaterThanOrEqual(overview.length);
   const after=await layout();
@@ -553,13 +552,13 @@ test('Emory Peak Loop refits as the available map height changes',async({page})=
   await openCanvas(page,bigBend);
   await page.getByRole('button',{name:/Emory Peak loop/}).click();
   await expect(page.locator('img[src*="atlas/inset-0.webp"]')).toBeVisible();
-  const smallScale=await pixelsPerMeter(page);
+  const smallScale=await reliefWidth(page);
 
   await page.setViewportSize({width:1037,height:1160});
-  await expect.poll(()=>pixelsPerMeter(page)).toBeGreaterThan(smallScale*1.6);
+  await expect.poll(()=>reliefWidth(page)).toBeGreaterThan(smallScale*1.6);
 
   await page.setViewportSize({width:1037,height:620});
-  await expect.poll(()=>pixelsPerMeter(page)).toBeCloseTo(smallScale,3);
+  await expect.poll(()=>reliefWidth(page)).toBeCloseTo(smallScale,3);
   await expect(page.locator('.trip-note')).toBeVisible();
 });
 
@@ -636,4 +635,47 @@ test('map dragging keeps chapter selection and swiping the story handle leaves i
     });
     await expect(page.locator('.project-canvas')).toHaveAttribute('data-note','default');
   }
+});
+
+test('atlas footer fits the map, keeps swatches outlined and opens source credits',async({page},testInfo)=>{
+  await openCanvas(page,bigBend);
+  const key=page.locator('#terrain-key');
+  const toggle=page.getByRole('button',{name:'Map credits',exact:true});
+  const credits=page.locator('#map-credits');
+  const mobile=testInfo.project.name==='mobile';
+  if(mobile){
+    await expect(key).toBeHidden();
+    await page.getByRole('button',{name:'Legend',exact:true}).click();
+  }
+  await expect(key).toBeVisible();
+  await expect(key.locator('.terrain-item')).toHaveCount(5);
+  await expect(key.locator('i').first()).toHaveCSS('border-top-color','rgb(255, 255, 255)');
+  await expect(key).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+  const rows=()=>key.locator('.terrain-item').evaluateAll(items=>new Set(items.map(el=>el.offsetTop)).size);
+  expect(await rows()).toBe(mobile?2:1);
+  expect(await key.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBeTruthy();
+  const bounds=await key.boundingBox();
+  expect(bounds.x+bounds.width).toBeLessThanOrEqual((await toggle.boundingBox()).x);
+  if(mobile){
+    await page.getByRole('button',{name:'Collapse legend'}).click();
+    await expect(key).toBeHidden();
+  }else{
+    await page.setViewportSize({width:880,height:900});
+    await expect.poll(rows).toBe(2);
+  }
+  await toggle.click();
+  await expect(credits).toBeVisible();
+  await expect(credits).toHaveCSS('background-color','rgb(255, 255, 255)');
+  await expect(credits).toHaveCSS('border-top-width','0px');
+  await expect(credits).toContainText('produced using Copernicus WorldDEM-30');
+  await expect(credits.locator('a')).toHaveCount(6);
+  await page.keyboard.press('Escape');
+  await expect(credits).toBeHidden();
+  await expect(toggle).toBeFocused();
+  await toggle.click();
+  await page.getByRole('button',{name:'Close map credits'}).click();
+  await expect(credits).toBeHidden();
+  await page.goto(bigBend+'lost_mine/');
+  await toggle.click();
+  await expect(credits).toContainText('National Park Service');
 });

@@ -35,10 +35,6 @@ style:
 caption: BIG BEND NATIONAL PARK
 period: February 21–22, 2026
 disclaimer: Driving routes are estimated from road data and photo locations.
-attribution:
-  title: National Park Service park boundary
-  url: https://catalog.data.gov/dataset/big-bend-national-park-tract-and-boundary-data
-  note: Relief · Copernicus DEM and USGS 3DEP | USGS · Census
 markerAnchors:
   emory-peak: [32, 25]
   lost-mine: [0, 26]

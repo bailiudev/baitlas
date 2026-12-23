@@ -1,0 +1,30 @@
+.atlas-footer{
+  position:absolute;z-index:600;left:max(23px,var(--safe-left));right:var(--control-right);
+  bottom:calc(var(--control-bottom) - 10px);display:flex;align-items:flex-end;gap:32px;
+  color:#33423b;font:12px/18px Arial,sans-serif;text-shadow:0 0 2px #f8f5eb,0 0 4px #faf7ef;
+  pointer-events:none
+}
+.atlas-footer button{pointer-events:auto;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;height:44px;text-shadow:inherit;color:#3e554b}
+.atlas-footer button:focus-visible{outline:2px solid #486458;outline-offset:-2px}
+.atlas-footer #terrain-key{display:flex;flex-wrap:wrap;align-items:center;gap:9px 19px;padding:13px 0;max-height:var(--footer-room);overflow:auto;pointer-events:auto}
+.terrain-item,.legend-open span{display:flex;gap:6px;align-items:center;white-space:nowrap}
+.atlas-footer i{display:block;width:20px;height:13px;border:1px solid white}
+.terrain-item svg{width:20px;height:12px}
+.atlas-footer .legend-open{gap:7px}
+.legend-open span{gap:1.5px}
+.legend-open i{width:7px;height:14px;border-width:.75px}
+.atlas-footer .legend-close{width:36px;margin:-13px 0 -13px -6px}
+.legend-close:after,.legend-open:after{content:'';width:6px;height:6px;border:solid currentColor;border-width:1.4px 1.4px 0 0;transform:rotate(-45deg);margin:4px 0 0 3px}
+.legend-close:after{transform:rotate(135deg);margin:0 0 4px}
+.atlas-footer .credits-toggle{margin-left:auto;flex:none;width:44px}
+.credits-toggle span{font:600 13px/15px Georgia,serif;border:1.3px solid currentColor;border-radius:50%;width:17px;height:17px}
+#map-credits{position:absolute;right:8px;bottom:100%;width:min(326px,calc(100% - 8px));max-height:var(--credits-room);overflow:auto;overscroll-behavior:contain;background:white;color:#364039;font:13px/1.45 Arial,sans-serif;text-shadow:none;pointer-events:auto;padding:18px 19px}
+#map-credits h2{margin:0 0 14px;font:600 17px Arial,sans-serif}
+#map-credits button{position:absolute;right:5px;top:5px;width:44px;font-size:21px}
+#map-credits a{display:block;margin:7px 0;text-decoration-color:#b4bfb7}
+#map-credits small{display:block;border-top:1px solid #e4e6df;margin-top:15px;padding-top:13px;color:#60665f;font:11px/1.55 Arial,sans-serif}
+.atlas-label .behind-key{visibility:hidden}
+@media(max-width:600px){
+  .atlas-footer{left:max(16px,var(--safe-left));right:calc(var(--control-right) - 9px);bottom:calc(var(--control-bottom) - 6px);gap:8px;font-size:11.5px}
+  .atlas-footer #terrain-key{gap:6px 10px}
+}

@@ -6,7 +6,7 @@ const clamp = (value, low, high) => Math.min(Math.max(value, low), high);
 const overlaps = (a, b) => a.left < b.right + 5 && a.right + 5 > b.left &&
   a.top < b.bottom + 5 && a.bottom + 5 > b.top;
 
-export function createMapLabels(container, map, getArea, onSelect) {
+export function createMapLabels(container, map, getArea, onSelect, onPlaced) {
   const leaders = document.createElementNS(svgNS, 'svg');
   leaders.setAttribute('aria-hidden', 'true');
   container.append(leaders);
@@ -107,6 +107,7 @@ export function createMapLabels(container, map, getArea, onSelect) {
       line.setAttribute('x2', clamp(x, box.left, box.right));
       line.setAttribute('y2', clamp(y, box.top, box.bottom));
     }
+    onPlaced?.();
   }
 
   function schedule() {

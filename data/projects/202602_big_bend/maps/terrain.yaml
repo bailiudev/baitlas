@@ -1,5 +1,11 @@
 bounds: [-103.999, 28.775, -102.591, 29.915]
 mask: big-bend-national-park
+legend:
+  - {role: plain, label: Desert plains}
+  - {role: sand, label: Sandy lowlands}
+  - {role: clay, label: Rocky desert}
+  - {role: highland, label: Highlands}
+  - {role: riverWash, label: River, symbol: river}
 overview:
   northBankWash: true
   ground: plain

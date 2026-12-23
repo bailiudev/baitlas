@@ -1,3 +1,4 @@
+import {createAtlasFooter} from './atlas-footer.js';
 import {dateLabel,escapeHTML as h} from './project-loader.js';
 import {createMap} from './map-view.js';
 import {createMapLabels} from './map-labels.js';
@@ -113,13 +114,15 @@ export function renderProject(container,data) {
     onChapter:selectChapter,
     onPhoto:showPhoto
   });
+  const footer=createAtlasFooter(root,data,refreshMap);
+  let footerSpace=0;
   const labels=createMapLabels(labelLayer,map.map,focusRect,(kind,id)=>{
     if(kind==='chapter') selectChapter(id);
     else selectPlace(id);
-  });
+  },footer?.avoidLabels);
   root.querySelector('.leaflet-control-zoom').prepend(reset);
 
-  function focusRect(){
+  function focusRect(reserve=footerSpace){
     const bounds=root.getBoundingClientRect();
     const header=document.querySelector('.site-header').getBoundingClientRect();
     const panel=notePanel.getBoundingClientRect();
@@ -129,22 +132,23 @@ export function renderProject(container,data) {
     const bottom=layoutMode==='stack'?panel.top-bounds.top-10:bounds.height-Math.max(22,inset('bottom'));
     const controls=[root.querySelector('.leaflet-control-zoom')];
     if(layoutMode==='side'&&sheetMode==='hidden') controls.push(notePanel);
-    if(trip) controls.push(...root.querySelectorAll('.drive-dot,.drive-dot line,.atlas-label.territory span,.atlas-label.town span'));
+    if(trip) controls.push(...root.querySelectorAll('.drive-dot,.drive-dot line,.atlas-label.town span'));
     const obstacles=controls.map(el=>{
       const box=el.getBoundingClientRect();
       return {left:box.left-bounds.left,top:box.top-bounds.top,right:box.right-bounds.left,bottom:box.bottom-bounds.top};
     });
-    return {left:Math.max(12,inset('left')),right,top,bottom,obstacles};
+    return {left:Math.max(12,inset('left')),right,top,bottom:bottom-reserve,obstacles};
   }
 
   function refreshMap(){
     if(layoutMode==='stack'&&sheetMode==='full')return;
-    const area=focusRect(),width=root.clientWidth,height=root.clientHeight;
-    map.setPadding({
-      left:area.left+12,top:area.top+14,right:width-area.right+12,bottom:height-area.bottom+12
-    });
+    const area=focusRect(0),width=root.clientWidth,height=root.clientHeight;
     root.style.setProperty('--control-right',`${Math.max(10,width-area.right)}px`);
     root.style.setProperty('--control-bottom',`${Math.max(12,height-area.bottom)}px`);
+    footerSpace=footer ? Math.max(0,footer.layout(area.bottom-area.top)-14) : 0;
+    map.setPadding({
+      left:area.left+12,top:area.top+14,right:width-area.right+12,bottom:height-area.bottom+12+footerSpace
+    });
     if(cameraMode==='fit') map.fit();
     else if(cameraMode==='place'&&shownCard.ids.length) map.focusPlace(shownCard.ids[0]);
     else map.updateBounds();
@@ -158,6 +162,7 @@ export function renderProject(container,data) {
     root.dataset.layout=layoutMode;
     root.dataset.note=sheetMode;
     noteContent.hidden=hidden;
+    footer?.hide(full);
     element.inert=full;
     labelLayer.inert=full;
     expand.hidden=full||(layoutMode==='side'&&!hidden);
@@ -451,6 +456,7 @@ export function renderProject(container,data) {
   return {destroy(){
     window.removeEventListener('hashchange',readLocation);
     resize.disconnect();
+    footer?.destroy();
     labels.destroy();
     notesView?.destroy();
     map.destroy();

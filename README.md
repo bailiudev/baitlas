@@ -120,6 +120,17 @@ Big Bend uses `subpages: true` in `maps/config.yaml`. Each chapter ID becomes a 
 
 Use `basemap: atlas` in a project’s `maps/config.yaml` and add a sibling `terrain.yaml`. Big Bend is a worked example. The palette in `data/shared/colors/hiking.json` maps semantic roles to shared pigments. Set a positive, one-based `day` on every atlas route in `maps/routes.yaml`. All segments for a day share its color, including `mode: drive`. The four colors in `dayCycle` repeat from day five. Selecting a trail dims drives to 22% and other hikes to 26%. Regenerate terrain when changing its pigments, source data, mask or bounds.
 
+To add a map footer, list the landscape colors in display order in `maps/terrain.yaml`. Each role comes from the shared hiking palette. Use `symbol: river` for a curved river sample.
+
+```yaml
+legend:
+  - {role: plain, label: Desert plains}
+  - {role: highland, label: Highlands}
+  - {role: riverWash, label: River, symbol: river}
+```
+
+In the project's `sources.yaml`, add a short `mapCredit` to each source that should appear in the credits panel. The panel links that text to the existing source URL and displays any `notice` on the same entry below the links. The overview and trail pages share these settings. Rebuild the site to update footer text without regenerating terrain.
+
 ```sh
 python3 -m venv .atlas-cache/venv
 source .atlas-cache/venv/bin/activate

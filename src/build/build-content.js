@@ -57,8 +57,12 @@ for(const entry of (await readdir(projectsDir,{withFileTypes:true})).sort((a,b)=
   const basemap=await prepareBasemap(dir,map);
   const runtimeAssets=new Set();
   if(map.basemap==='atlas'){
-    const {bounds,labels=[],insets=[]}=yaml(await read(path.join(dir,'maps/terrain.yaml')));
-    map.atlas={colors,bounds,labels,insets:insets.map(item=>item.bounds)};
+    const {bounds,labels=[],insets=[],legend=[]}=yaml(await read(path.join(dir,'maps/terrain.yaml')));
+    for(const {role,label,symbol} of legend){
+      if(!Object.hasOwn(colors,role)||typeof label!=='string'||!label.trim()||
+         (symbol!==undefined && symbol!=='river'))throw new Error('Invalid atlas legend for '+id);
+    }
+    map.atlas={colors,bounds,labels,legend,insets:insets.map(item=>item.bounds)};
     for(const level of ['overview','detail',...insets.map((_,i)=>'inset-'+i)]){
       const file='maps/atlas/'+level+'.webp';
       await access(path.join(dir,file));
