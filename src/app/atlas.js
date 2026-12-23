@@ -75,7 +75,7 @@ export function addAtlas(map,data,renderer){
       html:`<span data-id="${escapeHTML(id??text)}" data-priority="${priority}" ${short?`data-full="${escapeHTML(text)}" data-short="${escapeHTML(short)}"`:''} style="transform:rotate(${Number(angle)}deg);color:${color||colors.ink};${size?'font-size:'+size+'px':''}">${escapeHTML(text)}</span>`})
   }));
   function draw(){
-    relief();
+    if(!data.trail)relief();
     updateInsets();
     const zoom=map.getZoom();
     linework.context.setStyle({color:colors.road,weight:zoom < 11 ? .65:1.3,opacity:zoom < 11 ? 0:.32});
@@ -94,6 +94,17 @@ export function addAtlas(map,data,renderer){
       if(zoom>=min&&zoom<=max) marker.addTo(map);
       else marker.remove();
     });
+  }
+  // The placeholder zoom on trail pages would request an unused overview.
+  if(data.trail){
+    let reliefFrame;
+    function scheduleRelief(){
+      cancelAnimationFrame(reliefFrame);
+      reliefFrame=requestAnimationFrame(()=>{relief();updateInsets();});
+    }
+    map.on('zoomend',scheduleRelief);
+    map.whenReady(scheduleRelief);
+    map.on('unload',()=>cancelAnimationFrame(reliefFrame));
   }
   map.on('zoomend',draw);
   map.whenReady(draw);

@@ -1,5 +1,5 @@
 import {createAtlasFooter} from './atlas-footer.js';
-import {dateLabel,escapeHTML as h} from './project-loader.js';
+import {dateLabel} from './project-loader.js';
 import {createMap} from './map-view.js';
 import {createMapLabels} from './map-labels.js';
 import {createCard} from './card-view.js';
@@ -8,7 +8,7 @@ import {renderNotes} from './notes-view.js';
 import {renderKeyDates} from './timeline-view.js';
 
 export function renderProject(container,data) {
-  const {project,sources,features,timeline,cards,notes}=data;
+  const {project,sources,features,timeline,cards}=data;
   const chapters=new Map((data.map.chapters||[]).map(chapter=>[chapter.id,chapter]));
   const byId=new Map(features.features.filter(f=>f.properties.kind==='marker').map(f=>[f.properties.id,f]));
   const areaColors=new Map(features.features.filter(f=>['route','region'].includes(f.properties.kind)).map(f=>[f.properties.id,f.properties.color]));
@@ -17,30 +17,6 @@ export function renderProject(container,data) {
   for(const event of timeline) if(!firstEventByPlace.has(event.marker)) firstEventByPlace.set(event.marker,event);
   const overviewPath=location.pathname+location.search;
 
-  document.body.classList.add('project-page');
-  container.innerHTML=`<section class="project-canvas" aria-label="${h(project.title)} project canvas">
-    <div id="map" class="canvas-map" role="region" tabindex="0" aria-label="Interactive map of ${h(project.title)}"></div>
-    <button id="reset-map" class="leaflet-control-overview" type="button" aria-label="Fit complete project map" title="Fit map"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4H4v5m11-5h5v5m0 6v5h-5M4 15v5h5"/></svg></button>
-    <div class="map-labels" role="group" aria-label="Map chapters"></div>
-    <section id="map-notes" class="notes-section" aria-labelledby="note-title">
-      <div class="note-toolbar">
-        <a class="story-overview" href="${h(overviewPath)}" aria-label="Back to overview" title="Back to overview" hidden>←</a>
-        <h1 id="note-title" class="note-title"></h1>
-        <div>
-          ${data.map.subpages&&!data.trail?'<button type="button" class="close-button" data-close-card aria-label="Close place card" hidden>×</button>':''}
-          <button type="button" class="note-expand" aria-controls="story-content" aria-label="Expand story">+</button>
-          <button type="button" class="note-collapse" aria-controls="story-content" aria-label="Hide story">−</button>
-        </div>
-      </div>
-      <div id="story-content" class="note-content">
-        <article class="chapter-note prose" hidden><p class="chapter-period"></p><h2></h2><p class="chapter-summary"></p></article>
-        <div class="chapter-events" hidden></div>
-        <section class="story-place" aria-label="Selected place" tabindex="-1" hidden></section>
-        <div class="project-note"></div>
-      </div>
-    </section>
-    <span class="map-selection-status" role="status"></span>
-  </section>`;
   const root=container.querySelector('.project-canvas');
   const element=root.querySelector('#map');
   const labelLayer=root.querySelector('.map-labels');
@@ -59,12 +35,8 @@ export function renderProject(container,data) {
   const defaultTitle=data.trail?(data.trail.storyTitle||project.title):(data.map.storyTitle||project.title);
   const closePhoto=root.querySelector('[data-close-card]');
   const parentURL=new URL(project.id+'/',document.baseURI);
-  if(trip){
-    projectNote.classList.add('trip-note','prose');
-    projectNote.innerHTML=notes;
-    if(data.trail) overviewLink.href=parentURL;
-  }
-  const notesView=trip?null:renderNotes(projectNote,notes,sources,project.category,Object.values(cards));
+  overviewLink.href=data.trail?parentURL:overviewPath;
+  const notesView=trip?null:renderNotes(projectNote,sources,Object.values(cards));
   const keyDates=renderKeyDates(timeline,selectEvent);
   if(keyDates) projectNote.querySelector('.notes-copy').after(keyDates);
 
@@ -451,8 +423,11 @@ export function renderProject(container,data) {
   element.addEventListener('pointerdown',()=>{cameraMode='free';});
   const resize=new ResizeObserver(layout);
   resize.observe(root);
+  const initialScroll=noteContent.scrollTop;
   layout();
   readLocation();
+  if(!location.hash)noteContent.scrollTop=initialScroll;
+  root.removeAttribute('data-pending');
   window.addEventListener('hashchange',readLocation);
   return {destroy(){
     window.removeEventListener('hashchange',readLocation);

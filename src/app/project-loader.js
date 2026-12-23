@@ -1,4 +1,4 @@
-export const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export {escapeHTML} from './escape.js';
 const version=document.querySelector('meta[name="baitlas-build"]')?.content;
 export function versionedAsset(path) {
   const url=new URL(path,document.baseURI);
@@ -13,11 +13,9 @@ export async function fetchData(path, asText=false) {
 export async function loadProject(id) {
   if(!/^[a-z0-9_-]+$/.test(id)) throw new Error('Invalid project identifier');
   const base=`resources/projects/${id}/`;
-  const content=await fetchData(base+'project.json');
-  // Image URLs in compiled Markdown also need a new URL on each deployment.
-  const versionImages=html=>html.replace(/src="(resources\/projects\/[^"?]+)"/g,(_,src)=>`src="${versionedAsset(src)}"`);
-  content.notes=versionImages(content.notes);
-  content.cards=Object.fromEntries(Object.entries(content.cards).map(([key,html])=>[key,versionImages(html)]));
+  const [content,basemap]=await Promise.all([
+    fetchData(base+'project.json'),fetchData(base+'maps/basemap.geojson')
+  ]);
   const {map}=content;
   if(map.subpages){
     const slug=location.pathname.split('/').filter(Boolean).at(-1);
@@ -43,7 +41,6 @@ export async function loadProject(id) {
       delete map.chapters;
     }
   }
-  const basemap=await fetchData(map.basemap);
   return {...content,basemap};
 }
 export function dateLabel(date) {

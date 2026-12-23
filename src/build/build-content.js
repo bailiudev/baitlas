@@ -1,3 +1,5 @@
+import {preparePhotos} from './photo-previews.js';
+import {projectPage} from './project-page.js';
 import {readProject} from './project-data.js';
 import {readFile,writeFile,readdir,mkdir,access,copyFile,cp,rm} from 'node:fs/promises';
 import path from 'node:path';
@@ -22,11 +24,24 @@ const shell=await read(path.join(root,'src/app/page-template.html'));
 const directory=yaml(await read(path.join(root,'data/pages/directory.yaml')));
 const version=randomUUID();
 const loading='<p class="loading" role="status">Opening the atlas…</p>';
-async function writePage(relative,page,project='') {
+async function writePage(relative,page,item,trail) {
+  const project=item?.id??'';
   const depth=relative.split('/').length-1;
   const base='../'.repeat(depth)||'./';
   let html=shell.replaceAll('__VERSION__',version).replace('__BASE__',base).replace('__PAGE__',page).replace('__PROJECT__',project);
   if(page==='about') html=html.replace(loading,`<section class="about-page">${about}</section>`);
+  if(item){
+    const basePath=`resources/projects/${project}/`;
+    const hints=['project.json','maps/basemap.geojson'].map(file=>
+      `<link rel="preload" as="fetch" crossorigin href="${basePath}${file}?v=${version}">`);
+    if(item.map.atlas){
+      const level=trail?'detail':'overview';
+      hints.push(`<link rel="preload" as="image" href="${basePath}maps/atlas/${level}.webp?v=${version}">`);
+    }
+    html=html.replace('<body ', '<body class="project-page" ')
+      .replace('</head>',hints.join('\n  ')+'\n</head>')
+      .replace(loading,()=>projectPage(item,trail));
+  }
   const destination=path.join(dist,relative);
   await mkdir(path.dirname(destination),{recursive:true});
   await writeFile(destination,html);
@@ -96,6 +111,7 @@ await writePage('index.html','home');
 await Promise.all(sitePages.map(page=>writePage(`${page}/index.html`,page)));
 for(const item of published) {
   const dest=path.join(projectAssets,item.id);await mkdir(dest,{recursive:true});
+  await preparePhotos(item,dest,version);
   const payload={project:item.project,sources:item.sources,map:item.map,features:item.features,timeline:item.timeline,cards:item.cards,notes:item.notes};
   await writeFile(path.join(dest,'project.json'),JSON.stringify(payload,null,2)+'\n');
   await writeFile(path.join(dest,'thumbnail.svg'),mapThumbnail(item.map,item.features.features));
@@ -106,9 +122,9 @@ for(const item of published) {
     await mkdir(path.dirname(target),{recursive:true});
     await copyFile(path.join(item.dir,relative.replace(/^maps\//,'base/')),target);
   }
-  await writePage(`${item.id}/index.html`,'project',item.id);
+  await writePage(`${item.id}/index.html`,'project',item);
   if(item.map.subpages) for(const chapter of item.map.chapters){
-    await writePage(`${item.id}/${chapter.id}/index.html`,'project',item.id);
+    await writePage(`${item.id}/${chapter.id}/index.html`,'project',item,chapter);
   }
   console.log(`Built ${item.id}: ${item.timeline.length} events, ${item.features.features.length} features, ${Object.keys(item.cards).length} cards`);
 }

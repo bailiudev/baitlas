@@ -762,3 +762,49 @@ test('Big Bend keeps primary names and hit areas clear on compact screens',async
     })).toBe(true);
   }
 });
+
+test('the story and preview work before the map, originals require activation',async({page})=>{
+  const requests=[];
+  page.on('request',request=>requests.push(new URL(request.url()).pathname));
+  let release;
+  const gate=new Promise(resolve=>{release=resolve;});
+  await page.route('**/basemap.geojson*',async route=>{await gate;await route.continue();});
+  await page.goto(bigBend,{waitUntil:'commit'});
+  const cover=page.locator('.trip-note img');
+  await expect(cover).toBeVisible();
+  await expect.poll(()=>cover.evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
+  await expect(page.locator('.trip-note')).toContainText('national parks');
+  await expect(page.locator('.leaflet-container')).toHaveCount(0);
+  expect(requests.filter(url=>url.endsWith('.jpg')||url.endsWith('/projects.json'))).toEqual([]);
+  expect(requests.filter(url=>url.includes('/previews/'))).toHaveLength(1);
+  await page.waitForFunction(()=>document.readyState!=='loading');
+  await cover.click();
+  const viewer=page.getByRole('dialog');
+  await expect(viewer).toBeVisible();
+  await expect(viewer.locator('img')).toHaveAttribute('src',/day2_afternoon_drive_01\.jpg\?v=/);
+  await page.keyboard.press('Escape');
+  await expect(viewer).toHaveCount(0);
+  release();
+  await expect(page.locator('.drive-dot').first()).toBeVisible();
+  await page.locator('.drive-dot').first().evaluate(el=>el.click());
+  await expect(page.locator('.trip-photo img').first()).toHaveAttribute('src',/\.webp\?v=/);
+  expect(requests.filter(url=>url.endsWith('.jpg'))).toHaveLength(1);
+});
+
+test('a failed original keeps the preview and the article scroll position',async({page})=>{
+  await page.route('**/*.jpg?*',route=>route.abort());
+  await openCanvas(page,bigBend);
+  const cover=page.locator('.trip-note img');
+  const preview=await cover.evaluate(img=>img.currentSrc);
+  const failed=page.waitForEvent('requestfailed',req=>req.url().includes('.jpg?'));
+  await cover.click();
+  await failed;
+  const dialog=page.getByRole('dialog');
+  await expect(dialog.locator('img')).toHaveAttribute('src',preview);
+  await expect.poll(()=>dialog.locator('img').evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
+  const content=page.locator('.note-content');
+  const position=await content.evaluate(el=>el.scrollTop);
+  await dialog.getByRole('button',{name:'Close photo'}).click();
+  await expect(dialog).toHaveCount(0);
+  expect(await content.evaluate(el=>el.scrollTop)).toBe(position);
+});
