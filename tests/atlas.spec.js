@@ -415,6 +415,9 @@ test('Big Bend fits the entire park on load and reset',async({page},testInfo)=>{
 
 test('Big Bend keeps context in the overview and loads trail relief on demand',async({page})=>{
   await openCanvas(page,bigBend);
+  const wash=page.locator('.leaflet-atlas-river-pane svg');
+  await expect(wash).toBeVisible();
+  await expect(wash.locator('path').first()).toHaveAttribute('fill','#BCD2D8');
   const insets=page.locator('img[src*="atlas/inset-"]');
   await expect(insets).toHaveCount(0);
   await expect(page.locator('.atlas-label.village')).toContainText('Terlingua');
@@ -424,11 +427,13 @@ test('Big Bend keeps context in the overview and loads trail relief on demand',a
     await page.reload();
     await expect(page.locator('.trip-note img')).toHaveAttribute('src',new RegExp(cover));
     await expect.poll(()=>page.locator(`img[src*="atlas/inset-${index}.webp"]`).evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
+    await expect(wash).toHaveCount(0);
     await expect(page.locator('.drive-dot').first()).toBeVisible();
     await expect(page.locator('.photo-marker,.photo-gallery,.close-button')).toHaveCount(0);
     await page.getByRole('link',{name:'Back to overview'}).click();
     await expect(page).toHaveURL(bigBend);
     await expect(insets).toHaveCount(0);
+    await expect(wash).toBeVisible();
   }
 });
 

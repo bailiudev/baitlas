@@ -75,7 +75,8 @@ export function createMap(element,data,{onChapter,onPhoto}) {
     }).addTo(areas);
     for(const kind of ['region','route']) L.geoJSON(ordered,{
       filter:f=>useArea(f)&&f.properties.kind===kind,
-      renderer:areaRenderer,
+      // The river wash covers the coincident park boundary, below trip tracks.
+      renderer:kind==='region' && basemap.riverWash ? baseRenderer : areaRenderer,
       style:areaStyle,
       onEachFeature(feature,layer){
         const p=feature.properties;

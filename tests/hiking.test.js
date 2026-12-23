@@ -22,6 +22,12 @@ test('Big Bend distinguishes approach roads and exterior paper from the journey'
   assert.equal(map.atlas.colors.exteriorPaper,'#F0ECE2');
   assert.equal(map.atlas.colors.paper,'#F7F3E9');
   const lines=JSON.parse(await readFile(new URL('maps/basemap.geojson',base)));
+  assert.equal(map.atlas.colors.riverWash,'#BCD2D8');
+  assert.equal(map.atlas.colors.riverEdge,'#829FA9');
+  assert.match(lines.riverWash.fill,/^M[0-9.L MZ-]+Z$/);
+  assert.match(lines.riverWash.line,/^M[0-9.L -]+$/);
+  assert.ok(lines.riverWash.width>0 && lines.riverWash.height>0);
+  assert.ok(lines.features.some(f=>f.properties.kind==='river'));
   const kinds=new Set(lines.features.map(f=>f.properties.kind));
   for(const kind of ['approach','road','context'])assert.ok(kinds.has(kind),kind);
 });

@@ -1,6 +1,7 @@
 bounds: [-103.999, 28.775, -102.591, 29.915]
 mask: big-bend-national-park
 overview:
+  northBankWash: true
   ground: plain
   washes: washes.geojson
   shadowStrength: 0.8

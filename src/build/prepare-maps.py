@@ -69,6 +69,12 @@ def terrain(spec, out, inset=None, wide=False):
             with rasterio.open(path) as src:
                 reproject(rasterio.band(src, 1), grid, dst_transform=transform,
                           dst_crs='EPSG:3857', resampling=method, init_dest_nodata=False)
+    if wide and style.get('northBankWash'):
+        from river import river_wash
+        lines = out/'lines.geojson'
+        data = json.loads(lines.read_text())
+        data['riverWash'] = river_wash(data['features'], bounds, elevation)
+        lines.write_text(json.dumps(data, separators=(',', ':')))
     mask = np.ones_like(cover)
     if spec.get('boundary'):
         ring = spec['boundary']

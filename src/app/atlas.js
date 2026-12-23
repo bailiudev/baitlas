@@ -1,6 +1,28 @@
 import L from 'leaflet';
 import {escapeHTML,versionedAsset} from './project-loader.js';
 
+function riverOverlay(map, wash, bounds, colors){
+  const pane=map.createPane('atlas-river');
+  pane.style.zIndex='205';
+  pane.style.pointerEvents='none';
+  const svg=L.SVG.create('svg');
+  svg.setAttribute('viewBox',`0 0 ${wash.width} ${wash.height}`);
+  svg.setAttribute('preserveAspectRatio','none');
+  for(const key of ['fill','line']){
+    const path=L.SVG.create('path');
+    path.setAttribute('d',wash[key]);
+    path.setAttribute('fill',key==='fill'?colors.riverWash:'none');
+    if(key==='line'){
+      path.setAttribute('stroke',colors.riverEdge);
+      path.setAttribute('stroke-width','2.65');
+      path.setAttribute('stroke-linejoin','round');
+      path.setAttribute('stroke-linecap','round');
+    }
+    svg.append(path);
+  }
+  return L.svgOverlay(svg,bounds,{pane:'atlas-river',interactive:false});
+}
+
 export function addAtlas(map,data,renderer){
   const {bounds:[west,south,east,north],colors,labels,insets}=data.map.atlas;
   const pane=map.createPane('atlas-relief');
@@ -29,6 +51,8 @@ export function addAtlas(map,data,renderer){
       renderer,interactive:false,filter:f=>f.properties.kind===kind
     }).addTo(map);
   }
+  const wash=data.basemap.riverWash;
+  const river=wash && riverOverlay(map,wash,[[south,west],[north,east]],colors);
   const labelColors={river:colors.river,territory:colors.road,village:colors.village};
   const names=labels.map(({point:[lon,lat],text,kind,angle=0,placement})=>L.marker([lat,lon],{
     interactive:false,keyboard:false,pane:'shadowPane',
@@ -43,7 +67,12 @@ export function addAtlas(map,data,renderer){
     linework.road.setStyle({color:colors.road,weight:zoom < 11 ? .85:1.6,opacity:zoom < 11 ? .44:.65});
     linework.approach.setStyle({color:colors.road,weight:zoom < 11 ? .85:1.6,opacity:zoom < 11 ? .572:.65});
     linework.trail.setStyle({color:colors.trail,weight:1.4,opacity:zoom < 11 ? 0:.76,dashArray:'3 4'});
-    linework.river.setStyle({color:colors.river,weight:Math.min(10,Math.max(2.5,zoom-6)),opacity:.92});
+    // Crossfade to the detailed hydrography before the wash obscures trails.
+    const overview=river ? Math.min(1,Math.max(0,12-zoom)) : 0;
+    if(overview) river.setOpacity(overview).addTo(map);
+    else river?.remove();
+    linework.river.setStyle({color:river?colors.riverEdge:colors.river,
+      weight:Math.min(10,Math.max(2.5,zoom-6)),opacity:.92*(1-overview)});
     names.forEach((marker,i)=>{
       const {min=0,max=18}=labels[i];
       if(zoom>=min&&zoom<=max) marker.addTo(map);
