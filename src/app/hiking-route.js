@@ -68,64 +68,65 @@ export function rankPhotoStops(photos, anchors, minGap=30){
   return stops;
 }
 
-// Use the nearest point on the recorded/estimated route to orient the leader.
-// Ignore remote segments: a photo taken off the road must keep its own location.
-function nearestSegment(point,paths){
-  let best=Infinity,foot;
-  for(const path of paths)for(let i=1;i<path.length;i++){
-    const a=path[i-1],b=path[i],dx=b.x-a.x,dy=b.y-a.y;
-    if(!dx&&!dy)continue;
-    const t=Math.max(0,Math.min(1,((point.x-a.x)*dx+(point.y-a.y)*dy)/(dx*dx+dy*dy)));
-    const x=a.x+t*dx,y=a.y+t*dy;
-    const d=(x-point.x)**2+(y-point.y)**2;
-    if(d<best){
-      best=d;
-      foot={x,y,angle:Math.atan2(dx,-dy),distance:Math.sqrt(d)};
-    }
-  }
-  return foot;
-}
-
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function crosses(a,b,c,d){
   const side=(p,q,r)=>(q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x);
   return side(a,b,c)*side(a,b,d)<0 && side(c,d,a)*side(c,d,b)<0;
 }
 
-// All coordinates are projected pixels at the current zoom. Leave well-spaced
-// stops alone, then try short normals on both sides before angled offsets.
+function clearance(p,a,b){
+  const dx=b.x-a.x,dy=b.y-a.y;
+  const t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1)));
+  return Math.hypot(a.x+t*dx-p.x,a.y+t*dy-p.y);
+}
+
+// Work in projected pixels. Only segments within leader length + symbol
+// clearance can affect a candidate, even on a very long GPS track.
+function nearbySegments(p,routes){
+  const segments=[];
+  for(const path of routes.values())for(let i=1;i<path.length;i++){
+    const a=path[i-1],b=path[i];
+    if(Math.min(a.x,b.x)>p.x+38||Math.max(a.x,b.x)<p.x-38||
+       Math.min(a.y,b.y)>p.y+38||Math.max(a.y,b.y)<p.y-38)continue;
+    segments.push([a,b]);
+  }
+  return segments;
+}
+
+// Lay out trailheads first, then photos in stable priority order. Never move
+// the GPS end of a leader. Crowded secondary stops can reappear on zoom.
 export function placePhotoStops(stops,anchors,routes,gap,obstacles=[]){
   const placed=[];
-  const paths=[...routes.values()];
-  for(const stop of stops){
-    const fits=p=>anchors.every(a=>distance(a,p)>=26) &&
-      obstacles.every(r=>p.x<r.left-10||p.x>r.right+10||p.y<r.top-10||p.y>r.bottom+10) &&
-      placed.every(other=>distance(other,p)>=gap);
-    if(fits(stop)){
-      placed.push({...stop,base:stop});
-      continue;
-    }
-    const near=nearestSegment(stop,[routes.get(stop.route)||[]]);
-    const base=near?.distance<=6?near:stop;
-    if(anchors.some(a=>distance(a,base)<8))continue;
-    let choice;
-    for(const length of [16,20,24]){
-      for(const turn of [0,Math.PI/6,-Math.PI/6,Math.PI/3,-Math.PI/3]){
-        for(const sign of [1,-1]){
-          const angle=(near?.angle??0)+turn;
-          const p={x:base.x+sign*length*Math.cos(angle),y:base.y+sign*length*Math.sin(angle)};
-          if(!fits(p)||placed.some(other=>crosses(base,p,other.base,other)))continue;
-          // A leader starting under a neighbouring disk needs a clear exit.
-          if(placed.some(other=>distance(other,base)<8&&distance(other,p)<gap+2))continue;
-          if((nearestSegment(p,paths)?.distance??Infinity)<10)continue;
-          choice={...stop,...p,base};
-          break;
-        }
-        if(choice)break;
+  const points=[...anchors,...stops];
+  const preferredLength=gap<29?16:19;
+  for(const [index,base] of points.entries()){
+    const primary=index<anchors.length;
+    const segments=nearbySegments(base,routes);
+    const nearby=points.slice(index+1).filter(q=>distance(base,q)<40);
+    let best,score=Infinity;
+    for(const length of [19,16,24])for(let i=0;i<16;i++){
+      const angle=i*Math.PI/8;
+      const p={x:base.x+length*Math.cos(angle),y:base.y+length*Math.sin(angle)};
+      const blocked=obstacles.some(r=>p.x>r.left-10&&p.x<r.right+10&&p.y>r.top-10&&p.y<r.bottom+10);
+      const collision=placed.some(q=>distance(p,q)<gap||clearance(p,q.base,q)<8||clearance(q,base,p)<8);
+      if(!primary&&(blocked||collision))continue;
+      let separation=14,intersection=false;
+      for(const [a,b] of segments){
+        separation=Math.min(separation,clearance(p,a,b));
+        if(crosses(base,p,a,b)&&clearance(base,a,b)>3)intersection=true;
       }
-      if(choice)break;
+      if(!primary&&separation<10)continue;
+      const crossing=placed.some(q=>crosses(base,p,q.base,q));
+      // Leave exits for nearby stops that have yet to be placed.
+      const crowding=nearby.filter(q=>distance(p,q)<15).length;
+      const cost=crowding*6+(i%2)*2+Number(collision)*1000+Number(blocked)*200+Number(intersection)*30+
+        Number(crossing)*60+Math.max(0,11-separation)*10+(14-separation)+Math.abs(preferredLength-length);
+      if(cost<score){
+        score=cost;
+        best={...base,...p,base};
+      }
     }
-    if(choice)placed.push(choice);
+    if(best)placed.push(best);
   }
   return placed;
 }

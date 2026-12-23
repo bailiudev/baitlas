@@ -101,19 +101,37 @@ test('photo stops retain GPS positions, reserve trail anchors and group insepara
   for(const stop of stops)assert.equal(stop.x,points[stop.id].x);
 });
 
-test('short leaders use opposite sides, collapse at higher zoom and hide blocked stops',()=>{
+test('short leaders keep GPS anchors, clear both sides of a road and persist at higher zoom',()=>{
   const route=new Map([['road',[{x:-100,y:0},{x:100,y:0}]]]);
   const stops=[0,15,18].map(x=>({x,y:0,route:'road'}));
   const placed=placePhotoStops(stops,[],route,25);
   assert.equal(placed.length,3);
-  assert.equal(placed[0].y,0);
+  assert.ok(placed.every(p=>Math.abs(p.y)>=10));
   assert.ok(placed[1].y*placed[2].y<0);
   for(const p of placed){
     assert.equal(p.base.y,0);
     assert.ok(Math.hypot(p.x-p.base.x,p.y-p.base.y)<=24);
   }
   const spread=placePhotoStops(stops.map(p=>({...p,x:p.x*10})),[],route,25);
-  assert.ok(spread.every(p=>p.x===p.base.x&&p.y===p.base.y));
-  assert.equal(placePhotoStops(stops,[{x:0,y:0}],route,25,
+  assert.equal(spread.length,3);
+  assert.ok(spread.every(p=>Math.hypot(p.x-p.base.x,p.y-p.base.y)>=15.99));
+  assert.equal(placePhotoStops(stops,[],route,25,
     [{left:-50,right:50,top:-50,bottom:50}]).length,0);
+});
+
+test('trail symbols get priority and share clearance with photo leaders at a junction',()=>{
+  const roads=new Map([
+    ['east',[{x:-60,y:0},{x:60,y:0}]],
+    ['north',[{x:0,y:-60},{x:0,y:60}]]
+  ]);
+  const trails=[{x:0,y:0},{x:4,y:2}];
+  const stops=[{x:20,y:0},{x:-24,y:0},{x:0,y:-20}];
+  const placed=placePhotoStops(stops,trails,roads,25);
+  assert.deepEqual(placed.slice(0,2).map(p=>p.base),trails);
+  assert.ok(placed.length>2);
+  for(const [i,p] of placed.entries()){
+    assert.ok(Math.min(Math.abs(p.x),Math.abs(p.y))>=10);
+    for(const q of placed.slice(i+1))assert.ok(Math.hypot(p.x-q.x,p.y-q.y)>=25);
+  }
+  assert.deepEqual(placePhotoStops(stops,trails,roads,25),placed);
 });

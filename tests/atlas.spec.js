@@ -455,7 +455,14 @@ test('Big Bend zoom keeps photo markers separated and restores the overview',asy
   if(testInfo.project.name==='desktop')expect(overview.length).toBe(15);
   else expect(overview.length).toBeGreaterThanOrEqual(10);
   expect(before.gap).toBeGreaterThan(23);
-  expect(before.lengths.length).toBeGreaterThan(0);
+  expect(before.lengths).toHaveLength(overview.length);
+  expect(Math.min(...before.lengths)).toBeGreaterThan(15.99);
+  const trails=page.locator('.trail-leader');
+  await expect(trails).toHaveCount(3);
+  for(const length of await trails.evaluateAll(lines=>lines.map(l=>l.getTotalLength()))){
+    expect(length).toBeGreaterThan(15.99);
+    expect(length).toBeLessThanOrEqual(24.01);
+  }
   expect(Math.max(...before.lengths)).toBeLessThanOrEqual(24.01);
   const scale=await reliefWidth(page);
   await page.locator('.leaflet-control-zoom-in').click();
@@ -465,7 +472,7 @@ test('Big Bend zoom keeps photo markers separated and restores the overview',asy
   const after=await layout();
   expect(after.gap).toBeGreaterThan(23);
   if(testInfo.project.name==='mobile')expect(await dots.count()).toBeGreaterThan(overview.length);
-  else expect(after.lengths.length).toBeLessThan(before.lengths.length);
+  expect(after.lengths).toHaveLength(await dots.count());
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
   await expect(page.locator('.leaflet-pan-anim')).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -483,15 +490,15 @@ test('Big Bend roadside photos replace the story in place',async({page},testInfo
   expect(initial).toBeLessThanOrEqual(15);
   await expect(dots.locator('svg [fill-rule="evenodd"]')).toHaveCount(initial);
   for(const icon of [dots.first(),page.locator('.trail-badge').first()]){
-    await expect(icon.locator('path:first-of-type')).toHaveCSS('stroke','none');
+    await expect(icon.locator('path')).toHaveCount(1);
     const glyph=icon.locator('path[fill-rule="evenodd"]');
-    await expect(glyph).toHaveCSS('fill','rgb(255, 255, 255)');
-    await expect(glyph).toHaveCSS('stroke','none');
+    await expect(glyph).toHaveCSS('fill',/rgb\(191, 129, 114\)|rgb\(114, 145, 170\)/);
+    await expect(glyph).toHaveCSS('stroke','rgb(255, 255, 255)');
   }
   await expect(dots.first().locator('svg')).toHaveCSS('width','16px');
   const leader=dots.locator('line').first();
   await expect(leader).toHaveCSS('stroke-width','1px');
-  await expect(leader).toHaveCSS('opacity','1');
+  await expect(leader).toHaveCSS('opacity','0.84');
   await expect(page.locator('.drive-dot[title]')).toHaveCount(0);
   const colors=await dots.locator('svg').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('color').toLowerCase()));
   expect(colors).toEqual(expect.arrayContaining(['#bf8172','#7291aa']));

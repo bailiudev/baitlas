@@ -120,6 +120,8 @@ Big Bend uses `subpages: true` in `maps/config.yaml`. Each chapter ID becomes a 
 
 Use `basemap: atlas` in a project’s `maps/config.yaml` and add a sibling `terrain.yaml`. Big Bend is a worked example. The palette in `data/shared/colors/hiking.json` maps semantic roles to shared pigments. Set a positive, one-based `day` on every atlas route in `maps/routes.yaml`. All segments for a day share its color, including `mode: drive`. The four colors in `dayCycle` repeat from day five. Selecting a trail dims drives to 22% and other hikes to 26%. Regenerate terrain when changing its pigments, source data, mask or bounds.
 
+Hiking chapters with `trailStats` use the trail symbol at their chapter anchor. Photo marker categories select a pictogram from `src/app/trip-symbol.js` (Architecture, Mountain, Road, Valley, Plain or Photo). The route supplies the color. The shared layout in `src/app/hiking-route.js` places trail symbols first and connects each visible symbol to its original coordinates with a short leader. Zooming in gives crowded stops more room to appear. No per-project pixel offsets are needed.
+
 To add a map footer, list the landscape colors in display order in `maps/terrain.yaml`. Each role comes from the shared hiking palette. Use `symbol: river` for a curved river sample.
 
 ```yaml

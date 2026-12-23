@@ -6,7 +6,7 @@ const clamp = (value, low, high) => Math.min(Math.max(value, low), high);
 const overlaps = (a, b) => a.left < b.right + 5 && a.right + 5 > b.left &&
   a.top < b.bottom + 5 && a.bottom + 5 > b.top;
 
-export function createMapLabels(container, map, getArea, onSelect, onPlaced) {
+export function createMapLabels(container, map, getArea, onSelect, onPlaced, trailOffsets) {
   const leaders = document.createElementNS(svgNS, 'svg');
   leaders.setAttribute('aria-hidden', 'true');
   container.append(leaders);
@@ -20,21 +20,14 @@ export function createMapLabels(container, map, getArea, onSelect, onPlaced) {
     const ordered = [...entries].sort((a, b) => Number(selected.has(b.id)) - Number(selected.has(a.id)));
     const anchors=ordered.filter(entry=>entry.badge).map(entry=>{
       const [lon,lat]=entry.coordinates;
-      return {...map.latLngToContainerPoint([lat,lon]),entry};
+      const {x,y}=map.latLngToContainerPoint([lat,lon]);
+      const {dx,dy}=trailOffsets.get(entry.id);
+      return {x:x+dx,y:y+dy,entry,base:{x,y}};
     });
-    // Keep the true GPS point while separating closely spaced trail badges.
-    for(let i=0;i<anchors.length;i++)for(const b of anchors.slice(i+1)){
-      const a=anchors[i];
-      const distance=Math.hypot(a.x-b.x,a.y-b.y);
-      if(distance>=23)continue;
-      const shift=(23-distance)/2;
-      const angle=Math.atan2(b.y-a.y,b.x-a.x);
-      a.x-=Math.cos(angle)*shift;
-      a.y-=Math.sin(angle)*shift;
-      b.x+=Math.cos(angle)*shift;
-      b.y+=Math.sin(angle)*shift;
+    for(const {x,y,base} of anchors){
+      occupied.push({left:x-10,right:x+10,top:y-10,bottom:y+10});
+      occupied.push({left:Math.min(x,base.x),right:Math.max(x,base.x),top:Math.min(y,base.y),bottom:Math.max(y,base.y)});
     }
-    for(const {x,y} of anchors)occupied.push({left:x-10,right:x+10,top:y-10,bottom:y+10});
     for (const {button, line, dot, badge, coordinates} of ordered) {
       const [lon, lat] = coordinates;
       const point=map.latLngToContainerPoint([lat, lon]);
@@ -63,9 +56,13 @@ export function createMapLabels(container, map, getArea, onSelect, onPlaced) {
         const side=nearest && nearest.x>x && nearest.x-x<150 ? -1 : 1;
         const offset=side<0?-width-16:16;
         candidates.unshift([x+offset,y-height/2],[x+offset,y-height-10],[x+offset,y+10]);
-        if(nearest&&Math.hypot(nearest.x-x,nearest.y-y)<50){
+        if(nearest&&Math.hypot(nearest.base.x-point.x,nearest.base.y-point.y)<65){
+          // Keep neighboring trail names in the same order as their icons.
+          // Start beyond both leaders so the text clears the route cluster.
+          const edge=Math.max(x,point.x,nearest.x,nearest.base.x)+16;
           const cy=nearest.y<y?y+6:y-height-6;
-          candidates.unshift([x+16,cy],[x+30,cy],[x+42,cy]);
+          candidates.unshift([edge,cy],[edge,nearest.y<y?y:y-height],
+            [x+16,cy],[x+30,cy],[x+42,cy]);
         }
       }
       const boxes=candidates.map(candidateBox);
@@ -91,9 +88,15 @@ export function createMapLabels(container, map, getArea, onSelect, onPlaced) {
         }
       }
       button.style.visibility = box ? '' : 'hidden';
-      line.style.visibility = box ? '' : 'hidden';
+      line.style.visibility = (badge ? visible : box) ? '' : 'hidden';
       dot.style.visibility = visible ? '' : 'hidden';
-      if(badge) dot.setAttribute('transform',`translate(${x} ${y})`);
+      if(badge){
+        dot.setAttribute('transform',`translate(${x} ${y})`);
+        line.setAttribute('x1',point.x);
+        line.setAttribute('y1',point.y);
+        line.setAttribute('x2',x);
+        line.setAttribute('y2',y);
+      }
       else {
         dot.setAttribute('cx', x);
         dot.setAttribute('cy', y);
@@ -102,6 +105,7 @@ export function createMapLabels(container, map, getArea, onSelect, onPlaced) {
       occupied.push(box);
       button.style.left = box.left + 'px';
       button.style.top = box.top + 'px';
+      if(badge)continue;
       line.setAttribute('x1', point.x);
       line.setAttribute('y1', point.y);
       line.setAttribute('x2', clamp(x, box.left, box.right));
@@ -157,7 +161,7 @@ export function createMapLabels(container, map, getArea, onSelect, onPlaced) {
         }
         leaders.append(line, dot);
         if(badge){
-          line.style.display='none';
+          line.classList.add('trail-leader');
           dot.classList.add('trail-badge');
           dot.innerHTML=`<rect x="-11" y="-11" width="22" height="22" fill="transparent"/><g transform="translate(-8 -8)">${tripSymbol('Trail')}</g>`;
           dot.addEventListener('click',()=>onSelect(kind,id));

@@ -1,16 +1,15 @@
-// White pictograms on a 16-unit ink disk.
+// M3 pictograms share the route ink and a narrow, opaque paper edge.
 const shapes = {
-  Trail: 'M11 4a1.25 1.25 0 1 1-2.5 0A1.25 1.25 0 0 1 11 4Z M4 8l2.5-2.8 2.4.3 1.4 2 2 .6-.4 1.3-2.5-.7-1-1.2-.6 2 2 1.2.8 2.8-1.6.3-.7-2.1-1.7-.9-2.2 2.5-1.2-1 2.7-3.2.5-2-1.5 1.7Z',
-  Architecture: 'M4.5 7 8 4l3.5 3v4H9V8.8H7V11H4.5Z',
-  Mountain: 'M3 10.5 6.7 5l2.1 3.2L10.5 6l2.5 4.5Z',
-  Road: 'M3.2 12 7 4h.6L6 12Zm6.8 0L8.4 4H9l3.8 8Z',
-  Valley: 'M3 5h3l2 5 2-5h3l-2 6H5Z',
-  Plain: 'M4.5 8.8a3.5 3.5 0 0 1 7 0ZM3 10h10v1.4H3Z',
-  Photo: 'M3 5.6h2.5L6.5 4h3l1 1.6H13v6H3Z M10 8.5a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z'
+  Trail: 'M-7 5L0-6.6 7 5ZM-2.5.7L-.5-.4 1.1 1 2.4.6 0-3.6Z',
+  Architecture: 'M-6-.8L0-6 6-.8H4.8V5H1.4V1H-1.4V5H-4.8V-.8Z',
+  Mountain: 'M-7 4.2L-1.9-4.8 1.1.4 3.6-3 7 4.2Z',
+  Road: 'M-6 5L-2-5H-.55L-1.5 5ZM1.5 5L.55-5H2L6 5Z',
+  Valley: 'M-6.5-4.5H-3L0 1.7 3-4.5H6.5L3 4.5H-3Z',
+  Plain: 'M-5 1A5 5 0 0 1 5 1ZM-6.5 2.5H6.5V4.6H-6.5Z',
+  Photo: 'M-6-3H-3L-2-5H2L3-3H6V5H-6ZM2.5.8a2.5 2.5 0 1 0-5 0 2.5 2.5 0 1 0 5 0Z'
 };
 
 export function tripSymbol(category) {
   const shape=Object.hasOwn(shapes,category)?shapes[category]:shapes.Photo;
-  return `<path fill="currentColor" d="M.5 8a7.5 7.5 0 1 0 15 0 7.5 7.5 0 1 0-15 0Z"/>
-    <path fill="var(--atlas-routeCasing, white)" fill-rule="evenodd" d="${shape}"/>`;
+  return `<path transform="translate(8 8)" fill="currentColor" fill-rule="evenodd" stroke="var(--atlas-routeCasing, white)" stroke-width="2.25" stroke-linejoin="round" paint-order="stroke fill" d="${shape}"/>`;
 }

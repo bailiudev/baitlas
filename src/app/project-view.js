@@ -119,7 +119,7 @@ export function renderProject(container,data) {
   const labels=createMapLabels(labelLayer,map.map,focusRect,(kind,id)=>{
     if(kind==='chapter') selectChapter(id);
     else selectPlace(id);
-  },footer?.avoidLabels);
+  },footer?.avoidLabels,map.trailOffsets);
   root.querySelector('.leaflet-control-zoom').prepend(reset);
 
   function focusRect(reserve=footerSpace){

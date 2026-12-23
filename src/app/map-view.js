@@ -142,13 +142,15 @@ export function createMap(element,data,{onChapter,onPhoto}) {
   }
   const photoMinZoom=config.photoMinZoom??14;
   const projectMax=coords=>map.project(latLng(coords),zoom.max);
-  const anchors=(config.subpages?config.chapters||[]:[]).map(c=>projectMax(c.anchor));
+  const trails=(config.chapters||[]).filter(c=>c.trailStats);
+  const anchors=trails.map(c=>projectMax(c.anchor));
+  const trailOffsets=new Map();
   const stops=rankPhotoStops(
     photoFeatures.map(f=>({id:f.properties.id,...projectMax(f.geometry.coordinates)})),
     anchors
   );
   const photoGroups=new Map(stops.map(stop=>[stop.id,stop.ids]));
-  const routes=new Map(features.features.filter(f=>f.properties.kind==='route'&&photoFeatures.length)
+  const routes=new Map(features.features.filter(f=>f.properties.kind==='route'&&(photoFeatures.length||anchors.length))
     .map(f=>[f.properties.id,f.geometry.coordinates.map(projectMax)]));
   const updatePhotos=()=>{
     const remaining=new Set(photoMarkers.keys());
@@ -170,9 +172,18 @@ export function createMap(element,data,{onChapter,onPhoto}) {
       .map(l=>{
         const {x,y}=map.project(latLng(l.point));
         const halfWidth=l.text.length*3+6;
-        return {left:x-halfWidth,right:x+halfWidth,top:y-7,bottom:y+7};
+        return {left:x-halfWidth,right:x+halfWidth,top:y-10,bottom:y+10};
       });
-    const arrange=points=>placePhotoStops(points,anchors.map(scaled),screenRoutes,gap,obstacles);
+    const primary=chapter?[]:anchors.map(scaled);
+    const arrange=points=>{
+      const positions=placePhotoStops(points,primary,screenRoutes,gap,obstacles);
+      trailOffsets.clear();
+      primary.forEach((base,i)=>{
+        const {x,y}=positions[i];
+        trailOffsets.set(trails[i].id,{dx:x-base.x,dy:y-base.y});
+      });
+      return positions.slice(primary.length);
+    };
     let layout=arrange(candidates);
     const selected=candidates.find(p=>selectedPhotos.includes(p.id));
     if(selected&&!layout.some(p=>p.id===selected.id)){
@@ -261,7 +272,7 @@ export function createMap(element,data,{onChapter,onPhoto}) {
   map.on('zoomend',updateBounds);
   const observer=new ResizeObserver(()=>{map.invalidateSize({pan:false});});observer.observe(element);
   return {
-    map,fit(){fitBounds(chapterBounds());},updateBounds,
+    map,trailOffsets,fit(){fitBounds(chapterBounds());},updateBounds,
     setChapter(next){
       if(chapter===next)return;
       chapter=next;
