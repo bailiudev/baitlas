@@ -38,20 +38,28 @@ def pencil_relief(elevation, metres, transform, mask, cover, tints, color, spec,
     y, x = np.ogrid[:h, :w]
     x, y = x.astype('float32')/w, y.astype('float32')/h
     fade = ramp(np.minimum(np.minimum(x, 1-x), np.minimum(y, 1-y))/.062)
-    focus = smooth(mask.astype('float32'), .9)
+    focus = smooth(mask.astype('float32'), .9) if mask is not None else None
     # Thin the strokes as the ground resolution increases. Suppress broad
     # patches between ridge lines when a trail fills the viewport.
-    ink = ridge_ink(elevation, metres, .6 if inset else 1)
+    # Use narrower strokes on the coarser regional grid.
+    ink = ridge_ink(elevation, metres, .6 if inset or mask is None else 1)
     if inset:
         ink = .56*ink + .66*np.maximum(ink-smooth(ink, 3), 0)
     ink *= spec.get('shadowStrength', .8)
     # Taper broken pencil marks along steep faces outside the park.
     exterior = None
-    if not mask.all():
-        dy, dx = np.gradient(smooth(elevation, 6), metres)
+    if mask is None or not mask.all():
+        dy, dx = np.gradient(smooth(elevation, 3 if mask is None else 6), metres)
         slope = np.hypot(dx, dy)
         edge = ramp(1-abs(slope-.21)/(.002+np.hypot(*np.gradient(slope))*1.6))
         exterior = edge*ramp(.49-2*(dx+dy))
+    gain = spec.get('exteriorStrength', .65) / .65
+    paper = color('exteriorPaper')
+    def outside(i):
+        return paper[i] - gain*(ink*(36, 39, 41)[i] + exterior*(12, 13, 14)[i])
+    # The outer sheet contains only terrain and reaches its edges at full strength.
+    if mask is None:
+        return Image.fromarray(np.clip(np.stack([outside(i) for i in range(3)], -1), 0, 255).astype('uint8'))
     washes = spec.get('washes')
     if washes:
         # Optional editorial polygons are layered in drawing order.
@@ -64,9 +72,7 @@ def pencil_relief(elevation, metres, transform, mask, cover, tints, color, spec,
     else:
         forest = smooth((cover == 10).astype('float32'), 10)
     rgb = np.empty((h, w, 3), 'uint8')
-    # The exterior ink coefficients were calibrated at 65% strength.
-    gain = spec.get('exteriorStrength', .65) / .65
-    for i, paper in enumerate(color('exteriorPaper')):
+    for i, background in enumerate(paper):
         if washes:
             base = smooth(colors[:, i][zones], 3)
         else:
@@ -74,10 +80,9 @@ def pencil_relief(elevation, metres, transform, mask, cover, tints, color, spec,
         tint = (1-forest)*color('shadow')[i] + forest*color('forestShadow')[i]
         inside = base - ink*tint
         if exterior is not None:
-            outside = paper - gain*(ink*(36, 39, 41)[i] + exterior*(12, 13, 14)[i])
-            inside = inside*focus + outside*(1-focus)
+            inside = inside*focus + outside(i)*(1-focus)
         # Blend inset edges into the underlying map, never into a white frame.
-        value = inside if inset else paper + fade*(inside-paper)
+        value = inside if inset else background + fade*(inside-background)
         rgb[:, :, i] = np.clip(value, 0, 255)
     image = Image.fromarray(rgb)
     if inset:

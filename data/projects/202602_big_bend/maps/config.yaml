@@ -3,7 +3,7 @@ source:
   title: Copernicus DEM GLO-30 and USGS 3DEP
   url: https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM
   license: Copernicus DEM public licence and USGS public domain
-  datasets: [GLO-30, USGS-3DEP, NHD, TIGER-2025, NPS-Trails]
+  datasets: [GLO-30, GLO-90, USGS-3DEP, NHD, TIGER-2025, NPS-Trails]
   location: maps/atlas/
   note: Generalized landscape colors and shaded relief for storytelling. All views share the same illustrative landscape boundaries. Not for navigation.
 zoom:

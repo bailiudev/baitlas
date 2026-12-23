@@ -27,6 +27,10 @@ sources:
     notice: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
     mapCredit: Relief · Copernicus DEM GLO-30
     url: https://registry.opendata.aws/copernicus-dem/
+  - title: Copernicus DEM GLO-90
+    mapCredit: Regional relief · Copernicus DEM GLO-90
+    notice: produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
+    url: https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM
   - title: USGS 3DEP · 1/3 arc-second elevation model
     mapCredit: Relief · USGS 3DEP
     url: https://www.usgs.gov/3d-elevation-program

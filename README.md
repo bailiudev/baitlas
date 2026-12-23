@@ -141,6 +141,10 @@ npm run build
 
 Omit the project ID to regenerate all configured maps. The first preparation uses curl and caches downloads by URL in ignored `.atlas-cache/`. Keep the generated `maps/atlas/` assets with the project. Refresh cached inputs when upstream data changes in place.
 
+The overview in `maps/config.yaml` determines the area to frame. The bounds in `maps/terrain.yaml` define the high-resolution artwork. The generator simulates phone, tablet and desktop views with the story and legend open and closed, then adds 15% on each side for the surrounding relief. Include Copernicus GLO-90 in the project credits. An optional `regionalRiver` ArcGIS GeoJSON query can extend the river beyond the artwork.
+
+Run `npm run prepare-maps -- --region-only 202602_big_bend` to regenerate just `region.webp` and `region.json`, then run `npm run build`. Keep the viewport examples in `src/build/atlas_coverage.py` in sync with changes to the map layout.
+
 - Set bounds as west, south, east, north in degrees, including a margin around the view. Use an optional region ID as the mask. Unmasked projects retain color throughout.
 - The renderer reprojects Copernicus GLO-30 and ESA WorldCover 2021 to Web Mercator. Override WorldCover class numbers in `cover` for local ecology. Big Bend uses an interpretive highland tint and warm bare ground. These are illustrative colors, not a geology survey.
 - Supply vector URLs by role (road, trail, river) as line GeoJSON or a Census TIGER roads ZIP. Configure suitable regional queries and credits for each new project. Labels use longitude, latitude and optional zoom limits.

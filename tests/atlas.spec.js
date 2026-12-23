@@ -668,7 +668,7 @@ test('atlas footer fits the map, keeps swatches outlined and opens source credit
   await expect(credits).toHaveCSS('background-color','rgb(255, 255, 255)');
   await expect(credits).toHaveCSS('border-top-width','0px');
   await expect(credits).toContainText('produced using Copernicus WorldDEM-30');
-  await expect(credits.locator('a')).toHaveCount(6);
+  await expect(credits.locator('a')).toHaveCount(7);
   await page.keyboard.press('Escape');
   await expect(credits).toBeHidden();
   await expect(toggle).toBeFocused();
@@ -678,4 +678,46 @@ test('atlas footer fits the map, keeps swatches outlined and opens source credit
   await page.goto(bigBend+'lost_mine/');
   await toggle.click();
   await expect(credits).toContainText('National Park Service');
+});
+
+test('regional terrain covers the viewport through story, reset, rotation and zoom changes',async({page},testInfo)=>{
+  const mobile=testInfo.project.name==='mobile';
+  const sizes=mobile?[[390,844],[844,390],[320,660],[568,320],[360,840],[430,932]]
+    :[[768,1024],[1024,768],[1440,900],[1920,1080],[2560,1080]];
+  const covered=async()=>{
+    await expect(page.locator('.leaflet-zoom-anim,.leaflet-pan-anim')).toHaveCount(0);
+    await expect.poll(()=>page.evaluate(()=>{
+      const images=[...document.querySelectorAll('.atlas-region,.atlas-core')];
+      return images.some(img=>{
+        const r=img.getBoundingClientRect();
+        const margin=img.classList.contains('atlas-core')?.062:0;
+        return img.naturalWidth>0 && r.left+margin*r.width<=1 && r.top+margin*r.height<=1 &&
+          r.right-margin*r.width>=innerWidth-1 && r.bottom-margin*r.height>=innerHeight-1;
+      });
+    })).toBe(true);
+  };
+  await openCanvas(page,bigBend);
+  for(const [width,height] of sizes){
+    await page.setViewportSize({width,height});
+    await page.locator('#reset-map').click();
+    await covered();
+    await page.locator('.note-collapse').click();
+    await covered();
+    await page.locator('#reset-map').click();
+    await covered();
+    await page.locator('.note-expand').click();
+  }
+  const zoomOut=page.locator('.leaflet-control-zoom-out');
+  for(let i=0;i<8 && await zoomOut.getAttribute('aria-disabled')!=='true';i++){
+    await zoomOut.click();
+    await covered();
+  }
+  await expect(zoomOut).toHaveAttribute('aria-disabled','true');
+  await page.mouse.move(120,160);
+  await page.mouse.down();
+  await page.mouse.move(350,400,{steps:10});
+  await page.mouse.up();
+  await covered();
+  await page.locator('#reset-map').click();
+  await covered();
 });

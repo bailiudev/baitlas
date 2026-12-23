@@ -15,6 +15,7 @@ import shapefile
 from shapely.geometry import Polygon, box, shape, mapping
 import yaml
 from relief import pencil_relief
+from atlas_coverage import coverage_bounds, regional_relief
 
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / '.atlas-cache'
@@ -30,21 +31,24 @@ def download(url):
     filename = hashlib.sha256(url.encode()).hexdigest() + Path(url.split('?')[0]).suffix
     path = CACHE / filename
     if not path.exists():
+        if url.startswith('https://copernicus-dem-90m.s3.amazonaws.com/'):
+            url = url.replace('.s3.amazonaws.com/', '.s3.eu-central-1.amazonaws.com/')
         tmp = path.with_suffix('.part')
         subprocess.run(['curl', '-fsSL', '--retry', '3', '-o', tmp, url], check=True)
         tmp.replace(path)
     return path
 
 
-def tiles(bounds, step):
+def tiles(bounds, step, regional=False):
     west, south, east, north = bounds
     for lat in range(math.floor(south / step)*step, math.ceil(north), step):
         for lon in range(math.floor(west / step)*step, math.ceil(east), step):
             y = f"{'N' if lat >= 0 else 'S'}{abs(lat):02}"
             x = f"{'E' if lon >= 0 else 'W'}{abs(lon):03}"
             if step == 1:
-                name = f'Copernicus_DSM_COG_10_{y}_00_{x}_00_DEM'
-                yield download(f'https://copernicus-dem-30m.s3.amazonaws.com/{name}/{name}.tif')
+                size, code = (90, 30) if regional else (30, 10)
+                name = f'Copernicus_DSM_COG_{code}_{y}_00_{x}_00_DEM'
+                yield download(f'https://copernicus-dem-{size}m.s3.amazonaws.com/{name}/{name}.tif')
             else:
                 yield download(f'https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_{y}{x}_Map.tif')
 
@@ -122,8 +126,43 @@ def vectors(spec, out):
     (out/'lines.geojson').write_text(json.dumps(dict(type='FeatureCollection', features=features), separators=(',',':')))
 
 
+def regional_vectors(spec, bounds):
+    from shapely.ops import unary_union, linemerge
+    outside = box(*bounds).difference(box(*spec['bounds']))
+    result = []
+
+    def extend(kind, lines):
+        if not lines:
+            return
+        merged = unary_union(lines)
+        if merged.geom_type == 'MultiLineString':
+            merged = linemerge(merged)
+        part = merged.intersection(outside).simplify(.0008)
+        if not part.is_empty:
+            result.append(dict(type='Feature', properties=dict(kind=kind), geometry=mapping(part)))
+
+    if spec.get('regionalRiver'):
+        lines = []
+        url = spec['regionalRiver']
+        while True:
+            page = json.loads(download(url).read_text())
+            if not page.get('features'):
+                raise ValueError('Missing regional river geometry')
+            lines.extend(shape(f['geometry']) for f in page['features'])
+            if not page.get('exceededTransferLimit'):
+                break
+            url = spec['regionalRiver'] + '&resultOffset=' + str(len(lines))
+        extend('regionalRiver', lines)
+    if spec.get('approachRoads') and spec['vectors']['road'].endswith('.zip'):
+        with shapefile.Reader(str(download(spec['vectors']['road']))) as roads:
+            extend('approach', [shape(r.shape.__geo_interface__) for r in roads.iterShapeRecords(bbox=bounds)
+                                if r.record.FULLNAME in spec['approachRoads']])
+    return result
+
+
 for config in sorted((ROOT/'data').glob('projects/*/maps/terrain.yaml')):
-    if sys.argv[1:] and config.parents[1].name not in sys.argv[1:]:
+    projects = [arg for arg in sys.argv[1:] if arg != '--region-only']
+    if projects and config.parents[1].name not in projects:
         continue
     spec = yaml.safe_load(config.read_text())
     out = config.parent/'atlas'
@@ -131,6 +170,12 @@ for config in sorted((ROOT/'data').glob('projects/*/maps/terrain.yaml')):
     if spec.get('mask'):
         regions = yaml.safe_load((config.parent/'regions.yaml').read_text())['regions']
         spec['boundary'] = next(r['boundary'] for r in regions if r['id'] == spec['mask'])
+    bounds = coverage_bounds(yaml.safe_load((config.parent/'config.yaml').read_text()), spec['bounds'])
+    regional_relief(bounds, tiles(bounds, 1, regional=True), out, spec.get('overview', {}), color)
+    region = dict(bounds=bounds, features=regional_vectors(spec, bounds))
+    (out/'region.json').write_text(json.dumps(region, separators=(',', ':'))+'\n')
+    if '--region-only' in sys.argv:
+        continue
     vectors(spec, out)
     wide = spec.get('overview', {})
     if wide.get('washes'):

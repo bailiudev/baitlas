@@ -14,6 +14,7 @@ overview:
   exteriorStrength: 1.0
 cover: {20: desert, 60: bareDesert}
 approachRoads: [US Hwy 385, State Hwy 118, FM 170 Hwy, Ranch Rd 170, Marathon Rd, Terlingua Ghost Town Rd]
+regionalRiver: https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/6/query?geometry=-107.5,27,-99,31.5&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&where=gnis_name%3D%27Rio%20Grande%27&outFields=gnis_name&outSR=4326&geometryPrecision=5&f=geojson
 vectors:
   road: https://www2.census.gov/geo/tiger/TIGER2025/ROADS/tl_2025_48043_roads.zip
   river: https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/6/query?geometry=-103.99,28.87,-102.6,29.82&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&where=gnis_name%3D%27Rio%20Grande%27&outFields=gnis_name&outSR=4326&geometryPrecision=5&f=geojson

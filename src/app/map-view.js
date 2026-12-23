@@ -30,7 +30,9 @@ export function createMap(element,data,{onChapter,onPhoto}) {
   const atlas=config.atlas;
   const zoom=config.zoom||{min:3,max:9,selected:6};
   const extent=L.latLngBounds(config.extent.map(latLng));
-  const map=L.map(element,{zoomControl:false,attributionControl:!!(config.attribution||config.tileLayer),preferCanvas:true,minZoom:zoom.min,maxZoom:zoom.max,zoomSnap:0.25,maxBounds:extent,maxBoundsViscosity:config.tileLayer?1:0.8,scrollWheelZoom:!!config.photoMinZoom});
+  const region=atlas?.region;
+  const coverage=region && L.latLngBounds([region[1],region[0]],[region[3],region[2]]);
+  const map=L.map(element,{zoomControl:false,attributionControl:!!(config.attribution||config.tileLayer),preferCanvas:true,minZoom:zoom.min,maxZoom:zoom.max,zoomSnap:0.25,maxBounds:extent,maxBoundsViscosity:coverage||config.tileLayer?1:0.8,scrollWheelZoom:!!config.photoMinZoom});
   if(atlas){
     element.style.setProperty('--atlas-exterior',atlas.colors.exteriorPaper);
     element.style.setProperty('--atlas-routeCasing',atlas.colors.routeCasing);
@@ -206,6 +208,10 @@ export function createMap(element,data,{onChapter,onPhoto}) {
   let padding={top:90,right:35,bottom:90,left:35};
   const fitOptions=()=>({paddingTopLeft:[padding.left,padding.top],paddingBottomRight:[padding.right,padding.bottom],animate:false});
   function updateBounds() {
+    if(coverage){
+      map.setMaxBounds(coverage);
+      return;
+    }
     // The viewport includes the area under the story panel. Keep the exposed map within the extent.
     const level=map.getZoom();
     const northWest=map.project(extent.getNorthWest(),level).subtract([padding.left,padding.top]);
@@ -262,7 +268,17 @@ export function createMap(element,data,{onChapter,onPhoto}) {
       renderAreas();
       updatePhotos();
     },
-    setPadding(next){padding=next;},
+    setPadding(next){
+      padding=next;
+      if(!coverage)return;
+      // Leaflet clamps getBoundsZoom to the previous minimum. Compute from
+      // projected pixels so rotating back can lower the minimum again.
+      const size=map.getSize();
+      const span=map.project(coverage.getSouthEast(),0).subtract(map.project(coverage.getNorthWest(),0));
+      const scale=Math.max((size.x+4)/span.x,(size.y+4)/span.y);
+      const step=map.options.zoomSnap;
+      map.setMinZoom(Math.max(zoom.min,Math.ceil(Math.log2(scale)/step)*step));
+    },
     photoGroup(id){return photoGroups.get(id)||[id];},
     highlightPhotos(ids){
       selectedPhotos=ids;

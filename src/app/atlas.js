@@ -28,6 +28,22 @@ export function addAtlas(map,data,renderer){
   const pane=map.createPane('atlas-relief');
   pane.style.zIndex='190';
   pane.style.pointerEvents='none';
+  const [w,s,e,n]=data.map.atlas.region;
+  const background=L.imageOverlay(versionedAsset(`resources/projects/${data.project.id}/maps/atlas/region.webp`),
+    [[s,w],[n,e]],{pane:'atlas-relief',alt:'',className:'atlas-region'});
+  // Avoid requesting regional relief on trail pages that fit inside the core.
+  const core=L.latLngBounds([south,west],[north,east]).pad(-.065);
+  function updateBackground(){
+    if(!map.hasLayer(background)&&!core.contains(map.getBounds()))background.addTo(map).bringToBack();
+  }
+  // The initial setView is a placeholder until the story has been measured.
+  // Coalesce it with the first fit before requesting an extra image.
+  let frame;
+  map.on('moveend',()=>{
+    cancelAnimationFrame(frame);
+    frame=requestAnimationFrame(updateBackground);
+  });
+  map.on('unload',()=>cancelAnimationFrame(frame));
   const images={};
   const closeups=insets.map(([w,s,e,n],i)=>L.imageOverlay(
     versionedAsset(`resources/projects/${data.project.id}/maps/atlas/inset-${i}.webp`),
@@ -42,11 +58,11 @@ export function addAtlas(map,data,renderer){
   function relief(){
     const level=map.getZoom()>=11?'detail':'overview';
     images[level]??=L.imageOverlay(versionedAsset(`resources/projects/${data.project.id}/maps/atlas/${level}.webp`),
-      [[south,west],[north,east]],{pane:'atlas-relief',alt:''});
+      [[south,west],[north,east]],{pane:'atlas-relief',alt:'',className:'atlas-core'});
     images[level].addTo(map).bringToFront();
   }
   const linework={};
-  for(const kind of ['road','trail','river','context','approach']){
+  for(const kind of ['road','trail','river','regionalRiver','context','approach']){
     linework[kind]=L.geoJSON(data.basemap,{
       renderer,interactive:false,filter:f=>f.properties.kind===kind
     }).addTo(map);
@@ -71,6 +87,7 @@ export function addAtlas(map,data,renderer){
     const overview=river ? Math.min(1,Math.max(0,12-zoom)) : 0;
     if(overview) river.setOpacity(overview).addTo(map);
     else river?.remove();
+    linework.regionalRiver.setStyle({color:colors.riverEdge,weight:Math.min(10,Math.max(1.4,2.65*2**(zoom-10.5))),opacity:.95});
     linework.river.setStyle({color:river?colors.riverEdge:colors.river,
       weight:Math.min(10,Math.max(2.5,zoom-6)),opacity:.92*(1-overview)});
     names.forEach((marker,i)=>{

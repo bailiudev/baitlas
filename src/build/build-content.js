@@ -62,8 +62,10 @@ for(const entry of (await readdir(projectsDir,{withFileTypes:true})).sort((a,b)=
       if(!Object.hasOwn(colors,role)||typeof label!=='string'||!label.trim()||
          (symbol!==undefined && symbol!=='river'))throw new Error('Invalid atlas legend for '+id);
     }
-    map.atlas={colors,bounds,labels,legend,insets:insets.map(item=>item.bounds)};
-    for(const level of ['overview','detail',...insets.map((_,i)=>'inset-'+i)]){
+    const region=JSON.parse(await read(path.join(dir,'maps/atlas/region.json')));
+    basemap.features.push(...region.features);
+    map.atlas={colors,bounds,region:region.bounds,labels,legend,insets:insets.map(item=>item.bounds)};
+    for(const level of ['region','overview','detail',...insets.map((_,i)=>'inset-'+i)]){
       const file='maps/atlas/'+level+'.webp';
       await access(path.join(dir,file));
       runtimeAssets.add(file);

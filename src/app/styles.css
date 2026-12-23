@@ -277,3 +277,14 @@ body[data-page="home"] .site-footer{display:none}
 .trip-note p,.trip-photo p{margin:0 0 14px}
 .trip-note ul{padding-left:1.3em}
 .trip-note li{margin-bottom:12px}
+
+/* Blend the original paper fade into the lower-resolution regional terrain. */
+.atlas-core{
+  mask-image:linear-gradient(to right,transparent,#000 6.2%,#000 93.8%,transparent),
+             linear-gradient(to bottom,transparent,#000 6.2%,#000 93.8%,transparent);
+  mask-composite:intersect;
+}
+@media(max-height:370px) and (orientation:landscape){
+  .project-canvas[data-layout="stack"] .leaflet-top.leaflet-right{top:calc(48px + env(safe-area-inset-top,0px))}
+  .project-canvas[data-layout="stack"] .leaflet-control-zoom > :is(a,button){height:33px!important;line-height:33px!important}
+}
