@@ -6,7 +6,7 @@ import 'leaflet/dist/leaflet.css';
 import {escapeHTML as h} from './project-loader.js';
 const latLng=c=>[c[1],c[0]];
 // Leaflet normally rounds projected points to whole pixels. Keep fractional
-// coordinates so adjacent 1.3 px lanes stay aligned at every zoom level.
+// coordinates so the narrow white gaps stay aligned at every zoom level.
 const RoadLine=L.Polyline.extend({
   _projectLatlngs(points,rings,bounds){
     const origin=this._map.getPixelOrigin();
@@ -57,13 +57,13 @@ export function createMap(element,data,{onChapter,onPhoto}) {
   const chapterByFeature=new Map((config.chapters||[]).flatMap(chapter=>chapter.features.map(id=>[id,chapter])));
   const featureById=new Map(features.features.map(feature=>[feature.properties.id,feature]));
   let chapter=null;
-  const areaStyle=({properties:p},casingColor)=>{
+  const areaStyle=({properties:p},casingColor,laneCount)=>{
     const owner=chapterByFeature.get(p.id);
     const muted=data.trail ? !data.trail.features.includes(p.id)
       : chapter ? owner!==chapter : owner?.regionalPhotos&&p.kind==='region';
     if(atlas){
       if(p.kind==='region')return {color:p.color,weight:1,opacity:.37,fill:true,fillOpacity:0};
-      return hikingRouteStyle(p,muted,casingColor);
+      return hikingRouteStyle(p,muted,casingColor,laneCount);
     }
     if(p.kind==='region')return {color:p.color,fillColor:p.color,weight:1.3,opacity:muted?0.26:0.65,fillOpacity:muted?0.06:0.12};
     return {color:p.color,weight:p.mode==='drive'?2:3.5,opacity:muted?0.25:0.93,dashArray:p.mode==='drive'?'6 6':config.tileLayer?null:'7 5'};
@@ -82,17 +82,17 @@ export function createMap(element,data,{onChapter,onPhoto}) {
     const roadLine=(path,style,offset=0)=>new RoadLine(path.map(latLng),{
       ...style,offset,renderer:areaRenderer,interactive:false,smoothFactor:0
     }).addTo(areas);
-    // Paint every casing first so white never separates the two day colors.
+    // One white casing supplies both outer borders and the gaps between days.
     for(const {path,routes} of roads){
-      roadLine(path,areaStyle({properties:routes[0]},atlas.colors.routeCasing));
+      roadLine(path,areaStyle({properties:routes[0]},atlas.colors.routeCasing,routes.length));
     }
     if(atlas) L.geoJSON(features,{
       filter:f=>!isDrive(f)&&f.properties.kind==='route',renderer:areaRenderer,interactive:false,
       style:f=>areaStyle(f,atlas.colors.routeCasing)
     }).addTo(areas);
     for(const {path,routes} of roads){
-      for(const {route,weight,offset} of driveLanes(routes)){
-        roadLine(path,{...areaStyle({properties:route}),weight},offset);
+      for(const {route,offset} of driveLanes(routes)){
+        roadLine(path,areaStyle({properties:route}),offset);
       }
     }
     for(const kind of ['region','route']) L.geoJSON(ordered,{

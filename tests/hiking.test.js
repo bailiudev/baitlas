@@ -32,7 +32,7 @@ test('Big Bend distinguishes approach roads and exterior paper from the journey'
   for(const kind of ['approach','road','context'])assert.ok(kinds.has(kind),kind);
 });
 
-test('Big Bend uses solid equal-width tracks with muted inactive layers',async()=>{
+test('Big Bend uses wider solid hiking tracks with muted inactive layers',async()=>{
   const data=JSON.parse(await readFile(new URL('../dist/resources/projects/202602_big_bend/project.json',import.meta.url)));
   const routes=data.features.features.map(f=>f.properties).filter(p=>p.kind==='route');
   assert.deepEqual(Object.fromEntries(routes.map(p=>[p.id,p.color])),{
@@ -40,10 +40,10 @@ test('Big Bend uses solid equal-width tracks with muted inactive layers',async()
   });
   for(const route of routes){
     const style=hikingRouteStyle(route,false);
-    assert.deepEqual(style,{color:route.color,weight:2.6,opacity:1,dashArray:null});
+    assert.deepEqual(style,{color:route.color,weight:route.mode==='drive'?2.6:4.6,opacity:1,dashArray:null});
     assert.equal(data.map.atlas.colors.routeCasing,'#FFFFFF');
     assert.deepEqual(hikingRouteStyle(route,false,data.map.atlas.colors.routeCasing),
-      {...style,color:'#FFFFFF',weight:4});
+      {...style,color:'#FFFFFF',weight:route.mode==='drive'?4:6});
     assert.deepEqual(hikingRouteStyle(route,true),{...style,opacity:route.mode==='drive'?0.22:0.26});
   }
 });
@@ -62,11 +62,9 @@ test('Big Bend has 15 roadside stops, 29 hiking photos and two closed drives wit
   assert.ok(sections.some(s=>s.routes.length===1));
   for(const {routes} of sections){
     const lanes=driveLanes(routes);
-    assert.equal(lanes.reduce((sum,l)=>sum+l.weight,0),2.6);
-    if(routes.length===2){
-      assert.deepEqual(lanes.map(l=>l.offset),[-.65,.65]);
-      assert.deepEqual(lanes.map(l=>l.weight),[1.3,1.3]);
-    }
+    const casing=hikingRouteStyle(routes[0],false,'#FFFFFF',routes.length);
+    assert.equal(casing.weight,routes.length===2?7.3:4);
+    assert.deepEqual(lanes.map(l=>l.offset),routes.length===2?[-1.65,1.65]:[0]);
   }
 });
 
@@ -77,7 +75,21 @@ test('shared drives group reversed and repeated segments away from the start',()
   assert.equal(common.length,1);
   assert.deepEqual(common[0].path,[[1,0],[2,0],[3,0]]);
   assert.deepEqual(common[0].routes.map(r=>r.color),['red','blue']);
-  assert.equal(driveLanes(cycle.map(color=>({color})))[0].weight,.65);
+});
+
+test('one to four driving colors retain full width and 0.7 px white gaps and borders',()=>{
+  for(let n=1;n<=4;n++){
+    const routes=cycle.slice(0,n).map(color=>({color,mode:'drive'}));
+    const casing=hikingRouteStyle(routes[0],false,'#FFFFFF',n);
+    let edge=-casing.weight/2;
+    for(const {route,offset} of driveLanes(routes)){
+      const {weight}=hikingRouteStyle(route,false);
+      assert.equal(weight,2.6);
+      assert.ok(Math.abs(offset-weight/2-edge-.7)<1e-9);
+      edge=offset+weight/2;
+    }
+    assert.ok(Math.abs(casing.weight/2-edge-.7)<1e-9);
+  }
 });
 
 test('photo stops retain GPS positions, reserve trail anchors and group inseparable photos',()=>{

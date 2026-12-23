@@ -1,9 +1,13 @@
-const trackWidth=2.6;
+const driveWidth=2.6;
+const hikeWidth=4.6;
 const borderWidth=.7;
+const laneSpacing=driveWidth+borderWidth;
 
-export function hikingRouteStyle(route,muted,casingColor){
+export function hikingRouteStyle(route,muted,casingColor,laneCount=1){
+  const width=route.mode==='drive' ? driveWidth : hikeWidth;
   const inactiveOpacity=route.mode==='drive' ? 0.22 : 0.26;
-  return {color:casingColor||route.color,weight:casingColor?trackWidth+2*borderWidth:trackWidth,
+  const weight=casingColor ? width+2*borderWidth+(laneCount-1)*laneSpacing : width;
+  return {color:casingColor||route.color,weight,
     opacity:muted ? inactiveOpacity : 1,dashArray:null};
 }
 
@@ -33,8 +37,7 @@ export function driveSections(drives){
 }
 
 export function driveLanes(routes){
-  const weight=trackWidth/routes.length;
-  return routes.map((route,i)=>({route,weight,offset:(i-(routes.length-1)/2)*weight}));
+  return routes.map((route,i)=>({route,offset:(i-(routes.length-1)/2)*laneSpacing}));
 }
 
 // Work in maximum-zoom pixels. Farthest-first insertion gives each photo a
