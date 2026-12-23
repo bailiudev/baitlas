@@ -1,5 +1,5 @@
 import {tripSymbol} from './trip-symbol.js';
-import {hikingRouteStyle,driveSections,driveLanes,driveWidth,rankPhotoStops,placePhotoStops} from './hiking-route.js';
+import {hikingRouteStyle,driveSections,driveLanes,driveWidth,rankPhotoStops} from './hiking-route.js';
 import L from 'leaflet';
 import {addAtlas} from './atlas.js';
 import 'leaflet/dist/leaflet.css';
@@ -157,7 +157,6 @@ export function createMap(element,data,{onChapter,onPhoto}) {
   const projectMax=coords=>map.project(latLng(coords),zoom.max);
   const trails=(config.chapters||[]).filter(c=>config.subpages&&featureById.get(c.places[0])?.properties.icon);
   const anchors=trails.map(c=>projectMax(c.anchor));
-  const trailOffsets=new Map();
   const stops=rankPhotoStops(
     photoFeatures.map(f=>({id:f.properties.id,...projectMax(f.geometry.coordinates)})),
     anchors
@@ -165,52 +164,37 @@ export function createMap(element,data,{onChapter,onPhoto}) {
   const photoGroups=new Map(stops.map(stop=>[stop.id,stop.ids]));
   const routes=new Map(features.features.filter(f=>f.properties.kind==='route'&&(photoFeatures.length||anchors.length))
     .map(f=>[f.properties.id,f.geometry.coordinates.map(projectMax)]));
-  const updatePhotos=()=>{
-    const remaining=new Set(photoMarkers.keys());
+  function layoutInput(){
     const level=map.getZoom();
     const scale=map.getZoomScale(level,zoom.max);
-    const scaled=({x,y})=>({x:x*scale,y:y*scale});
+    const origin=map.getPixelOrigin().subtract(map.layerPointToContainerPoint(L.point(0,0)));
+    const scaled=({x,y})=>({x:x*scale-origin.x,y:y*scale-origin.y});
     const candidates=stops.filter(stop=>{
       const p=featureById.get(stop.id).properties;
       if(level<(p.zoom?.min??0)||level>(p.zoom?.max??Infinity))return false;
       if(config.subpages)return true;
       if(config.chapters && (p.trail?!chapter?.features.includes(p.trail):!chapter?.regionalPhotos))return false;
       return !p.trail||level>=photoMinZoom;
-    }).map(stop=>{
+    }).map((stop,rank)=>{
       const p=featureById.get(stop.id).properties;
-      return {id:stop.id,priority:p.priority,...scaled(stop)};
-    }).sort((a,b)=>a.priority-b.priority);
-    const screenRoutes=new Map([...routes].map(([id,path])=>[id,path.map(scaled)]));
-    const gap=map.getSize().x<600?25:29;
-    const obstacles=(atlas?.labels||[]).filter(l=>l.kind==='town'&&level>=(l.min??0)&&level<=(l.max??18))
-      .map(l=>{
-        const {x,y}=map.project(latLng(l.point));
-        const halfWidth=l.text.length*3+6;
-        return {left:x-halfWidth,right:x+halfWidth,top:y-10,bottom:y+10};
-      });
-    const primary=chapter?[]:anchors.map(scaled);
-    const arrange=points=>{
-      const positions=placePhotoStops(points,primary,screenRoutes,gap,obstacles);
-      trailOffsets.clear();
-      primary.forEach((base,i)=>{
-        const {x,y}=positions[i];
-        trailOffsets.set(trails[i].id,{dx:x-base.x,dy:y-base.y});
-      });
-      return positions.slice(primary.length);
-    };
-    let layout=arrange(candidates);
-    const selected=candidates.find(p=>selectedPhotos.includes(p.id));
-    if(selected&&!layout.some(p=>p.id===selected.id)){
-      layout=arrange([selected,...candidates.filter(p=>p!==selected)]);
-    }
-    for(const {id,x,y,base} of layout){
+      return {id:stop.id,priority:p.priority,active:stop.ids.some(id=>selectedPhotos.includes(id)),
+        icon:true,photo:true,rank,...scaled(stop)};
+    });
+    return {points:candidates,routes:new Map([...routes].map(([id,path])=>[id,path.map(scaled)]))};
+  }
+  function renderPhotos(layout){
+    const remaining=new Set(photoMarkers.keys());
+    for(const [id,{anchor}] of layout){
+      if(!anchor?.base?.photo)continue;
+      const {x,y,base}=anchor;
       const p=featureById.get(id).properties;
       remaining.delete(id);
-      const location=map.unproject([x,y],level);
+      const location=map.containerPointToLatLng([x,y]);
       const icon=photoIcon(p,base.x-x,base.y-y);
       const existing=photoMarkers.get(id);
       if(existing){
-        existing.setLatLng(location).setIcon(icon);
+        existing.setLatLng(location);
+        if(existing.options.icon.options.html!==icon.options.html)existing.setIcon(icon);
         continue;
       }
       const marker=L.marker(location,{alt:`Open ${p.title}`,keyboard:true,icon}).addTo(photoLayer);
@@ -223,12 +207,11 @@ export function createMap(element,data,{onChapter,onPhoto}) {
     }
     photoLayer.addTo(map);
     updatePhotoSelection();
-  };
-  map.on('zoomend resize',updatePhotos);
+  }
   const labelLayer=L.layerGroup().addTo(map);
   for(const feature of features.features.filter(f=>f.properties.kind==='label')) {
     const {text,style}=feature.properties;
-    L.marker(latLng(feature.geometry.coordinates),{interactive:false,keyboard:false,icon:L.divIcon({className:`geographic-label ${style}`,html:h(text).replace(/\n/g,'<br>'),iconSize:[160,30],iconAnchor:[80,15]})}).addTo(labelLayer);
+    L.marker(latLng(feature.geometry.coordinates),{interactive:false,keyboard:false,icon:L.divIcon({className:`geographic-label ${style}`,html:`<span data-id="${h(feature.properties.id)}" data-priority="${feature.properties.priority??2}">${h(text).replace(/\n/g,'<br>')}</span>`,iconSize:[160,30],iconAnchor:[80,15]})}).addTo(labelLayer);
   }
   let padding={top:90,right:35,bottom:90,left:35};
   const fitOptions=()=>({paddingTopLeft:[padding.left,padding.top],paddingBottomRight:[padding.right,padding.bottom],animate:false});
@@ -278,20 +261,17 @@ export function createMap(element,data,{onChapter,onPhoto}) {
     return bounds;
   };
   function pointFor(id) {
-    const photo=photoMarkers.get(id);
-    return photo?.getLatLng() || latLng(featureById.get(id).geometry.coordinates);
+    return latLng(featureById.get(id).geometry.coordinates);
   }
   map.setView(L.latLngBounds(config.bounds.map(latLng)).getCenter(),zoom.min,{animate:false});
-  updatePhotos();
   map.on('zoomend',updateBounds);
   const observer=new ResizeObserver(()=>{map.invalidateSize({pan:false});});observer.observe(element);
   return {
-    map,trailOffsets,fit(){fitBounds(chapterBounds());},updateBounds,
+    map,layoutInput,renderPhotos,fit(){fitBounds(chapterBounds());},updateBounds,
     setChapter(next){
       if(chapter===next)return;
       chapter=next;
       renderAreas();
-      updatePhotos();
     },
     setPadding(next){
       padding=next;

@@ -50,7 +50,7 @@ export function driveLanes(routes,gap){
 // Work in maximum-zoom pixels. Farthest-first insertion gives each photo a
 // stable priority across zoom levels, even when a short leader is needed.
 export function rankPhotoStops(photos, anchors, minGap=30){
-  const pending=photos.map(({id,x,y})=>({id,x,y,ids:[id],gap:Infinity}));
+  const pending=[...photos].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0).map(({id,x,y})=>({id,x,y,ids:[id],gap:Infinity}));
   const stops=[];
   function measure(point){
     for(const photo of pending){
@@ -73,67 +73,4 @@ export function rankPhotoStops(photos, anchors, minGap=30){
     }
   }
   return stops;
-}
-
-const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-function crosses(a,b,c,d){
-  const side=(p,q,r)=>(q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x);
-  return side(a,b,c)*side(a,b,d)<0 && side(c,d,a)*side(c,d,b)<0;
-}
-
-function clearance(p,a,b){
-  const dx=b.x-a.x,dy=b.y-a.y;
-  const t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1)));
-  return Math.hypot(a.x+t*dx-p.x,a.y+t*dy-p.y);
-}
-
-// Work in projected pixels. Only segments within leader length + symbol
-// clearance can affect a candidate, even on a very long GPS track.
-function nearbySegments(p,routes){
-  const segments=[];
-  for(const path of routes.values())for(let i=1;i<path.length;i++){
-    const a=path[i-1],b=path[i];
-    if(Math.min(a.x,b.x)>p.x+38||Math.max(a.x,b.x)<p.x-38||
-       Math.min(a.y,b.y)>p.y+38||Math.max(a.y,b.y)<p.y-38)continue;
-    segments.push([a,b]);
-  }
-  return segments;
-}
-
-// Lay out trailheads first, then photos in stable priority order. Never move
-// the GPS end of a leader. Crowded secondary stops can reappear on zoom.
-export function placePhotoStops(stops,anchors,routes,gap,obstacles=[]){
-  const placed=[];
-  const points=[...anchors,...stops];
-  const preferredLength=gap<29?16:19;
-  for(const [index,base] of points.entries()){
-    const primary=index<anchors.length;
-    const segments=nearbySegments(base,routes);
-    const nearby=points.slice(index+1).filter(q=>distance(base,q)<40);
-    let best,score=Infinity;
-    for(const length of [19,16,24])for(let i=0;i<16;i++){
-      const angle=i*Math.PI/8;
-      const p={x:base.x+length*Math.cos(angle),y:base.y+length*Math.sin(angle)};
-      const blocked=obstacles.some(r=>p.x>r.left-10&&p.x<r.right+10&&p.y>r.top-10&&p.y<r.bottom+10);
-      const collision=placed.some(q=>distance(p,q)<gap||clearance(p,q.base,q)<8||clearance(q,base,p)<8);
-      if(!primary&&(blocked||collision))continue;
-      let separation=14,intersection=false;
-      for(const [a,b] of segments){
-        separation=Math.min(separation,clearance(p,a,b));
-        if(crosses(base,p,a,b)&&clearance(base,a,b)>3)intersection=true;
-      }
-      if(!primary&&separation<10)continue;
-      const crossing=placed.some(q=>crosses(base,p,q.base,q));
-      // Leave exits for nearby stops that have yet to be placed.
-      const crowding=nearby.filter(q=>distance(p,q)<15).length;
-      const cost=crowding*6+(i%2)*2+Number(collision)*1000+Number(blocked)*200+Number(intersection)*30+
-        Number(crossing)*60+Math.max(0,11-separation)*10+(14-separation)+Math.abs(preferredLength-length);
-      if(cost<score){
-        score=cost;
-        best={...base,...p,base};
-      }
-    }
-    if(best)placed.push(best);
-  }
-  return placed;
 }

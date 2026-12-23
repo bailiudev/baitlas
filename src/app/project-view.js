@@ -114,12 +114,12 @@ export function renderProject(container,data) {
     onChapter:selectChapter,
     onPhoto:showPhoto
   });
-  const footer=createAtlasFooter(root,data,refreshMap);
+  const footer=createAtlasFooter(root,data,refreshMap,()=>labels.place());
   let footerSpace=0;
   const labels=createMapLabels(labelLayer,map.map,focusRect,(kind,id)=>{
     if(kind==='chapter') selectChapter(id);
     else selectPlace(id);
-  },footer?.avoidLabels,map.trailOffsets);
+  },map);
   root.querySelector('.leaflet-control-zoom').prepend(reset);
 
   function focusRect(reserve=footerSpace){
@@ -132,8 +132,8 @@ export function renderProject(container,data) {
     const bottom=layoutMode==='stack'?panel.top-bounds.top-10:bounds.height-Math.max(22,inset('bottom'));
     const controls=[root.querySelector('.leaflet-control-zoom')];
     if(layoutMode==='side'&&sheetMode==='hidden') controls.push(notePanel);
-    if(trip) controls.push(...root.querySelectorAll('.drive-dot,.drive-dot line,.atlas-label.town span'));
-    const obstacles=controls.map(el=>{
+    controls.push(...root.querySelectorAll('#map-credits,.terrain-item,.legend-open,.credits-toggle,.leaflet-control-attribution,.leaflet-control-scale'));
+    const obstacles=controls.filter(el=>el.getClientRects().length).map(el=>{
       const box=el.getBoundingClientRect();
       return {left:box.left-bounds.left,top:box.top-bounds.top,right:box.right-bounds.left,bottom:box.bottom-bounds.top};
     });

@@ -123,7 +123,9 @@ Big Bend declares `subpages` in `project.yaml`. Each ID becomes a static URL und
 
 Use `basemap: atlas` and a nested `terrain` section in `base/config.yaml`. The palette in `data/shared/colors/hiking.json` maps semantic roles to pigments. The four day colors repeat from day five. Shared drive segments are separated by day, including days with the same pigment. Selecting a trail dims drives to 22% and other hikes to 26%. Regenerate terrain when changing its pigments, source data, mask or bounds.
 
-The `trail` point preset supplies the trail symbol. Set a `poi` icon to architecture, mountain, road, valley or plain. The `photo` preset uses a camera. The route supplies the default ink. The shared layout in `src/app/hiking-route.js` places trail symbols first. Zooming in gives crowded stops more room to appear.
+The `trail` point preset supplies the trail symbol. Set a `poi` icon to architecture, mountain, road, valley or plain. The `photo` preset uses a camera. The route supplies the default ink. The shared layout in `src/app/layout.js` recomputes from the current screen geometry, fixed controls and selection on each pass. Selected points go first, followed by P0, P1 and P2. Within each priority the layout reserves symbols before fitting labels. Photo order uses farthest-first spacing at maximum zoom with ID tie breaks.
+
+For each label, try comfortable spacing first and then tighter spacing without overlapping occupied boxes. Try the full label, title alone and optional short title in order. A symbol can remain without its label. A geographic name stays at its original location or disappears if it cannot fit. There is no score, previous-position preference or fixed marker count.
 
 To add a map footer, list the landscape colors in display order under `terrain` in `base/config.yaml`. Each role comes from the shared hiking palette. Use `symbol: river` for a curved river sample.
 

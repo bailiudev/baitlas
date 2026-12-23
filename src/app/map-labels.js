@@ -1,12 +1,10 @@
+import {layoutPoints} from './layout.js';
 import {tripSymbol} from './trip-symbol.js';
 import {escapeHTML as h} from './project-loader.js';
 
 const svgNS = 'http://www.w3.org/2000/svg';
 const clamp = (value, low, high) => Math.min(Math.max(value, low), high);
-const overlaps = (a, b) => a.left < b.right + 5 && a.right + 5 > b.left &&
-  a.top < b.bottom + 5 && a.bottom + 5 > b.top;
-
-export function createMapLabels(container, map, getArea, onSelect, onPlaced, trailOffsets) {
+export function createMapLabels(container, map, getArea, onSelect, view) {
   const leaders = document.createElementNS(svgNS, 'svg');
   leaders.setAttribute('aria-hidden', 'true');
   container.append(leaders);
@@ -15,120 +13,70 @@ export function createMapLabels(container, map, getArea, onSelect, onPlaced, tra
   let frame = 0;
 
   function place() {
-    const {left, right, top, bottom, obstacles} = getArea();
-    const occupied = [...obstacles];
-    const ordered = [...entries].sort((a, b) => Number(selected.has(b.id)) - Number(selected.has(a.id))||(a.priority??0)-(b.priority??0));
-    const anchors=ordered.filter(entry=>entry.badge).map(entry=>{
-      const [lon,lat]=entry.coordinates;
+    const area=getArea();
+    const {points,routes}=view.layoutInput();
+    for(const entry of entries){
+      const {button,title,period,point,badge,id,coordinates:[lon,lat]}=entry;
+      const name=button.querySelector('strong'),subtitle=button.querySelector('span');
+      const variants=[];
+      function measure(text,detail){
+        if(name.textContent!==text)name.textContent=text;
+        if(subtitle)subtitle.hidden=!detail;
+        variants.push({text,detail,width:button.offsetWidth,height:button.offsetHeight});
+      }
+      measure(title,!!period);
+      if(period)measure(title,false);
+      if(point?.label?.short&&point.label.short!==title)measure(point.label.short,false);
       const {x,y}=map.latLngToContainerPoint([lat,lon]);
-      const {dx,dy}=trailOffsets.get(entry.id);
-      return {x:x+dx,y:y+dy,entry,base:{x,y}};
-    });
-    for(const {x,y,base} of anchors){
-      occupied.push({left:x-10,right:x+10,top:y-10,bottom:y+10});
-      occupied.push({left:Math.min(x,base.x),right:Math.max(x,base.x),top:Math.min(y,base.y),bottom:Math.max(y,base.y)});
+      points.push({id,x,y,icon:badge,variants,active:selected.has(id),priority:point?.priority??entry.priority});
     }
-    for (const {button, line, dot, badge, coordinates, title, point:marker} of ordered) {
-      const [lon, lat] = coordinates;
-      const point=map.latLngToContainerPoint([lat, lon]);
-      const anchor=badge && anchors.find(a=>a.entry.dot===dot);
-      const {x,y}=anchor||point;
-      // Try the full label again whenever the viewport changes.
-      const subtitle=button.querySelector('span');
+    const pane=map.getContainer(),origin=pane.getBoundingClientRect();
+    const names=pane.querySelectorAll('.atlas-label span,.geographic-label span');
+    for(const node of names){
+      const {id,full,short,priority}=node.dataset;
+      const extra=node.closest('.village')?12:0;
+      const fixed=[];
+      for(const text of short?[full,short]:[null]){
+        if(text)node.textContent=text;
+        const r=node.getBoundingClientRect();
+        if(r.width)fixed.push({text,box:{left:r.left-origin.left,top:r.top-origin.top,
+          right:r.right-origin.left,bottom:r.bottom-origin.top+extra}});
+      }
+      points.push({id:'geo:'+id,priority:Number(priority),fixed});
+    }
+    const layout=layoutPoints({points,routes,area});
+    view.renderPhotos(layout);
+    for(const node of names){
+      const placed=layout.get('geo:'+node.dataset.id);
+      node.style.visibility=placed?'':'hidden';
+      if(placed?.text)node.textContent=placed.text;
+    }
+    for(const {id,button,line,dot,badge} of entries){
+      const {anchor,box,variant}=layout.get(id)||{};
+      button.style.visibility=box?'':'hidden';
+      line.style.visibility=(badge?anchor:box)?'':'hidden';
+      dot.style.visibility=anchor&&!anchor.hidden?'':'hidden';
+      if(!anchor)continue;
+      const {x,y,base}=anchor;
+      if(badge)dot.setAttribute('transform',`translate(${x} ${y})`);
+      else{
+        dot.setAttribute('cx',x);
+        dot.setAttribute('cy',y);
+      }
+      if(badge||box){
+        line.setAttribute('x1',base?.x??x);
+        line.setAttribute('y1',base?.y??y);
+        line.setAttribute('x2',badge?x:clamp(x,box.left,box.right));
+        line.setAttribute('y2',badge?y:clamp(y,box.top,box.bottom));
+      }
+      if(!box)continue;
       const name=button.querySelector('strong');
-      if(name.textContent!==title)name.textContent=title;
-      if(subtitle)subtitle.hidden=false;
-      let width = button.offsetWidth;
-      let height = button.offsetHeight;
-      const visible = x >= left && x <= right && y >= top && y <= bottom;
-      const candidateBox=([cx, cy])=>{
-        const labelLeft=clamp(cx,left,right-width);
-        const labelTop=clamp(cy,top,bottom-height);
-        return {left:labelLeft,top:labelTop,right:labelLeft+width,bottom:labelTop+height};
-      };
-      const fits=candidate=>!occupied.some(other=>overlaps(candidate,other));
-      const candidates = [
-        [x - width / 2, y - height - 9],
-        [x - width / 2, y + 9],
-        [x + 10, y - height / 2],
-        [x - width - 10, y - height / 2],
-        [x + 9, y - height - 9],
-        [x - width - 9, y + 9]
-      ];
-      if(badge){
-        const nearest=anchors.filter(a=>a!==anchor).sort((a,b)=>
-          Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];
-        const side=nearest && nearest.x>x && nearest.x-x<150 ? -1 : 1;
-        const offset=side<0?-width-16:16;
-        candidates.unshift([x+offset,y-height/2],[x+offset,y-height-10],[x+offset,y+10]);
-        if(nearest&&Math.hypot(nearest.base.x-point.x,nearest.base.y-point.y)<65){
-          // Keep neighboring trail names in the same order as their icons.
-          // Start beyond both leaders so the text clears the route cluster.
-          const edge=Math.max(x,point.x,nearest.x,nearest.base.x)+16;
-          const cy=nearest.y<y?y+6:y-height-6;
-          candidates.unshift([edge,cy],[edge,nearest.y<y?y:y-height],
-            [x+16,cy],[x+30,cy],[x+42,cy]);
-        }
-      }
-      const boxes=candidates.map(candidateBox);
-      let box;
-      if(visible&&width<=right-left&&height<=bottom-top) {
-        box=boxes.find(fits);
-        if(!box) {
-          const gap=6;
-          const around=occupied.flatMap(other=>[
-            [other.left-width-gap,y-height/2],
-            [other.right+gap,y-height/2],
-            [x-width/2,other.top-height-gap],
-            [x-width/2,other.bottom+gap]
-          ]).map(candidateBox);
-          // A corner placement can keep trail names close to a dense cluster.
-          if(badge)for(const rect of occupied){
-            for(const cx of [rect.left-width-gap,rect.right+gap]){
-              for(const cy of [y-height-gap,y+gap])around.push(candidateBox([cx,cy]));
-            }
-          }
-          const distance=rect=>Math.hypot(x-clamp(x,rect.left,rect.right),y-clamp(y,rect.top,rect.bottom));
-          box=around.filter(fits).sort((a,b)=>distance(a)-distance(b))[0];
-        }
-      }
-      if(!box&&visible&&marker){
-        // Keep the icon and its true anchor when a full title cannot fit.
-        if(subtitle)subtitle.hidden=true;
-        for(const text of [title,marker.label.short].filter(Boolean)){
-          name.textContent=text;
-          width=button.offsetWidth;
-          height=button.offsetHeight;
-          if(width>right-left||height>bottom-top)continue;
-          box=[[x+16,y-height/2],[x-width-16,y-height/2],[x-width/2,y-height-16],[x-width/2,y+16]].map(candidateBox).find(fits);
-          if(box)break;
-        }
-      }
-      button.style.visibility = box ? '' : 'hidden';
-      line.style.visibility = (badge ? visible : box) ? '' : 'hidden';
-      dot.style.visibility = visible ? '' : 'hidden';
-      if(badge){
-        dot.setAttribute('transform',`translate(${x} ${y})`);
-        line.setAttribute('x1',point.x);
-        line.setAttribute('y1',point.y);
-        line.setAttribute('x2',x);
-        line.setAttribute('y2',y);
-      }
-      else {
-        dot.setAttribute('cx', x);
-        dot.setAttribute('cy', y);
-      }
-      if (!box) continue;
-      occupied.push(box);
-      button.style.left = box.left + 'px';
-      button.style.top = box.top + 'px';
-      if(badge)continue;
-      line.setAttribute('x1', point.x);
-      line.setAttribute('y1', point.y);
-      line.setAttribute('x2', clamp(x, box.left, box.right));
-      line.setAttribute('y2', clamp(y, box.top, box.bottom));
+      if(name.textContent!==variant.text)name.textContent=variant.text;
+      const subtitle=button.querySelector('span');
+      if(subtitle)subtitle.hidden=!variant.detail;
+      button.style.left=box.left+'px';
+      button.style.top=box.top+'px';
     }
-    onPlaced?.();
   }
 
   function schedule() {
@@ -148,7 +96,8 @@ export function createMapLabels(container, map, getArea, onSelect, onPlaced, tra
     schedule();
   }
 
-  map.on('move zoom resize', schedule);
+  document.fonts.addEventListener('loadingdone',schedule);
+  map.on('move zoom resize zoomend moveend', schedule);
   return {
     set(items) {
       leaders.replaceChildren();
@@ -206,7 +155,8 @@ export function createMapLabels(container, map, getArea, onSelect, onPlaced, tra
     },
     destroy() {
       cancelAnimationFrame(frame);
-      map.off('move zoom resize', schedule);
+      document.fonts.removeEventListener('loadingdone',schedule);
+      map.off('move zoom resize zoomend moveend', schedule);
     }
   };
 }

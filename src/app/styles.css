@@ -153,7 +153,7 @@ body[data-page="home"] .site-footer{display:none}
 .map-label-button{
   --marker-fill:rgba(var(--marker-rgb,38,53,46),var(--canvas-glass-alpha));
   position:absolute;pointer-events:auto;display:flex;flex-direction:column;justify-content:center;
-  max-width:min(172px,48vw);min-height:44px;padding:5px 9px;text-align:left;
+  width:max-content;max-width:min(172px,48vw);min-height:44px;padding:5px 9px;text-align:left;
   border:1px solid var(--marker-fill);border-radius:8px;background:var(--canvas-glass);color:var(--canvas-ink);
   background:color-mix(in srgb,var(--canvas-glass) 88%,var(--marker-fill));
   box-shadow:0 2px 8px #253d362a;font:12px/1.25 Arial,Helvetica,sans-serif;

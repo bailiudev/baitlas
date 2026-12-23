@@ -1,0 +1,147 @@
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function crosses(a,b,c,d){
+  const side=(p,q,r)=>(q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x);
+  return side(a,b,c)*side(a,b,d)<0 && side(c,d,a)*side(c,d,b)<0;
+}
+
+function clearance(p,a,b){
+  const dx=b.x-a.x,dy=b.y-a.y;
+  const t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1)));
+  return Math.hypot(a.x+t*dx-p.x,a.y+t*dy-p.y);
+}
+
+// Work in projected pixels. Only segments within leader length + symbol
+// clearance can affect a candidate, even on a very long GPS track.
+function nearbySegments(p,routes){
+  const segments=[];
+  for(const path of routes.values())for(let i=1;i<path.length;i++){
+    const a=path[i-1],b=path[i];
+    if(Math.min(a.x,b.x)>p.x+38||Math.max(a.x,b.x)<p.x-38||
+       Math.min(a.y,b.y)>p.y+38||Math.max(a.y,b.y)<p.y-38)continue;
+    segments.push([a,b]);
+  }
+  return segments;
+}
+
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+const inside=(r,a)=>r.left>=a.left&&r.right<=a.right&&r.top>=a.top&&r.bottom<=a.bottom;
+const overlaps=(a,b,gap)=>a.left<b.right+gap&&a.right+gap>b.left&&a.top<b.bottom+gap&&a.bottom+gap>b.top;
+const square=({x,y},r)=>({left:x-r,right:x+r,top:y-r,bottom:y+r});
+const padding=[6,0];
+const directions=[4,-4,0,8,2,-2,6,-6,3,-3,5,-5,1,-1,7,-7].map(i=>
+  [Math.cos(i*Math.PI/8),Math.sin(i*Math.PI/8)]);
+
+function intersects(r,a,b){
+  if(Math.min(a.x,b.x)>r.right||Math.max(a.x,b.x)<r.left||
+     Math.min(a.y,b.y)>r.bottom||Math.max(a.y,b.y)<r.top)return false;
+  const dx=b.x-a.x,dy=b.y-a.y;
+  return Math.abs(dx*(r.top+r.bottom-2*a.y)-dy*(r.left+r.right-2*a.x))<=
+    Math.abs(dx)*(r.bottom-r.top)+Math.abs(dy)*(r.right-r.left);
+}
+
+function iconPosition(base,space){
+  const {area,occupied,leaders,routes}=space;
+  const nearby=nearbySegments(base,routes);
+  const lengths=area.right-area.left<600?[16,19,24]:[19,16,24];
+  for(const gap of padding){
+    for(const length of lengths)for(const [dx,dy] of directions){
+      const p={x:base.x+length*dx,y:base.y+length*dy};
+      const box=square(p,11);
+      if(!inside(box,area)||occupied.some(r=>overlaps(box,r,gap)||intersects(r,base,p)))continue;
+      if(leaders.some(q=>distance(p,q)<25||clearance(p,q.base,q)<8||clearance(q,base,p)<8||
+        (gap&&crosses(base,p,q.base,q))))continue;
+      if(nearby.some(([a,b])=>clearance(p,a,b)<(gap?13:10)||
+        (gap&&crosses(base,p,a,b)&&clearance(base,a,b)>3)))continue;
+      return {...p,base,box};
+    }
+  }
+}
+
+function labelPosition(point,anchor,space){
+  const {x,y}=anchor;
+  const {area,occupied,leaders,routes}=space;
+  const offset=point.icon?17:10;
+  for(const variant of point.variants||[]){
+    const {width:w,height:h}=variant;
+    if(w>area.right-area.left||h>area.bottom-area.top)continue;
+    const positions=point.icon?[
+      [x+offset,y-h/2],[x-w-offset,y-h/2],[x+offset,y-h-6],[x+offset,y+6],
+      [x-w-offset,y-h-6],[x-w-offset,y+6],[x-w/2,y-h-offset],[x-w/2,y+offset]
+    ]:[
+      [x-w/2,y-h-offset],[x-w/2,y+offset],[x+offset,y-h/2],[x-w-offset,y-h/2],
+      [x+offset,y-h-offset],[x-w-offset,y+offset],[x-w-offset,y-h-offset],[x+offset,y+offset]
+    ];
+    // For packed anchors, try the nearest free edges of adjacent boxes.
+    for(const r of occupied){
+      if(!overlaps(r,square(anchor,40),0))continue;
+      positions.push([r.left-w-6,y-h/2],[r.right+6,y-h/2],[x-w/2,r.top-h-6],[x-w/2,r.bottom+6]);
+    }
+    // When the preferred gap cannot fit against an edge, try the
+    // symbol's actual hit box before dropping any label content.
+    if(point.icon)positions.push([x-w/2,anchor.box.bottom+1],[x-w/2,anchor.box.top-h-1],
+      [anchor.box.right+1,y-h/2],[anchor.box.left-w-1,y-h/2]);
+    for(const gap of padding)for(const [cx,cy] of positions){
+      const left=clamp(cx,area.left,area.right-w),top=clamp(cy,area.top,area.bottom-h);
+      const box={left,top,right:left+w,bottom:top+h};
+      if(occupied.some(r=>overlaps(box,r,gap))||leaders.some(q=>intersects(box,q.base,q)))continue;
+      if(point.icon&&Math.hypot(x-clamp(x,box.left,box.right),y-clamp(y,box.top,box.bottom))>28)continue;
+      if(gap&&hitsRoute(box,routes))continue;
+      return {box,variant};
+    }
+  }
+}
+
+function hitsRoute(box,routes){
+  for(const path of routes.values())for(let i=1;i<path.length;i++){
+    if(intersects(box,path[i-1],path[i]))return true;
+  }
+  return false;
+}
+
+const tier=p=>p.active?-1:p.priority??0;
+const order=(a,b)=>tier(a)-tier(b)||(a.rank??0)-(b.rank??0)||(a.id<b.id?-1:a.id>b.id?1:0);
+
+// One pass per priority. Reserve peers' symbols before fitting their text.
+// Every call starts with fixed UI only, never the previous frame's output.
+export function layoutPoints({area,points,routes=new Map()}){
+  const occupied=[...(area.obstacles||[])],leaders=[];
+  const space={area,occupied,leaders,routes};
+  const result=new Map();
+  const sorted=[...points].sort(order);
+  for(let i=0;i<sorted.length;){
+    const start=i;
+    while(i<sorted.length&&tier(sorted[i])===tier(sorted[start])){
+      const point=sorted[i++];
+      if(point.fixed){
+        const name=point.fixed.find(({box})=>inside(box,area)&&
+          !occupied.some(r=>overlaps(r,box,5))&&!leaders.some(q=>intersects(box,q.base,q)));
+        if(name){
+          occupied.push(name.box);
+          result.set(point.id,name);
+        }
+        continue;
+      }
+      if(!inside(square(point,0),area)||area.obstacles?.some(r=>inside(square(point,0),r)))continue;
+      const anchor=point.icon?iconPosition(point,space):{x:point.x,y:point.y,box:square(point,4)};
+      if(!anchor)continue;
+      // Nearby fixed GPS dots may share space. Keep their labels independent.
+      if(!point.icon){
+        if(!inside(anchor.box,area)||area.obstacles?.some(r=>overlaps(anchor.box,r,0)))continue;
+        anchor.hidden=occupied.some(r=>overlaps(anchor.box,r,0));
+      }
+      if(point.icon)leaders.push(anchor);
+      occupied.push(anchor.box);
+      result.set(point.id,{anchor});
+    }
+    for(const point of sorted.slice(start,i)){
+      const entry=result.get(point.id);
+      if(!entry?.anchor)continue;
+      const label=labelPosition(point,entry.anchor,space);
+      if(label){
+        Object.assign(entry,label);
+        occupied.push(label.box);
+      }
+    }
+  }
+  return result;
+}

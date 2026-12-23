@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {layoutPoints} from '../src/app/layout.js';
 import {applyHikingColors} from '../src/build/hiking-colors.js';
-import {driveSections,driveLanes,driveWidth,hikingRouteStyle,rankPhotoStops,placePhotoStops} from '../src/app/hiking-route.js';
+import {driveSections,driveLanes,driveWidth,hikingRouteStyle,rankPhotoStops} from '../src/app/hiking-route.js';
 
 const palette=JSON.parse(await readFile(new URL('../data/shared/colors/hiking.json',import.meta.url)));
 const cycle=['#BF8172','#7291AA','#C2A052','#739A80'];
@@ -101,10 +102,18 @@ test('photo stops retain GPS positions, reserve trail anchors and group insepara
   for(const stop of stops)assert.equal(stop.x,points[stop.id].x);
 });
 
+function placePhotoStops(stops,anchors,routes,obstacles=[]){
+  const area={left:-250,right:250,top:-100,bottom:100,obstacles};
+  const points=[...anchors,...stops].map((p,rank)=>({...p,rank,id:String(rank),icon:true,priority:Number(rank>=anchors.length)}));
+  return [...layoutPoints({area,points,routes}).values()].map(({anchor})=>({
+    x:anchor.x,y:anchor.y,base:[...anchors,...stops][anchor.base.rank]
+  }));
+}
+
 test('short leaders keep GPS anchors, clear both sides of a road and persist at higher zoom',()=>{
   const route=new Map([['road',[{x:-100,y:0},{x:100,y:0}]]]);
   const stops=[0,15,18].map(x=>({x,y:0,route:'road'}));
-  const placed=placePhotoStops(stops,[],route,25);
+  const placed=placePhotoStops(stops,[],route);
   assert.equal(placed.length,3);
   assert.ok(placed.every(p=>Math.abs(p.y)>=10));
   assert.ok(placed[1].y*placed[2].y<0);
@@ -112,10 +121,10 @@ test('short leaders keep GPS anchors, clear both sides of a road and persist at 
     assert.equal(p.base.y,0);
     assert.ok(Math.hypot(p.x-p.base.x,p.y-p.base.y)<=24);
   }
-  const spread=placePhotoStops(stops.map(p=>({...p,x:p.x*10})),[],route,25);
+  const spread=placePhotoStops(stops.map(p=>({...p,x:p.x*10})),[],route);
   assert.equal(spread.length,3);
   assert.ok(spread.every(p=>Math.hypot(p.x-p.base.x,p.y-p.base.y)>=15.99));
-  assert.equal(placePhotoStops(stops,[],route,25,
+  assert.equal(placePhotoStops(stops,[],route,
     [{left:-50,right:50,top:-50,bottom:50}]).length,0);
 });
 
@@ -126,14 +135,14 @@ test('trail symbols get priority and share clearance with photo leaders at a jun
   ]);
   const trails=[{x:0,y:0},{x:4,y:2}];
   const stops=[{x:20,y:0},{x:-24,y:0},{x:0,y:-20}];
-  const placed=placePhotoStops(stops,trails,roads,25);
+  const placed=placePhotoStops(stops,trails,roads);
   assert.deepEqual(placed.slice(0,2).map(p=>p.base),trails);
   assert.ok(placed.length>2);
   for(const [i,p] of placed.entries()){
     assert.ok(Math.min(Math.abs(p.x),Math.abs(p.y))>=10);
     for(const q of placed.slice(i+1))assert.ok(Math.hypot(p.x-q.x,p.y-q.y)>=25);
   }
-  assert.deepEqual(placePhotoStops(stops,trails,roads,25),placed);
+  assert.deepEqual(placePhotoStops(stops,trails,roads),placed);
 });
 
 test('shared roads keep days 1 and 5 separate even with the same pigment',()=>{

@@ -443,6 +443,12 @@ test('Big Bend zoom keeps photo markers separated and restores the overview',asy
   page.on('pageerror',error=>errors.push(error.message));
   const names=()=>dots.evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-label')).sort());
   const overview=await names();
+  const geometry=()=>page.locator('.drive-dot,.trail-badge,.map-label-button,.atlas-label span').evaluateAll(nodes=>
+    nodes.filter(n=>getComputedStyle(n).visibility==='visible').map(n=>{
+      const {x,y,width,height}=n.getBoundingClientRect();
+      return [n.getAttribute('aria-label')||n.innerText||n.dataset.chapterAnchor,x,y,width,height];
+    }).sort());
+  const original=await geometry();
   const layout=()=>dots.evaluateAll(nodes=>{
     const boxes=nodes.map(n=>n.getBoundingClientRect());
     const lines=nodes.flatMap(n=>[...n.querySelectorAll('line')]);
@@ -468,10 +474,15 @@ test('Big Bend zoom keeps photo markers separated and restores the overview',asy
   await page.locator('.leaflet-control-zoom-in').click();
   await expect.poll(()=>reliefWidth(page)).toBeGreaterThan(scale*1.5);
   await expect(page.locator('.leaflet-zoom-anim')).toHaveCount(0);
-  await expect.poll(()=>dots.count()).toBeGreaterThanOrEqual(overview.length);
+  // Seven western anchors leave the desktop viewport at this zoom.
+  if(testInfo.project.name==='desktop')await expect(dots).toHaveCount(8);
+  else await expect.poll(()=>dots.count()).toBeGreaterThan(overview.length);
+  expect(await dots.evaluateAll(nodes=>nodes.every(n=>{
+    const r=n.getBoundingClientRect();
+    return r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight;
+  }))).toBe(true);
   const after=await layout();
   expect(after.gap).toBeGreaterThan(23);
-  if(testInfo.project.name==='mobile')expect(await dots.count()).toBeGreaterThan(overview.length);
   expect(after.lengths).toHaveLength(await dots.count());
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
   await expect(page.locator('.leaflet-pan-anim')).toHaveCount(0);
@@ -479,6 +490,11 @@ test('Big Bend zoom keeps photo markers separated and restores the overview',asy
   await page.screenshot({path:testInfo.outputPath('zoomed.png')});
   await page.locator('#reset-map').click();
   await expect.poll(names).toEqual(overview);
+  await expect.poll(geometry).toEqual(original);
+  await page.getByRole('button',{name:'Map credits',exact:true}).click();
+  await expect(page.locator('#map-credits')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect.poll(geometry).toEqual(original);
 });
 
 test('Big Bend roadside photos replace the story in place',async({page},testInfo)=>{
@@ -727,4 +743,22 @@ test('regional terrain covers the viewport through story, reset, rotation and zo
   await covered();
   await page.locator('#reset-map').click();
   await covered();
+});
+
+test('Big Bend keeps primary names and hit areas clear on compact screens',async({page},testInfo)=>{
+  test.skip(testInfo.project.name!=='mobile','Compact mobile layouts');
+  await openCanvas(page,bigBend);
+  for(const [width,height] of [[320,568],[360,800],[430,932],[667,375],[844,390]]){
+    await page.setViewportSize({width,height});
+    await expect.poll(()=>page.evaluate(()=>{
+      const visible=selector=>[...document.querySelectorAll(selector)].filter(el=>
+        el.getClientRects().length&&getComputedStyle(el).visibility==='visible');
+      const buttons=visible('.map-label-button');
+      if(buttons.length!==3||visible('.trail-badge').length!==3)return false;
+      const boxes=visible('.map-label-button,.trail-badge,.drive-dot,.atlas-label span').map(el=>el.getBoundingClientRect());
+      const controls=visible('#map-notes,.leaflet-control-zoom,.legend-open,.terrain-item,.credits-toggle').map(el=>el.getBoundingClientRect());
+      return boxes.every((a,i)=>a.left>=0&&a.top>=0&&a.right<=innerWidth&&a.bottom<=innerHeight&&
+        [...boxes.slice(i+1),...controls].every(b=>a.right<=b.left||a.bottom<=b.top||a.left>=b.right||a.top>=b.bottom));
+    })).toBe(true);
+  }
 });

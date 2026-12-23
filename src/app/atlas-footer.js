@@ -1,7 +1,7 @@
 import {escapeHTML as h} from './project-loader.js';
 import './atlas-footer.css';
 
-export function createAtlasFooter(root,{map:{atlas},sources},refresh){
+export function createAtlasFooter(root,{map:{atlas},sources},refresh,relayout){
   if(!atlas)return;
   const {colors,legend}=atlas;
   const credits=sources.filter(source=>source.mapCredit);
@@ -48,6 +48,7 @@ export function createAtlasFooter(root,{map:{atlas},sources},refresh){
     if(!panel)return;
     panel.hidden=!show;
     info.setAttribute('aria-expanded',String(show));
+    relayout();
     if(focus)(show?panel.querySelector('button'):info).focus({preventScroll:true});
   }
   if(info){
@@ -65,16 +66,6 @@ export function createAtlasFooter(root,{map:{atlas},sources},refresh){
   document.addEventListener('pointerdown',dismiss);
   document.addEventListener('keydown',escape);
 
-  function avoidLabels(){
-    if(footer.hidden)return;
-    const boxes=[...footer.querySelectorAll('.terrain-item,.legend-open,.credits-toggle'),
-      ...root.querySelectorAll('.map-label-button')]
-      .filter(el=>el.offsetWidth&&el.style.visibility!=='hidden').map(el=>el.getBoundingClientRect());
-    for(const name of root.querySelectorAll('.atlas-label span')){
-      const r=name.getBoundingClientRect();
-      name.classList.toggle('behind-key',boxes.some(b=>r.bottom>b.top-5&&r.top<b.bottom+5&&r.right>b.left-5&&r.left<b.right+5));
-    }
-  }
   return {
     layout(height){
       footer.style.setProperty('--footer-room',Math.max(60,height-56)+'px');
@@ -92,7 +83,6 @@ export function createAtlasFooter(root,{map:{atlas},sources},refresh){
       footer.style.setProperty('--credits-room',Math.max(60,height-size)+'px');
       return size;
     },
-    avoidLabels,
     hide(hidden){
       footer.hidden=hidden;
       if(hidden)showCredits(false,false);
