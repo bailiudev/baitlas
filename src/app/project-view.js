@@ -195,7 +195,8 @@ export function renderProject(container,data) {
   function showLabels(){
     const placeIds=chapter?.places || (chapters.size?[]:[...byId.keys()].filter(id=>!byId.get(id).properties.photo));
     const items=chapter||!chapters.size?[]:[...chapters.values()].map(item=>({
-      ...item,period:item.trailStats||item.period,kind:'chapter',coordinates:item.anchor,color:areaColors.get(item.features[0])
+      ...item,point:trip?byId.get(item.places[0])?.properties:null,
+      period:trip?item.trailStats:item.period,kind:'chapter',coordinates:item.anchor,color:areaColors.get(item.features[0])
     }));
     const visiblePlaces=new Set(placeIds);
     const selected=byId.get(overviewSelection[0]);
@@ -204,7 +205,7 @@ export function renderProject(container,data) {
       const {properties:p,geometry}=byId.get(id);
       const event=firstEventByPlace.get(id);
       const color=areaColors.get(chapter?.features[0]||p.route);
-      items.push({kind:'place',id,title:p.title,period:p.period||(event?dateLabel(event.date):''),coordinates:geometry.coordinates,color});
+      items.push({kind:'place',id,priority:p.priority,title:p.title,period:p.period||(event?dateLabel(event.date):''),coordinates:geometry.coordinates,color});
     }
     if(data.map.atlas){
       labelLayer.classList.toggle('atlas-chapters',!chapter);

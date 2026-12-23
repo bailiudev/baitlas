@@ -250,7 +250,7 @@ body[data-page="home"] .site-footer{display:none}
 .atlas-label.range,.atlas-label.river{font:italic 600 11px Georgia,serif;letter-spacing:1.4px}
 .atlas-label.town span:before{content:'◆ ';font-size:9px}
 .atlas-chapters circle{fill:rgb(var(--marker-rgb));stroke:var(--atlas-paper);stroke-width:1.5}
-.trail-badge{color:rgb(var(--marker-rgb));pointer-events:all;cursor:pointer}
+.trail-badge{color:var(--icon-color,rgb(var(--marker-rgb)));pointer-events:all;cursor:pointer}
 .trail-badge:hover,.drive-dot:is(:hover,:focus-visible,.selected) svg{color:var(--atlas-ink,#26352e)}
 .map-labels .trail-leader{stroke:rgb(var(--marker-rgb))}
 .trail-leader,.drive-dot line{opacity:.84}

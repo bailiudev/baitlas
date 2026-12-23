@@ -1,0 +1,127 @@
+points:
+
+  - id: missouri-label
+    preset: chapter
+    position: [-96.408, 42.453]
+    line: missouri
+    label:
+      full: Up the Missouri
+      subtitle: May–Nov 1804
+    action:
+      target: missouri
+
+  - id: upper-missouri-label
+    preset: chapter
+    position: [-108.5, 47.6]
+    line: upper-missouri
+    label:
+      full: Toward the divide
+      subtitle: Apr–Aug 1805
+    action:
+      target: upper-missouri
+
+  - id: pacific-label
+    preset: chapter
+    position: [-120.7, 45.72]
+    line: pacific
+    label:
+      full: Across to the Pacific
+      subtitle: Aug 1805–Mar 1806
+    action:
+      target: pacific
+
+  - id: camp-dubois
+    preset: place
+    position: [-90.1, 38.802]
+    label: Camp Dubois
+    category: Departure
+    location_note: Near the historic departure area; approximate.
+    source: https://www.nps.gov/articles/departure-day.htm
+
+  - id: floyd
+    preset: place
+    position: [-96.408, 42.453]
+    label: Sergeant Floyd
+    category: Up the Missouri
+    location_note: Modern monument area; approximate historical location.
+    source: https://www.nps.gov/mnrr/learn/historyculture/the-lewis-and-clark-expedition.htm
+
+  - id: fort-mandan
+    preset: place
+    position: [-101.47, 47.29]
+    label: Fort Mandan
+    category: Winter camp
+    period: Nov 1804–Apr 1805
+    location_note: Approximate historic area, not the modern replica. The original fort location is uncertain.
+    source: https://home.nps.gov/places/fort-mandan.htm
+
+  - id: great-falls
+    preset: place
+    position: [-111.12, 47.57]
+    label: Great Falls
+    category: Portage
+    location_note: General Great Falls area; the portage extended well beyond this marker.
+    source: https://home.nps.gov/places/great-falls-portage-mt.htm
+
+  - id: lemhi-pass
+    preset: place
+    position: [-113.445, 44.974]
+    label: Lemhi Pass
+    category: Mountain crossing
+    location_note: Approximate pass location.
+    source: https://www.nps.gov/subjects/travellewisandclark/expedition-by-date.htm
+
+  - id: weippe
+    preset: place
+    position: [-115.92, 46.35]
+    label: Weippe Prairie
+    category: Encounter
+    location_note: General prairie location, not an exact village site.
+    source: https://www.nps.gov/nepe/learn/historyculture/weippe-prairie-history.htm
+
+  - id: chinook-point
+    preset: place
+    position: [-123.919, 46.251]
+    label: Chinook Point
+    category: Pacific coast
+    location_note: Approximate viewpoint near Chinook Point.
+    source: https://www.nps.gov/subjects/travellewisandclark/expedition-by-date.htm
+
+  - id: fort-clatsop
+    preset: place
+    position: [-123.88, 46.134]
+    label: Fort Clatsop
+    category: Winter camp
+    period: Dec 1805–Mar 1806
+    location_note: Modern reconstructed fort near the historical site.
+    source: https://www.nps.gov/places/fort-clatsop-or.htm
+
+  - id: st-louis
+    preset: place
+    position: [-90.185, 38.625]
+    label: St. Louis
+    category: Return
+    location_note: Approximate riverfront arrival area.
+    source: https://www.nps.gov/mnrr/learn/historyculture/the-lewis-and-clark-expedition.htm
+
+  - id: pacific-ocean-label
+    preset: ocean
+    position: [-126.8, 43.8]
+    label: |-
+      PACIFIC
+      OCEAN
+
+  - id: rocky-mountains-label
+    preset: mountain
+    position: [-113.5, 43.5]
+    label: ROCKY MOUNTAINS
+
+  - id: missouri-river-label
+    preset: river
+    position: [-102, 44.8]
+    label: MISSOURI RIVER
+
+  - id: columbia-river-label
+    preset: river
+    position: [-120, 44.8]
+    label: COLUMBIA RIVER

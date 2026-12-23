@@ -69,11 +69,10 @@ export function addAtlas(map,data,renderer){
   }
   const wash=data.basemap.riverWash;
   const river=wash && riverOverlay(map,wash,[[south,west],[north,east]],colors);
-  const labelColors={river:colors.river,territory:colors.road,village:colors.village};
-  const names=labels.map(({point:[lon,lat],text,kind,angle=0,placement})=>L.marker([lat,lon],{
+  const names=labels.map(({point:[lon,lat],text,kind,angle=0,placement,color,size})=>L.marker([lat,lon],{
     interactive:false,keyboard:false,pane:'shadowPane',
     icon:L.divIcon({className:'atlas-label '+kind+(placement==='south'?' south':''),iconSize:[170,32],
-      html:`<span style="transform:rotate(${Number(angle)}deg);color:${labelColors[kind]||colors.ink}">${escapeHTML(text)}</span>`})
+      html:`<span style="transform:rotate(${Number(angle)}deg);color:${color||colors.ink};${size?'font-size:'+size+'px':''}">${escapeHTML(text)}</span>`})
   }));
   function draw(){
     relief();

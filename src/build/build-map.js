@@ -12,7 +12,7 @@ const sets={land:'ne_10m_land',lakes:'ne_10m_lakes',rivers:'ne_10m_rivers_lake_c
 export async function prepareBasemap(projectDir,config) {
   let basemap;
   if(config.basemap==='atlas') {
-    return JSON.parse(await readFile(path.join(projectDir,'maps/atlas/lines.geojson'),'utf8'));
+    return JSON.parse(await readFile(path.join(projectDir,'base/atlas/lines.geojson'),'utf8'));
   }
   if(config.basemap==='natural-earth') {
     const [[west,south],[east,north]]=config.extent;
@@ -32,7 +32,7 @@ export async function prepareBasemap(projectDir,config) {
     }
     basemap={type:'FeatureCollection',bbox,features};
   } else {
-    if(!/^maps\/[a-zA-Z0-9_-]+\.geojson$/.test(config.basemap))throw new Error(`Invalid custom basemap path: ${config.basemap}`);
+    if(!/^base\/[a-zA-Z0-9_-]+\.geojson$/.test(config.basemap))throw new Error(`Invalid custom basemap path: ${config.basemap}`);
     basemap=JSON.parse(await readFile(path.join(projectDir,config.basemap),'utf8'));
   }
   if(basemap.type!=='FeatureCollection'||!Array.isArray(basemap.features)||!basemap.features.length)throw new Error('Basemap is empty or invalid');

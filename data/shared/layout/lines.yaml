@@ -1,0 +1,25 @@
+defaults:
+  priority: 0
+  scope: all
+  style:
+    color: day
+    opacity: 1
+    pattern: solid
+    outline: {color: routeCasing, width: 0.7}
+    arrow: {type: none}
+  inactive: {priority: 2}
+
+presets:
+  hike:
+    style: {width: 4.6}
+    inactive: {opacity: 0.26}
+  drive:
+    style: {width: 2.6}
+    inactive: {opacity: 0.22}
+  expedition:
+    style: {width: 3.5, opacity: 0.93, pattern: dashed, outline: false}
+    inactive: {opacity: 0.25}
+
+shared:
+  gap: 0.7
+  gapColor: routeCasing

@@ -1,5 +1,5 @@
 import {tripSymbol} from './trip-symbol.js';
-import {hikingRouteStyle,driveSections,driveLanes,rankPhotoStops,placePhotoStops} from './hiking-route.js';
+import {hikingRouteStyle,driveSections,driveLanes,driveWidth,rankPhotoStops,placePhotoStops} from './hiking-route.js';
 import L from 'leaflet';
 import {addAtlas} from './atlas.js';
 import 'leaflet/dist/leaflet.css';
@@ -59,41 +59,54 @@ export function createMap(element,data,{onChapter,onPhoto}) {
   const chapterByFeature=new Map((config.chapters||[]).flatMap(chapter=>chapter.features.map(id=>[id,chapter])));
   const featureById=new Map(features.features.map(feature=>[feature.properties.id,feature]));
   let chapter=null;
-  const areaStyle=({properties:p},casingColor,laneCount)=>{
+  const areaStyle=({properties:p},casingColor)=>{
     const owner=chapterByFeature.get(p.id);
     const muted=data.trail ? !data.trail.features.includes(p.id)
       : chapter ? owner!==chapter : owner?.regionalPhotos&&p.kind==='region';
     if(atlas){
       if(p.kind==='region')return {color:p.color,weight:1,opacity:.37,fill:true,fillOpacity:0};
-      return hikingRouteStyle(p,muted,casingColor,laneCount);
+      return hikingRouteStyle(p,muted,casingColor);
     }
     if(p.kind==='region')return {color:p.color,fillColor:p.color,weight:1.3,opacity:muted?0.26:0.65,fillOpacity:muted?0.06:0.12};
-    return {color:p.color,weight:p.mode==='drive'?2:3.5,opacity:muted?0.25:0.93,dashArray:p.mode==='drive'?'6 6':config.tileLayer?null:'7 5'};
+    return hikingRouteStyle(p,muted);
   };
   const areas=L.layerGroup().addTo(map);
   const isDrive=f=>atlas && config.subpages && f.properties.mode==='drive' && f.geometry.type==='LineString';
-  const roads=driveSections(features.features.filter(isDrive));
+  const roads=driveSections(features.features.filter(isDrive)).map(({path,routes})=>({
+    path,routes,lanes:driveLanes(routes,atlas.sharedRoad.gap)
+  }));
   const areaRenderer=L.canvas({tolerance:7});
   const renderAreas=()=>{
     areas.clearLayers();
     // Keep the selected trail above any overlapping approach roads.
     const active=f=>chapterByFeature.get(f.properties.id)===chapter;
-    const ordered=atlas&&chapter
-      ? [...features.features.filter(f=>!active(f)),...features.features.filter(active)]
-      : features;
+    const priority=f=>{
+      const p=f.properties;
+      if(p.kind!=='route')return 3;
+      if(data.trail)return data.trail.features.includes(p.id)?-1:p.inactive.priority;
+      if(chapter)return active(f)?-1:p.inactive.priority;
+      return p.priority;
+    };
+    // Draw higher priority tracks last. Preserve author order within each tier.
+    const ordered=[...features.features].sort((a,b)=>priority(b)-priority(a));
     const roadLine=(path,style,offset=0)=>new RoadLine(path.map(latLng),{
       ...style,offset,renderer:areaRenderer,interactive:false,smoothFactor:0
     }).addTo(areas);
-    // One white casing supplies both outer borders and the gaps between days.
+    // One casing keeps the separators continuous even where parallel lanes bend.
     for(const {path,routes} of roads){
-      roadLine(path,areaStyle({properties:routes[0]},atlas.colors.routeCasing,routes.length));
+      const first=routes[0],outline=first.style.outline;
+      if(!outline&&routes.length===1)continue;
+      const {gap,gapColor}=atlas.sharedRoad;
+      const color=routes.length>1?gapColor:outline.color;
+      const weight=driveWidth(routes,gap)+2*(outline?.width??0);
+      roadLine(path,{...areaStyle({properties:first},color),weight});
     }
     if(atlas) L.geoJSON(features,{
-      filter:f=>!isDrive(f)&&f.properties.kind==='route',renderer:areaRenderer,interactive:false,
-      style:f=>areaStyle(f,atlas.colors.routeCasing)
+      filter:f=>!isDrive(f)&&f.properties.kind==='route'&&f.properties.style.outline,renderer:areaRenderer,interactive:false,
+      style:f=>areaStyle(f,f.properties.style.outline.color)
     }).addTo(areas);
-    for(const {path,routes} of roads){
-      for(const {route,offset} of driveLanes(routes)){
+    for(const {path,lanes} of roads){
+      for(const {route,offset} of lanes){
         roadLine(path,areaStyle({properties:route}),offset);
       }
     }
@@ -131,18 +144,18 @@ export function createMap(element,data,{onChapter,onPhoto}) {
     }
   }
   function photoIcon(p,dx,dy){
-    const color=featureById.get(p.trail||p.route)?.properties.color||'#594b38';
-    const leader=dx||dy
-      ? `<line x1="8" y1="8" x2="${8+dx}" y2="${8+dy}" stroke="${h(color)}" stroke-width="1" stroke-linecap="round"/>`
+    const color=p.icon.color||featureById.get(p.trail||p.route)?.properties.color||'#594b38';
+    const leader=p.connector && (dx||dy)
+      ? `<line x1="8" y1="8" x2="${8+dx}" y2="${8+dy}" stroke="${h(p.connector.color||color)}" stroke-width="${p.connector.width}" stroke-linecap="round"/>`
       : '';
     return L.divIcon({
       className:'drive-dot',iconSize:[22,22],iconAnchor:[11,11],
-      html:`<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" color="${h(color)}">${leader}${tripSymbol(p.category)}</svg>`
+      html:`<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" color="${h(color)}">${leader}${tripSymbol(p.icon.symbol,p.icon.size)}</svg>`
     });
   }
   const photoMinZoom=config.photoMinZoom??14;
   const projectMax=coords=>map.project(latLng(coords),zoom.max);
-  const trails=(config.chapters||[]).filter(c=>c.trailStats);
+  const trails=(config.chapters||[]).filter(c=>config.subpages&&featureById.get(c.places[0])?.properties.icon);
   const anchors=trails.map(c=>projectMax(c.anchor));
   const trailOffsets=new Map();
   const stops=rankPhotoStops(
@@ -159,13 +172,14 @@ export function createMap(element,data,{onChapter,onPhoto}) {
     const scaled=({x,y})=>({x:x*scale,y:y*scale});
     const candidates=stops.filter(stop=>{
       const p=featureById.get(stop.id).properties;
+      if(level<(p.zoom?.min??0)||level>(p.zoom?.max??Infinity))return false;
       if(config.subpages)return true;
       if(config.chapters && (p.trail?!chapter?.features.includes(p.trail):!chapter?.regionalPhotos))return false;
       return !p.trail||level>=photoMinZoom;
     }).map(stop=>{
       const p=featureById.get(stop.id).properties;
-      return {id:stop.id,route:p.trail||p.route,...scaled(stop)};
-    });
+      return {id:stop.id,priority:p.priority,...scaled(stop)};
+    }).sort((a,b)=>a.priority-b.priority);
     const screenRoutes=new Map([...routes].map(([id,path])=>[id,path.map(scaled)]));
     const gap=map.getSize().x<600?25:29;
     const obstacles=(atlas?.labels||[]).filter(l=>l.kind==='town'&&level>=(l.min??0)&&level<=(l.max??18))

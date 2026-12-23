@@ -8,7 +8,7 @@ export function applyHikingColors(features,{roles,pigments,dayCycle}){
     if(p.kind==='region') p.color=colors.boundary;
     if(p.kind!=='route') continue;
     if(!Number.isSafeInteger(p.day)||p.day<1) throw new Error('Invalid trip day for '+p.id);
-    p.color=pigments[dayCycle[(p.day-1)%dayCycle.length]];
+    p.color??=pigments[dayCycle[(p.day-1)%dayCycle.length]];
   }
   return colors;
 }

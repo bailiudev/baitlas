@@ -1,0 +1,27 @@
+basemap: natural-earth
+source:
+  title: Natural Earth 1:10 million
+  url: https://www.naturalearthdata.com/
+  license: public domain
+  datasets:
+    - ne_10m_land
+    - ne_10m_lakes
+    - ne_10m_rivers_lake_centerlines
+  location: data/shared/maps/
+  note: Generalized modern geography, not a reconstruction of the 1804–1806 landscape.
+style:
+  ocean: "#dce8e6"
+  land:
+    color: "#b9c2ad"
+    weight: 0.8
+    fillColor: "#f1f0e4"
+    fillOpacity: 1
+  lakes:
+    color: "#acc9cd"
+    weight: 0.5
+    fillColor: "#c7dcdf"
+    fillOpacity: 1
+  rivers:
+    color: "#9ebfc5"
+    weight: 0.85
+    opacity: 0.8

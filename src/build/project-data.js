@@ -1,0 +1,180 @@
+import {readFile} from 'node:fs/promises';
+import path from 'node:path';
+import {yaml,markdown} from './content-utils.js';
+import {coordinate} from './validate.js';
+import {applyHikingColors} from './hiking-colors.js';
+
+const read=async file=>yaml(await readFile(file,'utf8'));
+const json=async file=>JSON.parse(await readFile(file,'utf8'));
+const shared=name=>read(new URL('../../data/shared/layout/'+name+'.yaml',import.meta.url));
+const [pointStyles,lineStyles,palette]=await Promise.all([shared('points'),shared('lines'),
+  json(new URL('../../data/shared/colors/hiking.json',import.meta.url))]);
+// Shared presets are immutable inputs. Merge only the fields explicitly overridden.
+const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+function merge(a,b){
+  if(!object(a)||!object(b))return b;
+  return {...a,...Object.fromEntries(Object.entries(b).map(([key,value])=>[key,merge(a[key],value)]))};
+}
+function resolve(config,item){
+  if(!Object.hasOwn(config.presets,item.preset))throw Error('Unknown preset for '+item.id);
+  const value=structuredClone(merge(merge(config.defaults,config.presets[item.preset]),item));
+  if(![0,1,2].includes(value.priority))throw Error('Invalid priority for '+item.id);
+  return value;
+}
+function color(key,line){
+  const value=key==='line'?line?.properties.color:palette.pigments[palette.roles[key]??key]??key;
+  if(!/^#[\da-f]{6}$/i.test(value))throw Error('Invalid color '+key);
+  return value;
+}
+
+export async function compileLine(dir,item){
+  const {id,preset,day,priority,scope,style,inactive,source,path:track}=resolve(lineStyles,item);
+  if(preset!=='expedition'&&(!Number.isSafeInteger(day)||day<1))throw Error('Invalid trip day for '+id);
+  if(source&&(!['recorded','inferred','schematic'].includes(source.type)||
+     (source.url&&!/^https:\/\//.test(source.url))))throw Error('Invalid line source for '+id);
+  let coordinates=track;
+  if(typeof track==='string'){
+    if(!/^tracks\/[\w-]+\.geojson$/.test(track))throw Error('Invalid track path: '+track);
+    const data=await json(path.join(dir,track));
+    const geometry=data.type==='Feature'?data.geometry:data;
+    if(geometry?.type!=='LineString')throw Error('Expected LineString for '+id);
+    coordinates=geometry.coordinates;
+  }
+  if(!Array.isArray(coordinates)||coordinates.length<2)throw Error('Invalid route '+id);
+  coordinates.forEach(coordinate);
+  if(!Number.isFinite(style.width)||style.width<=0||!['solid','dashed','dotted','dash-dot'].includes(style.pattern)||
+     ![style.opacity,inactive.opacity].every(v=>Number.isFinite(v)&&v>=0&&v<=1)||
+     ![0,1,2].includes(inactive.priority)||style.arrow?.type!=='none')throw Error('Invalid line style for '+id);
+  if(style.outline){
+    if(!Number.isFinite(style.outline.width)||style.outline.width<0)throw Error('Invalid outline for '+id);
+    style.outline={...style.outline,color:color(style.outline.color)};
+  }
+  const properties={id,kind:'route',mode:preset,day,priority,scope,style,inactive,source,
+    description:source?.description,approximate:source?.type==='inferred'||source?.type==='schematic'};
+  if(style.color!=='day')properties.color=color(style.color);
+  return {type:'Feature',properties,geometry:{type:'LineString',coordinates}};
+}
+
+// Interpolate by distance along the track, independent of sampling density.
+export function alongLine(coords,fraction){
+  if(!coords||!Number.isFinite(fraction)||fraction<0||fraction>1)throw Error('Invalid line fraction');
+  const rad=Math.PI/180;
+  const lengths=coords.slice(1).map(([x,y],i)=>{
+    const [a,b]=coords[i];
+    return Math.asin(Math.sqrt(Math.min(1,Math.sin((y-b)*rad/2)**2+
+      Math.cos(b*rad)*Math.cos(y*rad)*Math.sin((x-a)*rad/2)**2)));
+  });
+  let remaining=lengths.reduce((a,b)=>a+b,0)*fraction;
+  for(const [i,length] of lengths.entries()){
+    if(length&&remaining<=length)return coords[i].map((v,j)=>v+(coords[i+1][j]-v)*remaining/length);
+    remaining-=length;
+  }
+  return coords.at(-1);
+}
+
+export function compilePoint(raw,lines){
+  const item={...raw};
+  if(typeof item.label==='string')item.label={full:item.label};
+  if(typeof item.icon==='string')item.icon={symbol:item.icon};
+  const p=resolve(pointStyles,item);
+  const line=lines.get(p.line);
+  if((p.line||['trail','chapter','photo','poi','drive-label'].includes(p.preset))&&!line)throw Error('Unknown line for '+p.id);
+  if(object(p.position))p.position=alongLine(line?.geometry.coordinates,p.position.fraction);
+  coordinate(p.position);
+  if(p.label && (typeof p.label.full!=='string'||!p.label.full.trim()||
+     (p.label.rotation!==undefined&&!Number.isFinite(p.label.rotation))))throw Error('Invalid label for '+p.id);
+  if(p.icon&&!['camera','trail','architecture','road','mountain','valley','plain','dot','diamond'].includes(p.icon.symbol))
+    throw Error('Unknown icon for '+p.id);
+  if(p.label?.short!==undefined&&(typeof p.label.short!=='string'||!p.label.short.trim()))throw Error('Invalid short label for '+p.id);
+  if(p.connector?.enabled===false)p.connector=false;
+  if(!p.label&&!p.icon?.symbol)throw Error('Missing icon or label for '+p.id);
+  if(p.zoom&&(![p.zoom.min??0,p.zoom.max??18].every(Number.isFinite)||(p.zoom.min??0)>(p.zoom.max??18)))throw Error('Invalid zoom for '+p.id);
+  for(const key of ['icon','label','connector']){
+    const style=p[key];
+    if(!style)continue;
+    const size=style.size??style.width;
+    if(size!==undefined&&(!Number.isFinite(size)||size<=0))throw Error('Invalid '+key+' size for '+p.id);
+    if(style.color)p[key]={...style,color:color(style.color,line)};
+  }
+  return p;
+}
+
+export async function readProject(dir){
+  const load=name=>read(path.join(dir,name+'.yaml'));
+  const [{view,chapters,subpages,sources,...project},{terrain,...base},pointFile,lineFile,content,regions]=await Promise.all([
+    load('project'),load('base/config'),load('points'),load('lines'),load('cards'),json(path.join(dir,'base/regions.geojson'))]);
+  if(!Array.isArray(pointFile.points)||!Array.isArray(lineFile.lines)||regions.type!=='FeatureCollection')throw Error('Invalid map data in '+dir);
+  if(!object(content.cards)||typeof content.notes!=='string'||Object.keys(content).some(k=>!['cards','notes','events'].includes(k)))throw Error('Invalid cards.yaml in '+dir);
+  const map={...base,...view};
+  if(subpages&&chapters)throw Error('Choose chapters or subpages');
+  if(subpages)map.subpages=true;
+  const pages=subpages??chapters??[];
+  if(!Array.isArray(pages)||pages.some(p=>!Array.isArray(p.lines)||!p.lines.length))throw Error('Each page needs a lines list');
+  const cards=Object.create(null);
+  for(const [id,text] of Object.entries(content.cards)){
+    if(!/^[a-z0-9_-]+$/.test(id)||typeof text!=='string'||!text.trim())throw Error('Invalid card '+id);
+    cards[id]=markdown(text,project.id);
+  }
+  const routes=await Promise.all(lineFile.lines.map(item=>compileLine(dir,item)));
+  const areas=regions.features.map(f=>({...f,properties:{...f.properties,kind:'region'}}));
+  const colors=map.basemap==='atlas'?applyHikingColors([...routes,...areas],palette):null;
+  const lines=new Map(routes.map(f=>[f.properties.id,f]));
+  const scopes=new Set(['all','overview',...pages.map(c=>c.id)]);
+  for(const {properties:r} of routes){
+    if(![r.scope].flat().every(s=>scopes.has(s)))throw Error('Unknown line scope for '+r.id);
+  }
+  const points=pointFile.points.map(p=>compilePoint(p,lines));
+  const ids=new Set([...lines.keys(),...areas.map(f=>f.properties.id)]);
+  const labels=[],features=[],anchors=new Map();
+  for(const p of points){
+    const {id,position,preset,label,icon,priority,scope,line,connector,action,zoom}=p;
+    if(![scope].flat().every(s=>scopes.has(s)||
+        (s==='related-subpage'&&pages.some(c=>c.lines.includes(line)))))throw Error('Unknown scope for '+id);
+    if(typeof id!=='string'||!/^[a-z0-9_-]+$/.test(id)||ids.has(id))throw Error('Invalid or duplicate point '+id);
+    ids.add(id);
+    if(action?.type==='subpage'||action?.type==='chapter'){
+      if(action.type!==(subpages?'subpage':'chapter')||!pages.some(c=>c.id===action.target&&c.lines.includes(line))||anchors.has(action.target))throw Error('Invalid chapter target for '+id);
+      anchors.set(action.target,p);
+      if(preset==='chapter')continue;
+    }
+    const geometry={type:'Point',coordinates:position};
+    const common={id,priority,scope,zoom};
+    if(!action){
+      if(!label?.full)throw Error('Missing map label '+id);
+      if(colors)labels.push({...common,point:position,text:label.full,short:label.short,kind:preset,angle:label.rotation,
+        placement:p.placement,color:label.color,size:label.size,icon,...zoom});
+      else features.push({type:'Feature',properties:{...common,kind:'label',text:label.full,style:preset},geometry});
+      continue;
+    }
+    if(action.type==='card'&&action.target!==undefined&&action.target!==id)throw Error('Card must match point ID for '+id);
+    const title=p.title??label?.full;
+    if(!title||!['card','subpage'].includes(action.type))throw Error('Invalid marker '+id);
+    const properties={...common,kind:'marker',title,category:p.category,period:p.period,source:p.source,location_note:p.location_note,icon,connector,label};
+    if(preset==='photo')properties.trail=line;
+    else if(line)properties.route=line;
+    if(preset==='trail')properties.category='Trail';
+    if(preset==='photo'||preset==='poi'){
+      const image=cards[id]?.match(/<img[^>]*src="[^"]*\/(images\/[^"]+)"/)?.[1];
+      if(!image||!icon?.symbol)throw Error('Missing photo or icon for '+id);
+      Object.assign(properties,{photo:true,image,thumbnail:image.replace('images/','images/thumb_'),
+        category:preset==='photo'?'Trail photograph':icon.symbol[0].toUpperCase()+icon.symbol.slice(1)});
+    }
+    features.push({type:'Feature',properties,geometry});
+  }
+  if(pages.length)map.chapters=pages.map(page=>{
+    const p=anchors.get(page.id);
+    if(!p?.label?.full||!page.lines.every(id=>lines.has(id)))throw Error('Missing chapter label or line for '+page.id);
+    const {id,storyTitle,summary,date,source}=page;
+    if(page.regions?.some(region=>!areas.some(f=>f.properties.id===region)))throw Error('Unknown region in '+id);
+    if(subpages&&!date)throw Error('Missing hike date for '+id);
+    if(date&&(!/^\d{4}-\d\d-\d\d$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date))throw Error('Invalid date for '+id);
+    return {id,summary,title:p.label.full,anchor:p.position,priority:p.priority,
+      ...(storyTitle&&{storyTitle}),...(date&&{date}),...(source&&{source}),
+      period:date?new Date(date).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}):p.label.subtitle,
+      ...(subpages&&p.label.subtitle&&{trailStats:p.label.subtitle}),
+      features:[...page.lines,...(page.regions??[])],places:subpages?[p.id]:page.places};
+  });
+  const sharedRoad={gap:lineStyles.shared.gap,gapColor:color(lineStyles.shared.gapColor)};
+  return {project,map,terrain,labels,colors,sharedRoad,features:[...features,...routes,...areas],cards,
+    notes:markdown(content.notes,project.id),sources:{sources},timeline:{events:content.events??[]}};
+}

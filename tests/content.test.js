@@ -4,18 +4,17 @@ import {readFile,readdir,mkdtemp,mkdir,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {validateContent} from '../src/build/validate.js';
-import {markdown,mapFeatures,yaml} from '../src/build/content-utils.js';
+import {fileURLToPath} from 'node:url';
+import {readProject,compilePoint,compileLine,alongLine} from '../src/build/project-data.js';
+import {markdown,yaml} from '../src/build/content-utils.js';
 import {prepareBasemap} from '../src/build/build-map.js';
 import {validateDirectory,mapThumbnail} from '../src/build/catalog.js';
 const root=new URL('../',import.meta.url);
 const json=async p=>JSON.parse(await readFile(new URL(p,root),'utf8'));
 async function fixture(){
- const base='dist/resources/projects/lewis_and_clark_expedition/';
- const project=yaml(await readFile(new URL('data/projects/lewis_and_clark_expedition/project.yaml',root),'utf8'));
- const sources=yaml(await readFile(new URL('data/projects/lewis_and_clark_expedition/sources.yaml',root),'utf8'));
- const map=yaml(await readFile(new URL('data/projects/lewis_and_clark_expedition/maps/config.yaml',root),'utf8'));
- const compiled=await json(base+'project.json');
- return [project,map,{events:compiled.timeline},compiled.features.features,compiled.cards,sources];
+ const {project,map,timeline,features,cards,sources}=await readProject(fileURLToPath(new URL('data/projects/lewis_and_clark_expedition/',root)));
+ timeline.events.sort((a,b)=>a.date.localeCompare(b.date));
+ return [project,map,timeline,features,cards,sources];
 }
 test('compiled sample has valid coordinates, card references, and chronological events',async()=>{
  const args=await fixture();validateContent(...args);
@@ -27,26 +26,41 @@ test('rejects a broken event-to-marker link',async()=>{const a=await fixture();a
 test('rejects impossible dates',async()=>{const a=await fixture();a[2].events[0].date='1804-02-31';assert.throws(()=>validateContent(...a),/Invalid date/);});
 test('rejects invalid and empty coordinates',async()=>{const a=await fixture();a[3][0].geometry.coordinates=[200,45];assert.throws(()=>validateContent(...a),/Invalid coordinate/);const b=await fixture();b[3][0].geometry.coordinates=[-90.1,null];assert.throws(()=>validateContent(...b),/Invalid coordinate/);});
 test('rejects missing cards and unclosed regions',async()=>{const a=await fixture();a[4]={};assert.throws(()=>validateContent(...a),/Missing card/);const b=await fixture();b[3].find(f=>f.properties.kind==='region').geometry.coordinates[0].pop();assert.throws(()=>validateContent(...b),/Unclosed region/);});
-test('builds coordinate-only routes and regions independently of card points',async()=>{
- const base='data/projects/lewis_and_clark_expedition/maps/';
- const [points,labels,routes,regions]=await Promise.all(['points','labels','routes','regions'].map(name=>readFile(new URL(base+name+'.yaml',root),'utf8').then(yaml)));
- const features=mapFeatures(points,labels,routes,regions);
- assert.equal(points.labels,undefined);
- assert.equal(points.markers[0].card,undefined);
- assert.equal(features.find(f=>f.properties.kind==='marker').properties.card,undefined);
- assert.equal(labels.labels.length,4);
- const marker=features.find(f=>f.properties.id==='camp-dubois');
- const route=features.find(f=>f.properties.id==='missouri');
- assert.deepEqual(route.geometry.coordinates[0],marker.geometry.coordinates);
- const changed=structuredClone(points);changed.markers[0].coordinates=[-90.2,38.8];
- assert.deepEqual(mapFeatures(changed,labels,routes,regions).find(f=>f.properties.id==='missouri').geometry.coordinates[0],[-90.1,38.802]);
- assert.deepEqual(features.find(f=>f.properties.kind==='region').geometry.coordinates[0].at(-1),features.find(f=>f.properties.kind==='region').geometry.coordinates[0][0]);
- const broken=structuredClone(routes);broken.routes[0].path[0]={marker:'missing'};
- assert.throws(()=>mapFeatures(points,labels,broken,regions),/array of \[longitude, latitude\] coordinates/);
- const brokenRegion=structuredClone(regions);brokenRegion.regions[0].boundary[0]={marker:'camp-dubois'};
- assert.throws(()=>mapFeatures(points,labels,routes,brokenRegion),/array of \[longitude, latitude\] coordinates/);
- const oldCard=structuredClone(points);oldCard.markers[0].card='camp-dubois';
- assert.throws(()=>mapFeatures(oldCard,labels,routes,regions),/Card references are inferred/);
+test('both collections use the same project files and independent tracks',async()=>{
+ for(const id of ['lewis_and_clark_expedition','202602_big_bend']){
+  const dir=fileURLToPath(new URL('data/projects/'+id,root));
+  assert.deepEqual((await readdir(dir)).filter(n=>n.endsWith('.yaml')).sort(),['cards.yaml','lines.yaml','points.yaml','project.yaml']);
+  const {features,labels,map,notes,sources,timeline}=await readProject(dir);
+  assert.ok(notes.length&&sources.sources.length);
+  assert.equal(map.chapters.length,3);
+  assert.equal(timeline.events.length,map.subpages?0:11);
+  assert.equal(labels.length,map.subpages?11:0);
+  const routes=features.filter(f=>f.properties.kind==='route');
+  assert.equal(routes.length,map.subpages?5:3);
+  for(const route of routes){
+    const track=JSON.parse(await readFile(path.join(dir,'tracks',route.properties.id+'.geojson')));
+    assert.deepEqual(route.geometry,track);
+  }
+ }
+});
+test('point presets merge nested overrides without changing shared defaults',()=>{
+ const line={properties:{color:'#abcdef'},geometry:{coordinates:[[0,0],[1,0],[4,0]]}};
+ const lines=new Map([['drive',line]]);
+ const point={id:'poi',preset:'poi',position:{fraction:0.5},line:'drive',icon:'mountain'};
+ const original=compilePoint(point,lines);
+ assert.equal(original.priority,1);
+ assert.equal(original.icon.color,'#abcdef');
+ assert.equal(original.icon.symbol,'mountain');
+ assert.deepEqual(original.position,[2,0]);
+ const changed=compilePoint({...point,priority:0,icon:{symbol:'road',size:20},connector:false},lines);
+ assert.equal(changed.icon.size,20);
+ assert.equal(changed.icon.color,'#abcdef');
+ assert.equal(changed.connector,false);
+ assert.deepEqual(compilePoint(point,lines),original);
+ assert.throws(()=>compilePoint({...point,line:'missing'},lines),/Unknown line/);
+ assert.throws(()=>compilePoint({...point,preset:'missing'},lines),/Unknown preset/);
+ assert.throws(()=>compilePoint({...point,priority:3},lines),/Invalid priority/);
+ assert.throws(()=>alongLine([[0,0],[1,1]],2),/fraction/);
 });
 test('removes executable Markdown',()=>{
  const html=markdown('# A\n<script>alert(1)</script>\n<a href="javascript:alert(1)">bad</a>\n![Photo](images/test.jpg)','sample');
@@ -57,27 +71,27 @@ test('removes executable Markdown',()=>{
 test('basemap is generated only in dist and local photo remains in images',async()=>{
  const base=await json('dist/resources/projects/lewis_and_clark_expedition/maps/basemap.geojson');
  assert.deepEqual([...new Set(base.features.map(f=>f.properties.kind))].sort(),['lakes','land','rivers']);
- await assert.rejects(readFile(new URL('data/projects/lewis_and_clark_expedition/maps/basemap.geojson',root)),/ENOENT/);
+ await assert.rejects(readFile(new URL('data/projects/lewis_and_clark_expedition/base/basemap.geojson',root)),/ENOENT/);
  assert.ok((await readFile(new URL('data/projects/lewis_and_clark_expedition/images/fort-clatsop.jpg',root))).length>1000);
 });
-test('custom basemaps in maps load without accessing paths outside that folder',async()=>{
+test('custom basemaps in base load without accessing paths outside that folder',async()=>{
  const dir=await mkdtemp(path.join(tmpdir(),'baitlas-map-'));
  try {
-  await mkdir(path.join(dir,'maps'));
+  await mkdir(path.join(dir,'base'));
   const custom={type:'FeatureCollection',features:[{type:'Feature',properties:{kind:'land'},geometry:{type:'Polygon',coordinates:[[[-1,0],[1,0],[1,1],[-1,0]]]}}]};
-  await writeFile(path.join(dir,'maps/custom.geojson'),JSON.stringify(custom));
-  assert.deepEqual(await prepareBasemap(dir,{basemap:'maps/custom.geojson'}),custom);
-  await assert.rejects(prepareBasemap(dir,{basemap:'maps/../private.geojson'}),/Invalid custom basemap path/);
+  await writeFile(path.join(dir,'base/custom.geojson'),JSON.stringify(custom));
+  assert.deepEqual(await prepareBasemap(dir,{basemap:'base/custom.geojson'}),custom);
+  await assert.rejects(prepareBasemap(dir,{basemap:'base/../private.geojson'}),/Invalid custom basemap path/);
   custom.features[0].properties.kind='unknown';
-  await writeFile(path.join(dir,'maps/custom.geojson'),JSON.stringify(custom));
-  await assert.rejects(prepareBasemap(dir,{basemap:'maps/custom.geojson'}),/Basemap features need/);
+  await writeFile(path.join(dir,'base/custom.geojson'),JSON.stringify(custom));
+  await assert.rejects(prepareBasemap(dir,{basemap:'base/custom.geojson'}),/Basemap features need/);
  } finally {await rm(dir,{recursive:true,force:true});}
 });
 test('cards are authored in one YAML file keyed by marker ID',async()=>{
  const project='data/projects/lewis_and_clark_expedition/';
  const source=yaml(await readFile(new URL(project+'cards.yaml',root),'utf8'));
- const points=yaml(await readFile(new URL(project+'maps/points.yaml',root),'utf8'));
- assert.deepEqual(Object.keys(source.cards).sort(),points.markers.map(point=>point.id).sort());
+ const points=yaml(await readFile(new URL(project+'points.yaml',root),'utf8'));
+ assert.deepEqual(Object.keys(source.cards).sort(),points.points.filter(p=>p.preset==='place').map(point=>point.id).sort());
  assert.match(source.cards['fort-clatsop'],/images\/fort-clatsop.jpg/);
  const a=await fixture();a[4].unused='<p>Unused</p>';
  assert.throws(()=>validateContent(...a),/Card has no marker/);
@@ -86,14 +100,14 @@ test('cards are authored in one YAML file keyed by marker ID',async()=>{
 test('map annotations validate coordinates, kinds, and marker references',async()=>{
  const a=await fixture();a[3].find(f=>f.properties.kind==='label').geometry.coordinates=[181,40];
  assert.throws(()=>validateContent(...a),/Invalid coordinate/);
- const b=await fixture();b[1].markerAnchors.missing=[14,14];
- assert.throws(()=>validateContent(...b),/Unknown marker anchor/);
+ const b=await fixture();b[1].chapters[0].anchor=[0,0];
+ assert.throws(()=>validateContent(...b),/Chapter anchor outside overview/);
  const c=await fixture();c[3].find(f=>f.properties.kind==='label').properties.style='invalid';
  assert.throws(()=>validateContent(...c),/Invalid label/);
- const d=await fixture();d[3]=d[3].filter(f=>f.properties.kind!=='label');delete d[1].markerAnchors;delete d[1].attribution;
+ const d=await fixture();d[3]=d[3].filter(f=>f.properties.kind!=='label');delete d[1].attribution;
  assert.doesNotThrow(()=>validateContent(...d));
 });
-test('map configuration and sources are authored separately from project metadata',async()=>{
+test('sources in project.yaml compile into the existing runtime format',async()=>{
  const [project,map,,,,sources]=await fixture();
  const compiled=await json('dist/resources/projects/lewis_and_clark_expedition/project.json');
  assert.deepEqual(Object.keys(compiled).sort(),['cards','features','map','notes','project','sources','timeline']);
@@ -124,11 +138,11 @@ test('rejects ambiguous chapters and missing map references',async()=>{
 });
 test('rejects malformed project sources and map provenance',async()=>{
  const a=await fixture();a[5].sources[0].url='http://example.com';
- assert.throws(()=>validateContent(...a),/sources.yaml/);
+ assert.throws(()=>validateContent(...a),/project.yaml sources/);
  const b=await fixture();b[5].sources=[];
- assert.throws(()=>validateContent(...b),/sources.yaml/);
+ assert.throws(()=>validateContent(...b),/project.yaml sources/);
  const c=await fixture();c[1].source.url='http://example.com';
- assert.throws(()=>validateContent(...c),/maps\/config.yaml/);
+ assert.throws(()=>validateContent(...c),/base\/config.yaml/);
 });
 test('each project has exactly one Read or Hike category',async()=>{
  const [project,map,timeline,features,cards]=await fixture();
@@ -194,10 +208,23 @@ test('dist contains every runtime asset without source-directory paths',async()=
   assert.deepEqual((await readdir(new URL(base,root))).sort(),['images','maps','project.json','thumbnail.svg']);
   const {map,cards,notes,features,timeline}=await json(base+'project.json');
   assert.equal(features.type,'FeatureCollection');
-  assert.ok(timeline.length>0);
+  assert.equal(timeline.length,metadata.category==='Read'?11:0);
   for(const asset of [map.basemap,...[...Object.values(cards),notes].flatMap(html=>[...html.matchAll(/src="([^"]+)"/g)].map(match=>match[1]))]){
    assert.ok(asset.startsWith(`resources/projects/${id}/maps/`)||asset.startsWith(`resources/projects/${id}/images/`),`Unexpected runtime asset path: ${asset}`);
    await readFile(new URL(`dist/${asset}`,root));
   }
  }
+});
+
+test('line presets validate local paths and merge style overrides for inline geometry',async()=>{
+ const line={id:'walk',preset:'hike',day:1,path:[[1,2],[3,4]],style:{width:5,pattern:'dotted'}};
+ const route=await compileLine('.',line);
+ assert.equal(route.properties.style.width,5);
+ assert.equal(route.properties.style.outline.width,.7);
+ assert.equal(route.properties.style.pattern,'dotted');
+ assert.equal(route.properties.inactive.opacity,.26);
+ await assert.rejects(compileLine('.',{...line,path:'tracks/../outside.geojson'}),/Invalid track path/);
+ await assert.rejects(compileLine('.',{...line,path:[[1,2],[200,0]]}),/Invalid coordinate/);
+ await assert.rejects(compileLine('.',{...line,day:0}),/Invalid trip day/);
+ await assert.rejects(compileLine('.',{...line,style:{width:-1}}),/Invalid line style/);
 });

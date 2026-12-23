@@ -1,0 +1,34 @@
+lines:
+
+  - id: missouri
+    preset: expedition
+    style:
+      color: "#ae6746"
+    source:
+      type: schematic
+      description: Schematic outbound route connecting selected geographic anchors; not a survey or hiking trail. The 1806 return branches are not drawn.
+      url: https://www.nps.gov/mnrr/learn/historyculture/the-lewis-and-clark-expedition.htm
+      period: "1804"
+    path: tracks/missouri.geojson
+
+  - id: pacific
+    preset: expedition
+    style:
+      color: "#3e7776"
+    source:
+      type: schematic
+      description: Schematic outbound route connecting selected geographic anchors; not a survey or hiking trail. The 1806 return branches are not drawn.
+      url: https://www.nps.gov/mnrr/learn/historyculture/the-lewis-and-clark-expedition.htm
+      period: "1805"
+    path: tracks/pacific.geojson
+
+  - id: upper-missouri
+    preset: expedition
+    style:
+      color: "#bd8a3d"
+    source:
+      type: schematic
+      description: Schematic outbound route connecting selected geographic anchors; not a survey or hiking trail. The 1806 return branches are not drawn.
+      url: https://www.nps.gov/subjects/travellewisandclark/expedition-by-date.htm
+      period: "1805"
+    path: tracks/upper-missouri.geojson

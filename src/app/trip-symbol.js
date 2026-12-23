@@ -9,7 +9,8 @@ const shapes = {
   Photo: 'M-6-3H-3L-2-5H2L3-3H6V5H-6ZM2.5.8a2.5 2.5 0 1 0-5 0 2.5 2.5 0 1 0 5 0Z'
 };
 
-export function tripSymbol(category) {
+export function tripSymbol(symbol='trail',size=14) {
+  const category=symbol[0].toUpperCase()+symbol.slice(1);
   const shape=Object.hasOwn(shapes,category)?shapes[category]:shapes.Photo;
-  return `<path transform="translate(8 8)" fill="currentColor" fill-rule="evenodd" stroke="var(--atlas-routeCasing, white)" stroke-width="2.25" stroke-linejoin="round" paint-order="stroke fill" d="${shape}"/>`;
+  return `<path transform="translate(8 8) scale(${size/14})" fill="currentColor" fill-rule="evenodd" stroke="var(--atlas-routeCasing, white)" stroke-width="2.25" stroke-linejoin="round" paint-order="stroke fill" d="${shape}"/>`;
 }

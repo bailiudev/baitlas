@@ -9,3 +9,62 @@ featured: true
 home:
   anchor: [-107, 44]
   bounds: [[-125, 37], [-89, 50]]
+
+view:
+  bounds:
+    - [-125, 37]
+    - [-89, 50]
+  extent:
+    - [-145, 10]
+    - [-65, 70]
+  routeNote: Schematic outbound route
+  regionNote: Editorial focus area · approximate
+  caption: THE WESTWARD PASSAGE
+  period: 1804 — 1805
+  disclaimer: Dashed routes and markers are approximate. Regions are editorial focus areas.
+chapters:
+  - id: missouri
+    lines: [missouri]
+    regions: [mandan-country]
+    places:
+      - camp-dubois
+      - floyd
+      - fort-mandan
+    summary: The party left Camp Dubois and followed the Missouri upstream. Mandan and Hidatsa communities were central to its first winter.
+  - id: upper-missouri
+    lines: [upper-missouri]
+    regions: [mountain-crossing]
+    places:
+      - fort-mandan
+      - great-falls
+      - lemhi-pass
+    summary: After leaving Fort Mandan, the party portaged around the Great Falls and continued west to Lemhi Pass on the Continental Divide.
+  - id: pacific
+    lines: [pacific]
+    regions: [lower-columbia]
+    places:
+      - lemhi-pass
+      - weippe
+      - chinook-point
+      - fort-clatsop
+    summary: Nez Perce hosts welcomed the travelers at Weippe Prairie. Farther west, the party reached the Pacific and spent the rainy winter at Fort Clatsop.
+
+sources:
+  - title: Leaving Camp Dubois
+    url: https://www.nps.gov/articles/departure-day.htm
+  - title: The expedition in context
+    url: https://www.nps.gov/mnrr/learn/historyculture/the-lewis-and-clark-expedition.htm
+  - title: Winter at Fort Mandan
+    url: https://home.nps.gov/places/fort-mandan.htm
+  - title: The Great Falls portage
+    url: https://home.nps.gov/places/great-falls-portage-mt.htm
+  - title: Expedition chronology
+    url: https://www.nps.gov/subjects/travellewisandclark/expedition-by-date.htm
+  - title: Nez Perce hosts at Weippe
+    url: https://www.nps.gov/nepe/learn/historyculture/weippe-prairie-history.htm
+  - title: Winter at Fort Clatsop
+    url: https://www.nps.gov/places/fort-clatsop-or.htm
+  - title: A complex and inhabited West
+    url: https://www.archives.gov/education/lessons/lewis-clark
+  - title: Weippe journal entries
+    url: https://www.nps.gov/nepe/learn/historyculture/lewis-and-clark-journal-entries-weippe-prairie.htm

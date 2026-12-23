@@ -90,7 +90,7 @@ def terrain(spec, out, inset=None, wide=False):
                **spec.get('cover', {})}
     tints = np.tile(color('rock'), (256, 1))
     for code, role in classes.items():
-        tints[code] = color(role)
+        tints[int(code)] = color(role)
     metres = transform.a * math.cos(math.radians((bounds[1]+bounds[3])/2))
     image = pencil_relief(elevation, metres, transform, mask, cover, tints, color,
                           style, inset=inset is not None)
@@ -160,17 +160,19 @@ def regional_vectors(spec, bounds):
     return result
 
 
-for config in sorted((ROOT/'data').glob('projects/*/maps/terrain.yaml')):
+for config in sorted((ROOT/'data').glob('projects/*/base/config.yaml')):
     projects = [arg for arg in sys.argv[1:] if arg != '--region-only']
     if projects and config.parents[1].name not in projects:
         continue
-    spec = yaml.safe_load(config.read_text())
+    spec = yaml.safe_load(config.read_text()).get('terrain')
+    if not spec:
+        continue
     out = config.parent/'atlas'
     out.mkdir(exist_ok=True)
     if spec.get('mask'):
-        regions = yaml.safe_load((config.parent/'regions.yaml').read_text())['regions']
-        spec['boundary'] = next(r['boundary'] for r in regions if r['id'] == spec['mask'])
-    bounds = coverage_bounds(yaml.safe_load((config.parent/'config.yaml').read_text()), spec['bounds'])
+        regions = json.loads((config.parent/'regions.geojson').read_text())['features']
+        spec['boundary'] = next(r['geometry']['coordinates'][0] for r in regions if r['properties']['id'] == spec['mask'])
+    bounds = coverage_bounds(yaml.safe_load((config.parents[1]/'project.yaml').read_text())['view'], spec['bounds'])
     regional_relief(bounds, tiles(bounds, 1, regional=True), out, spec.get('overview', {}), color)
     region = dict(bounds=bounds, features=regional_vectors(spec, bounds))
     (out/'region.json').write_text(json.dumps(region, separators=(',', ':'))+'\n')

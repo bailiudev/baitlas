@@ -1,0 +1,405 @@
+points:
+
+  - id: emory-peak
+    preset: trail
+    position: [-103.30519, 29.24602]
+    line: emory
+    label:
+      full: Emory Peak loop
+      short: Emory Peak
+      subtitle: 16.7 mi · 3,323 ft
+    action:
+      target: emory_peak
+
+  - id: lost-mine
+    preset: trail
+    position: [-103.26667, 29.26703]
+    line: lost
+    label:
+      full: Lost Mine Trail
+      short: Lost Mine
+      subtitle: 5.1 mi · 1,150 ft
+    action:
+      target: lost_mine
+
+  - id: santa-elena
+    preset: trail
+    position: [-103.61981, 29.16306]
+    line: santa
+    label:
+      full: Santa Elena Canyon
+      short: Santa Elena
+      subtitle: 2.5 mi · 400 ft
+    action:
+      target: santa_elena_canyon
+
+  - id: day1_emory_01
+    preset: photo
+    title: Emory Peak · 01
+    position: [-103.296745, 29.263912]
+    line: emory
+
+  - id: day1_emory_02
+    preset: photo
+    title: Emory Peak · 02
+    position: [-103.29892, 29.251453]
+    line: emory
+
+  - id: day1_emory_03
+    preset: photo
+    title: Emory Peak · 03
+    position: [-103.296355, 29.248842]
+    line: emory
+
+  - id: day1_emory_04
+    preset: photo
+    title: Emory Peak · 04
+    position: [-103.298395, 29.247278]
+    line: emory
+
+  - id: day1_emory_05
+    preset: photo
+    title: Emory Peak · 05
+    position: [-103.305345, 29.246047]
+    line: emory
+
+  - id: day1_emory_06
+    preset: photo
+    title: Emory Peak · 06
+    position: [-103.305328, 29.24607]
+    line: emory
+
+  - id: day1_emory_07
+    preset: photo
+    title: Emory Peak · 07
+    position: [-103.305078, 29.24607]
+    line: emory
+
+  - id: day1_emory_08
+    preset: photo
+    title: Emory Peak · 08
+    position: [-103.299408, 29.237933]
+    line: emory
+
+  - id: day1_emory_09
+    preset: photo
+    title: Emory Peak · 09
+    position: [-103.29998, 29.235947]
+    line: emory
+
+  - id: day1_emory_10
+    preset: photo
+    title: Emory Peak · 10
+    position: [-103.29728, 29.228175]
+    line: emory
+
+  - id: day1_emory_11
+    preset: photo
+    title: Emory Peak · 11
+    position: [-103.297303, 29.2282]
+    line: emory
+
+  - id: day1_emory_12
+    preset: photo
+    title: Emory Peak · 12
+    position: [-103.301828, 29.225522]
+    line: emory
+
+  - id: day1_emory_13
+    preset: photo
+    title: Emory Peak · 13
+    position: [-103.304795, 29.225197]
+    line: emory
+
+  - id: day1_emory_14
+    preset: photo
+    title: Emory Peak · 14
+    position: [-103.309958, 29.241238]
+    line: emory
+
+  - id: day1_emory_15
+    preset: photo
+    title: Emory Peak · 15
+    position: [-103.31095, 29.248087]
+    line: emory
+
+  - id: day1_emory_16
+    preset: photo
+    title: Emory Peak · 16
+    position: [-103.305305, 29.246037]
+    line: emory
+
+  - id: day1_emory_17
+    preset: photo
+    title: Emory Peak · 17
+    position: [-103.305337, 29.246042]
+    line: emory
+
+  - id: day1_mine_01
+    preset: photo
+    title: Lost Mine Trail · 01
+    position: [-103.276337, 29.270313]
+    line: lost
+
+  - id: day1_mine_02
+    preset: photo
+    title: Lost Mine Trail · 02
+    position: [-103.271278, 29.271187]
+    line: lost
+
+  - id: day1_mine_03
+    preset: photo
+    title: Lost Mine Trail · 03
+    position: [-103.267303, 29.267588]
+    line: lost
+
+  - id: day1_mine_04
+    preset: photo
+    title: Lost Mine Trail · 04
+    position: [-103.2667, 29.267033]
+    line: lost
+
+  - id: day1_mine_05
+    preset: photo
+    title: Lost Mine Trail · 05
+    position: [-103.266692, 29.267062]
+    line: lost
+
+  - id: day1_morning_drive_01
+    preset: poi
+    title: Maverick Junction
+    position: [-103.507667, 29.301072]
+    line: drive-day1
+    icon: architecture
+
+  - id: day1_morning_drive_02
+    preset: poi
+    title: West entrance road
+    position: [-103.462517, 29.317055]
+    line: drive-day1
+    icon: road
+
+  - id: day1_morning_drive_03
+    preset: poi
+    title: Chisos Basin Road
+    position: [-103.256988, 29.333912]
+    line: drive-day1
+    icon: road
+
+  - id: day1_morning_drive_04
+    preset: poi
+    title: Chisos Mountains
+    position: [-103.258737, 29.317403]
+    line: drive-day1
+    icon: mountain
+
+  - id: day1_morning_drive_05
+    preset: poi
+    title: The climb to the basin
+    position: [-103.280905, 29.282913]
+    line: drive-day1
+    icon: mountain
+
+  - id: day2_elena_01
+    preset: photo
+    title: Santa Elena Canyon · 01
+    position: [-103.619387, 29.163094]
+    line: santa
+
+  - id: day2_elena_02
+    preset: photo
+    title: Santa Elena Canyon · 02
+    position: [-103.615447, 29.164592]
+    line: santa
+
+  - id: day2_elena_03
+    preset: photo
+    title: Santa Elena Canyon · 03
+    position: [-103.61412, 29.1651]
+    line: santa
+
+  - id: day2_elena_04
+    preset: photo
+    title: Santa Elena Canyon · 04
+    position: [-103.612878, 29.165703]
+    line: santa
+
+  - id: day2_elena_05
+    preset: photo
+    title: Santa Elena Canyon · 05
+    position: [-103.611288, 29.165692]
+    line: santa
+
+  - id: day2_elena_06
+    preset: photo
+    title: Santa Elena Canyon · 06
+    position: [-103.61017, 29.167258]
+    line: santa
+
+  - id: day2_elena_07
+    preset: photo
+    title: Santa Elena Canyon · 07
+    position: [-103.619422, 29.163161]
+    line: santa
+
+  - id: day2_morning_drive_01
+    preset: poi
+    title: Sam Nail Ranch
+    position: [-103.369492, 29.279495]
+    line: drive-day2
+    icon: architecture
+
+  - id: day2_morning_drive_02
+    preset: poi
+    title: Ross Maxwell Scenic Drive
+    position: [-103.398758, 29.221655]
+    line: drive-day2
+    icon: road
+
+  - id: day2_morning_drive_03
+    preset: poi
+    title: Tuff Canyon
+    position: [-103.487013, 29.1496]
+    line: drive-day2
+    icon: valley
+
+  - id: day2_morning_drive_04
+    preset: poi
+    title: West of Castolon
+    position: [-103.538322, 29.146464]
+    line: drive-day2
+    icon: valley
+
+  - id: day2_morning_drive_05
+    preset: poi
+    title: Dorgan House
+    position: [-103.579925, 29.154461]
+    line: drive-day2
+    icon: architecture
+
+  - id: day2_afternoon_drive_01
+    preset: poi
+    title: Santa Elena Canyon Overlook
+    position: [-103.604095, 29.168438]
+    line: drive-day2
+    icon: valley
+
+  - id: day2_afternoon_drive_02
+    preset: poi
+    title: Castolon
+    position: [-103.514747, 29.134114]
+    line: drive-day2
+    icon: architecture
+
+  - id: day2_afternoon_drive_03
+    preset: poi
+    title: Mule Ears
+    position: [-103.435455, 29.166345]
+    line: drive-day2
+    icon: mountain
+
+  - id: day2_afternoon_drive_04
+    preset: poi
+    title: Ross Maxwell Scenic Drive
+    position: [-103.430205, 29.180258]
+    line: drive-day2
+    icon: mountain
+
+  - id: day2_afternoon_drive_05
+    preset: poi
+    title: Sotol Vista
+    position: [-103.377175, 29.214675]
+    line: drive-day2
+    icon: plain
+
+  - id: texas-label
+    preset: territory
+    position: [-103.46, 29.59]
+    label: TEXAS
+    zoom:
+      max: 10.75
+
+  - id: mexico-label
+    preset: territory
+    position: [-103.58, 29.052]
+    label:
+      full: MEXICO
+      rotation: 20
+    placement: south
+    zoom:
+      max: 10.75
+
+  - id: terlingua-label
+    preset: village
+    position: [-103.614, 29.32]
+    label: Terlingua
+    zoom:
+      min: 8.5
+
+  - id: big-bend-national-park-label
+    preset: park
+    position: [-103.16, 29.41]
+    label: |-
+      BIG BEND
+      NATIONAL PARK
+    zoom:
+      min: 9
+      max: 11
+
+  - id: rio-grande-label
+    preset: river
+    position: [-103.44, 28.986]
+    label:
+      full: RIO GRANDE
+      rotation: 25
+    zoom:
+      min: 9
+
+  - id: sierra-del-carmen-label
+    preset: range
+    position: [-102.87, 29.15]
+    label:
+      full: SIERRA DEL CARMEN
+      rotation: -57
+    zoom:
+      min: 9
+
+  - id: chisos-mountains-label
+    preset: range
+    position: [-103.29, 29.21]
+    label:
+      full: CHISOS MOUNTAINS
+      rotation: -12
+    zoom:
+      min: 11
+      max: 12.75
+
+  - id: panther-junction-label
+    preset: town
+    position: [-103.206, 29.328]
+    label: Panther Junction
+    zoom:
+      min: 10
+
+  - id: castolon-label
+    preset: town
+    position: [-103.514, 29.138]
+    label: Castolon
+    zoom:
+      min: 11
+
+  - id: chisos-basin-label
+    preset: town
+    position: [-103.303, 29.276]
+    label: Chisos Basin
+    zoom:
+      min: 12
+
+  - id: south-rim-label
+    preset: range
+    position: [-103.296, 29.211]
+    label:
+      full: SOUTH RIM
+      rotation: -15
+    zoom:
+      min: 13

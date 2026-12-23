@@ -1,9 +1,9 @@
-import {applyHikingColors} from './hiking-colors.js';
+import {readProject} from './project-data.js';
 import {readFile,writeFile,readdir,mkdir,access,copyFile,cp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {randomUUID} from 'node:crypto';
-import {yaml,mapFeatures,markdown} from './content-utils.js';
+import {yaml,markdown} from './content-utils.js';
 import {validateContent} from './validate.js';
 import {prepareBasemap,serializeBasemap} from './build-map.js';
 import {validateDirectory,mapThumbnail} from './catalog.js';
@@ -35,39 +35,24 @@ const output=[];
 for(const entry of (await readdir(projectsDir,{withFileTypes:true})).sort((a,b)=>a.name.localeCompare(b.name))) {
   if(!entry.isDirectory()) continue;
   const id=entry.name, dir=path.join(projectsDir,id);
-  const project=yaml(await read(path.join(dir,'project.yaml')));
+  const {project,map,sources,timeline,features,cards,notes,colors,terrain,labels,sharedRoad}=await readProject(dir);
   if(project.id!==id || !projectIdPattern.test(id)) throw new Error(`Project ID must match its folder: ${id}`);
   if(reservedProjectIds.has(id)) throw new Error(`Project ID conflicts with a site path: ${id}`);
-  const sources=yaml(await read(path.join(dir,'sources.yaml')));
-  const map=yaml(await read(path.join(dir,'maps/config.yaml')));
-  const timeline=yaml(await read(path.join(dir,'timeline.yaml')));
-  const features=mapFeatures(...await Promise.all(['points','labels','routes','regions'].map(name=>read(path.join(dir,'maps',`${name}.yaml`)).then(yaml))));
-  const cardSource=yaml(await read(path.join(dir,'cards.yaml')));
-  if(!cardSource||typeof cardSource!=='object'||Array.isArray(cardSource)||Object.keys(cardSource).length!==1||!cardSource.cards||typeof cardSource.cards!=='object'||Array.isArray(cardSource.cards))throw new Error(`Invalid cards.yaml for ${id}`);
-  const cards=Object.create(null);
-  for(const [cardId,text] of Object.entries(cardSource.cards)) {
-    if(!/^[a-z0-9_-]+$/.test(cardId)||typeof text!=='string'||!text.trim())throw new Error(`Invalid card ${cardId} in ${id}`);
-    cards[cardId]=markdown(text,id);
-  }
-  const notes=markdown(await read(path.join(dir,'notes.md')),id);
-  const colors=map.basemap==='atlas'
-    ? applyHikingColors(features,JSON.parse(await read(path.join(root,'data/shared/colors/hiking.json'))))
-    : null;
   validateContent(project,map,timeline,features,cards,sources);
   const basemap=await prepareBasemap(dir,map);
   const runtimeAssets=new Set();
   if(map.basemap==='atlas'){
-    const {bounds,labels=[],insets=[],legend=[]}=yaml(await read(path.join(dir,'maps/terrain.yaml')));
+    const {bounds,insets=[],legend=[]}=terrain;
     for(const {role,label,symbol} of legend){
       if(!Object.hasOwn(colors,role)||typeof label!=='string'||!label.trim()||
          (symbol!==undefined && symbol!=='river'))throw new Error('Invalid atlas legend for '+id);
     }
-    const region=JSON.parse(await read(path.join(dir,'maps/atlas/region.json')));
+    const region=JSON.parse(await read(path.join(dir,'base/atlas/region.json')));
     basemap.features.push(...region.features);
-    map.atlas={colors,bounds,region:region.bounds,labels,legend,insets:insets.map(item=>item.bounds)};
+    map.atlas={colors,sharedRoad,bounds,region:region.bounds,labels,legend,insets:insets.map(item=>item.bounds)};
     for(const level of ['region','overview','detail',...insets.map((_,i)=>'inset-'+i)]){
       const file='maps/atlas/'+level+'.webp';
-      await access(path.join(dir,file));
+      await access(path.join(dir,'base/atlas',level+'.webp'));
       runtimeAssets.add(file);
     }
   }
@@ -119,7 +104,7 @@ for(const item of published) {
   for(const relative of item.runtimeAssets) {
     const target=path.join(dest,relative);
     await mkdir(path.dirname(target),{recursive:true});
-    await copyFile(path.join(item.dir,relative),target);
+    await copyFile(path.join(item.dir,relative.replace(/^maps\//,'base/')),target);
   }
   await writePage(`${item.id}/index.html`,'project',item.id);
   if(item.map.subpages) for(const chapter of item.map.chapters){

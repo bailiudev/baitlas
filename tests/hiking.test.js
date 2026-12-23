@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {applyHikingColors} from '../src/build/hiking-colors.js';
-import {driveSections,driveLanes,hikingRouteStyle,rankPhotoStops,placePhotoStops} from '../src/app/hiking-route.js';
+import {driveSections,driveLanes,driveWidth,hikingRouteStyle,rankPhotoStops,placePhotoStops} from '../src/app/hiking-route.js';
 
 const palette=JSON.parse(await readFile(new URL('../data/shared/colors/hiking.json',import.meta.url)));
 const cycle=['#BF8172','#7291AA','#C2A052','#739A80'];
@@ -61,15 +61,15 @@ test('Big Bend has 15 roadside stops, 29 hiking photos and two closed drives wit
   assert.ok(shared.length>0);
   assert.ok(sections.some(s=>s.routes.length===1));
   for(const {routes} of sections){
-    const lanes=driveLanes(routes);
-    const casing=hikingRouteStyle(routes[0],false,'#FFFFFF',routes.length);
-    assert.equal(casing.weight,routes.length===2?7.3:4);
-    assert.deepEqual(lanes.map(l=>l.offset),routes.length===2?[-1.65,1.65]:[0]);
+    const lanes=driveLanes(routes,.7);
+    const casing={weight:driveWidth(routes,.7)+2*routes[0].style.outline.width};
+    assert.ok(Math.abs(casing.weight-(routes.length===2?7.3:4))<1e-9);
+    assert.deepEqual(lanes.map(l=>Number(l.offset.toFixed(3))),routes.length===2?[-1.65,1.65]:[0]);
   }
 });
 
 test('shared drives group reversed and repeated segments away from the start',()=>{
-  const drive=(color,xs)=>({properties:{color},geometry:{coordinates:xs.map(x=>[x,0])}});
+  const drive=(color,xs)=>({properties:{id:color,day:color==='red'?1:2,color},geometry:{coordinates:xs.map(x=>[x,0])}});
   const sections=driveSections([drive('red',[0,1,2,3,2,1,0]),drive('blue',[4,3,2,1,5])]);
   const common=sections.filter(s=>s.routes.length===2);
   assert.equal(common.length,1);
@@ -79,10 +79,10 @@ test('shared drives group reversed and repeated segments away from the start',()
 
 test('one to four driving colors retain full width and 0.7 px white gaps and borders',()=>{
   for(let n=1;n<=4;n++){
-    const routes=cycle.slice(0,n).map(color=>({color,mode:'drive'}));
-    const casing=hikingRouteStyle(routes[0],false,'#FFFFFF',n);
+    const routes=cycle.slice(0,n).map(color=>({color,mode:'drive',style:{width:2.6,outline:{width:.7}}}));
+    const casing={weight:driveWidth(routes,.7)+1.4};
     let edge=-casing.weight/2;
-    for(const {route,offset} of driveLanes(routes)){
+    for(const {route,offset} of driveLanes(routes,.7)){
       const {weight}=hikingRouteStyle(route,false);
       assert.equal(weight,2.6);
       assert.ok(Math.abs(offset-weight/2-edge-.7)<1e-9);
@@ -134,4 +134,10 @@ test('trail symbols get priority and share clearance with photo leaders at a jun
     for(const q of placed.slice(i+1))assert.ok(Math.hypot(p.x-q.x,p.y-q.y)>=25);
   }
   assert.deepEqual(placePhotoStops(stops,trails,roads,25),placed);
+});
+
+test('shared roads keep days 1 and 5 separate even with the same pigment',()=>{
+  const drives=[5,1].map(day=>({properties:{day,id:'day-'+day,color:cycle[0]},
+    geometry:{coordinates:[[1,2],[3,4]]}}));
+  assert.deepEqual(driveSections(drives)[0].routes.map(r=>r.day),[1,5]);
 });

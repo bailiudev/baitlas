@@ -10,3 +10,76 @@ featured: true
 home:
   anchor: [-103.31, 29.33]
   bounds: [[-103.782242, 28.9718876], [-102.839989, 29.6950912]]
+
+view:
+  bounds:
+    - [-103.782242, 28.9718876]
+    - [-102.839989, 29.6950912]
+  extent:
+    - [-103.782242, 28.9718876]
+    - [-102.839989, 29.6950912]
+  zoom:
+    min: 7
+    max: 16
+    selected: 13
+  photoMinZoom: 13
+  storyTitle: Big Bend National Park (Feb 2026)
+  routeNote: Recorded GPS track
+  regionNote: ""
+  caption: BIG BEND NATIONAL PARK
+  period: February 21–22, 2026
+  disclaimer: Driving routes are estimated from road data and photo locations.
+subpages:
+  - id: emory_peak
+    lines: [emory]
+    storyTitle: Emory Peak
+    summary: The 16.7-mile loop climbs from Chisos Basin to Emory Peak, continues along the South Rim, and returns through Boot Canyon.
+    date: 2026-02-21
+    source: https://www.nps.gov/bibe/planyourvisit/mountain_hikes.htm
+  - id: lost_mine
+    lines: [lost]
+    summary: A separate 5.1-mile out-and-back ends at an overlook above the Chisos Mountains. The trip photos catch the late light near the top.
+    date: 2026-02-21
+    source: https://www.nps.gov/bibe/planyourvisit/mountain_hikes.htm
+  - id: santa_elena_canyon
+    lines: [santa]
+    summary: The 2.5-mile walk follows the Rio Grande into Santa Elena Canyon, where steep rock walls rise above the river.
+    date: 2026-02-22
+    source: https://www.nps.gov/bibe/planyourvisit/river_hikes.htm
+
+sources:
+  - title: Big Bend National Park mountain hikes — National Park Service
+    url: https://www.nps.gov/bibe/planyourvisit/mountain_hikes.htm
+  - title: Big Bend National Park river hikes — National Park Service
+    url: https://www.nps.gov/bibe/planyourvisit/river_hikes.htm
+  - title: Big Bend National Park boundary data — National Park Service
+    mapCredit: Park boundary · National Park Service
+    url: https://catalog.data.gov/dataset/big-bend-national-park-tract-and-boundary-data
+  - title: Big Bend National Park boundary geometry — National Park Service
+    url: https://services6.arcgis.com/YPZZRcK4Jvh09Ovf/ArcGIS/rest/services/Most_Suitable_trails_WFL1/FeatureServer/3
+  - title: National Park Service public road centerlines
+    url: https://mapservices.nps.gov/arcgis/rest/services/NationalDatasets/NPS_Public_Roads_Geographic/MapServer
+  - title: Big Bend night skies — National Park Service
+    url: https://www.nps.gov/bibe/planyourvisit/stargazing.htm
+  - title: National Park Service public trails
+    mapCredit: Trails · National Park Service
+    url: https://mapservices.nps.gov/arcgis/rest/services/NationalDatasets/NPS_Public_Trails_Geographic/MapServer
+  - title: USGS National Hydrography Dataset · Rio Grande
+    mapCredit: River · USGS National Hydrography Dataset
+    url: https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/6
+  - title: U.S. Census Bureau TIGER/Line 2025 · Brewster County roads
+    mapCredit: Roads · U.S. Census Bureau TIGER/Line
+    url: https://www2.census.gov/geo/tiger/TIGER2025/ROADS/
+  - title: ESA WorldCover 10 m 2021 v200 · © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium
+    url: https://doi.org/10.5281/zenodo.7254221
+  - title: Copernicus DEM GLO-30
+    notice: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
+    mapCredit: Relief · Copernicus DEM GLO-30
+    url: https://registry.opendata.aws/copernicus-dem/
+  - title: Copernicus DEM GLO-90
+    mapCredit: Regional relief · Copernicus DEM GLO-90
+    notice: produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
+    url: https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM
+  - title: USGS 3DEP · 1/3 arc-second elevation model
+    mapCredit: Relief · USGS 3DEP
+    url: https://www.usgs.gov/3d-elevation-program

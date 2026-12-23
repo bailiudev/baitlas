@@ -17,7 +17,7 @@ export function createMapLabels(container, map, getArea, onSelect, onPlaced, tra
   function place() {
     const {left, right, top, bottom, obstacles} = getArea();
     const occupied = [...obstacles];
-    const ordered = [...entries].sort((a, b) => Number(selected.has(b.id)) - Number(selected.has(a.id)));
+    const ordered = [...entries].sort((a, b) => Number(selected.has(b.id)) - Number(selected.has(a.id))||(a.priority??0)-(b.priority??0));
     const anchors=ordered.filter(entry=>entry.badge).map(entry=>{
       const [lon,lat]=entry.coordinates;
       const {x,y}=map.latLngToContainerPoint([lat,lon]);
@@ -28,13 +28,18 @@ export function createMapLabels(container, map, getArea, onSelect, onPlaced, tra
       occupied.push({left:x-10,right:x+10,top:y-10,bottom:y+10});
       occupied.push({left:Math.min(x,base.x),right:Math.max(x,base.x),top:Math.min(y,base.y),bottom:Math.max(y,base.y)});
     }
-    for (const {button, line, dot, badge, coordinates} of ordered) {
+    for (const {button, line, dot, badge, coordinates, title, point:marker} of ordered) {
       const [lon, lat] = coordinates;
       const point=map.latLngToContainerPoint([lat, lon]);
       const anchor=badge && anchors.find(a=>a.entry.dot===dot);
       const {x,y}=anchor||point;
-      const width = button.offsetWidth;
-      const height = button.offsetHeight;
+      // Try the full label again whenever the viewport changes.
+      const subtitle=button.querySelector('span');
+      const name=button.querySelector('strong');
+      if(name.textContent!==title)name.textContent=title;
+      if(subtitle)subtitle.hidden=false;
+      let width = button.offsetWidth;
+      let height = button.offsetHeight;
       const visible = x >= left && x <= right && y >= top && y <= bottom;
       const candidateBox=([cx, cy])=>{
         const labelLeft=clamp(cx,left,right-width);
@@ -85,6 +90,18 @@ export function createMapLabels(container, map, getArea, onSelect, onPlaced, tra
           }
           const distance=rect=>Math.hypot(x-clamp(x,rect.left,rect.right),y-clamp(y,rect.top,rect.bottom));
           box=around.filter(fits).sort((a,b)=>distance(a)-distance(b))[0];
+        }
+      }
+      if(!box&&visible&&marker){
+        // Keep the icon and its true anchor when a full title cannot fit.
+        if(subtitle)subtitle.hidden=true;
+        for(const text of [title,marker.label.short].filter(Boolean)){
+          name.textContent=text;
+          width=button.offsetWidth;
+          height=button.offsetHeight;
+          if(width>right-left||height>bottom-top)continue;
+          box=[[x+16,y-height/2],[x-width-16,y-height/2],[x-width/2,y-height-16],[x-width/2,y+16]].map(candidateBox).find(fits);
+          if(box)break;
         }
       }
       button.style.visibility = box ? '' : 'hidden';
@@ -147,7 +164,11 @@ export function createMapLabels(container, map, getArea, onSelect, onPlaced, tra
         button.addEventListener('click', () => onSelect(kind, id));
         container.append(button);
         const line = document.createElementNS(svgNS, 'line');
-        const badge = !!item.trailStats;
+        const badge = !!item.point?.icon;
+        if(badge){
+          button.style.color=item.point.label.color;
+          button.style.fontSize=item.point.label.size+'px';
+        }
         const dot = document.createElementNS(svgNS, badge ? 'g' : 'circle');
         if (!badge) dot.setAttribute('r', kind === 'place' ? '3.5' : '2.5');
         if (kind === 'chapter') dot.dataset.chapterAnchor = id;
@@ -162,8 +183,15 @@ export function createMapLabels(container, map, getArea, onSelect, onPlaced, tra
         leaders.append(line, dot);
         if(badge){
           line.classList.add('trail-leader');
+          const {icon,connector}=item.point;
+          dot.style.setProperty('--icon-color',icon.color);
+          if(!connector)line.style.display='none';
+          else {
+            line.style.stroke=connector.color;
+            line.style.strokeWidth=connector.width;
+          }
           dot.classList.add('trail-badge');
-          dot.innerHTML=`<rect x="-11" y="-11" width="22" height="22" fill="transparent"/><g transform="translate(-8 -8)">${tripSymbol('Trail')}</g>`;
+          dot.innerHTML=`<rect x="-11" y="-11" width="22" height="22" fill="transparent"/><g transform="translate(-8 -8)">${tripSymbol(item.point.icon.symbol,item.point.icon.size)}</g>`;
           dot.addEventListener('click',()=>onSelect(kind,id));
         }
         return {...item, button, line, dot, badge};

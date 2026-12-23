@@ -1,0 +1,46 @@
+lines:
+
+  - id: emory
+    preset: hike
+    day: 1
+    source:
+      type: recorded
+      description: Recorded GPS track; small positioning errors may remain.
+      period: February 21, 2026
+    path: tracks/emory.geojson
+
+  - id: lost
+    preset: hike
+    day: 1
+    source:
+      type: recorded
+      description: Recorded GPS track; small positioning errors may remain.
+      period: February 21, 2026
+    path: tracks/lost.geojson
+
+  - id: santa
+    preset: hike
+    day: 2
+    source:
+      type: recorded
+      description: Recorded GPS track; small positioning errors may remain.
+      period: February 22, 2026
+    path: tracks/santa.geojson
+
+  - id: drive-day1
+    preset: drive
+    day: 1
+    source:
+      type: inferred
+      description: Estimated from photo locations and NPS and Census road data.
+      origin: Terlingua
+    path: tracks/drive-day1.geojson
+
+  - id: drive-day2
+    preset: drive
+    day: 2
+    source:
+      type: inferred
+      description: Estimated from photo locations and NPS and Census road data.
+      origin: Terlingua
+    path: tracks/drive-day2.geojson

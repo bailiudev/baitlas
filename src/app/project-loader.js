@@ -23,7 +23,11 @@ export async function loadProject(id) {
     const slug=location.pathname.split('/').filter(Boolean).at(-1);
     const trail=map.chapters.find(c=>c.id===slug);
     content.trail=trail;
-    content.timeline=[];
+    const page=trail?.id??'overview';
+    const visible=p=>p.scope==='related-subpage'?trail?.features.includes(p.trail):
+      !p.scope||p.scope==='all'||[p.scope].flat().includes(page);
+    if(map.atlas)map.atlas.labels=map.atlas.labels.filter(visible);
+    content.features.features=content.features.features.filter(f=>visible(f.properties));
     if(trail){
       content.notes=content.cards[trail.places[0]];
       content.project.title=trail.title;
@@ -32,12 +36,11 @@ export async function loadProject(id) {
       // Context tracks should not enlarge the selected trail's initial bounds.
       const context=content.features.features.filter(({properties:p})=>
         map.atlas && p.kind==='route' && !trail.features.includes(p.id));
-      content.features.features=[...context,...focus];
+      const otherPhotos=content.features.features.filter(f=>f.properties.photo&&!focus.includes(f));
+      content.features.features=[...context,...focus,...otherPhotos];
       const points=focus.flatMap(f=>f.geometry.type==='Point'?[f.geometry.coordinates]:f.geometry.coordinates);
       map.bounds=[Math.min,Math.max].map(limit=>[0,1].map(axis=>limit(...points.map(p=>p[axis]))));
       delete map.chapters;
-    }else{
-      content.features.features=content.features.features.filter(f=>!f.properties.trail);
     }
   }
   const basemap=await fetchData(map.basemap);

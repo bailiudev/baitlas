@@ -1,0 +1,50 @@
+defaults:
+  priority: 2
+  scope: all
+presets:
+  trail:
+    priority: 0
+    scope: overview
+    label: {color: ink, size: 13}
+    icon: {symbol: trail, color: line, size: 14}
+    connector: {color: line, width: 1}
+    action: {type: subpage}
+  drive-label:
+    priority: 0
+    scope: overview
+    label: {color: line, size: 12}
+  poi:
+    priority: 1
+    scope: overview
+    icon: {size: 14, color: line}
+    connector: {color: line, width: 1}
+    action: {type: card}
+  photo:
+    priority: 1
+    scope: related-subpage
+    icon: {symbol: camera, size: 14, color: line}
+    connector: {color: line, width: 1}
+    action: {type: card}
+  chapter:
+    priority: 0
+    scope: overview
+    action: {type: chapter}
+  place:
+    priority: 0
+    action: {type: card}
+  park:
+    label: {color: ink}
+  territory:
+    label: {color: road}
+  village:
+    label: {color: village}
+    icon: {symbol: dot}
+  town:
+    label: {color: ink}
+    icon: {symbol: diamond}
+  river:
+    label: {color: river}
+  range:
+    label: {color: ink}
+  ocean: {}
+  mountain: {}

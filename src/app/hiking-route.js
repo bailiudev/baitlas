@@ -1,18 +1,14 @@
-const driveWidth=2.6;
-const hikeWidth=4.6;
-const borderWidth=.7;
-const laneSpacing=driveWidth+borderWidth;
+const patterns={solid:null,dashed:'7 5',dotted:'1 4','dash-dot':'7 4 1 4'};
 
-export function hikingRouteStyle(route,muted,casingColor,laneCount=1){
-  const width=route.mode==='drive' ? driveWidth : hikeWidth;
-  const inactiveOpacity=route.mode==='drive' ? 0.22 : 0.26;
-  const weight=casingColor ? width+2*borderWidth+(laneCount-1)*laneSpacing : width;
-  return {color:casingColor||route.color,weight,
-    opacity:muted ? inactiveOpacity : 1,dashArray:null};
+export function hikingRouteStyle(route,muted,casingColor){
+  const {style,inactive}=route;
+  const border=casingColor && style.outline ? style.outline.width : 0;
+  return {color:casingColor||route.color,weight:style.width+2*border,
+    opacity:muted?inactive.opacity:style.opacity,dashArray:patterns[style.pattern]};
 }
 
 // Group identical road segments in either direction, including return trips.
-// A change in the set of day colors starts a new stretch of road.
+// A change in the set of travel days starts a new stretch of road.
 export function driveSections(drives){
   const edges=new Map();
   for(const {geometry,properties} of drives){
@@ -22,22 +18,33 @@ export function driveSections(drives){
       const start=a.join(','),end=b.join(',');
       if(start===end)continue;
       const key=start<end?start+';'+end:end+';'+start;
-      if(!edges.has(key))edges.set(key,{a,b,colors:new Map()});
-      edges.get(key).colors.set(properties.color,properties);
+      if(!edges.has(key))edges.set(key,{a,b,days:new Map()});
+      edges.get(key).days.set(properties.day,properties);
     }
   }
   const sections=[];
-  for(const {a,b,colors} of edges.values()){
+  for(const {a,b,days} of edges.values()){
     const last=sections.at(-1);
-    const key=[...colors.keys()].join(',');
+    const routes=[...days.values()].sort((a,b)=>a.day-b.day);
+    const key=routes.map(r=>r.id).join(',');
     if(last && last.key===key && last.path.at(-1)===a) last.path.push(b);
-    else sections.push({key,path:[a,b],routes:[...colors.values()]});
+    else sections.push({key,path:[a,b],routes});
   }
   return sections;
 }
 
-export function driveLanes(routes){
-  return routes.map((route,i)=>({route,offset:(i-(routes.length-1)/2)*laneSpacing}));
+export function driveWidth(routes,gap){
+  return routes.reduce((sum,r)=>sum+r.style.width,0)+(routes.length-1)*gap;
+}
+
+export function driveLanes(routes,gap){
+  const total=driveWidth(routes,gap);
+  let left=-total/2;
+  return routes.map(route=>{
+    const offset=left+route.style.width/2;
+    left+=route.style.width+gap;
+    return {route,offset};
+  });
 }
 
 // Work in maximum-zoom pixels. Farthest-first insertion gives each photo a
