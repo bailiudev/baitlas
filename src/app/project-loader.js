@@ -27,9 +27,13 @@ export async function loadProject(id) {
     if(trail){
       content.notes=content.cards[trail.places[0]];
       content.project.title=trail.title;
-      content.features.features=content.features.features.filter(({properties:p})=>
+      const focus=content.features.features.filter(({properties:p})=>
         trail.features.includes(p.id)||trail.features.includes(p.trail));
-      const points=content.features.features.flatMap(f=>f.geometry.type==='Point'?[f.geometry.coordinates]:f.geometry.coordinates);
+      // Context tracks should not enlarge the selected trail's initial bounds.
+      const context=content.features.features.filter(({properties:p})=>
+        map.atlas && p.kind==='route' && !trail.features.includes(p.id));
+      content.features.features=[...context,...focus];
+      const points=focus.flatMap(f=>f.geometry.type==='Point'?[f.geometry.coordinates]:f.geometry.coordinates);
       map.bounds=[Math.min,Math.max].map(limit=>[0,1].map(axis=>limit(...points.map(p=>p[axis]))));
       delete map.chapters;
     }else{

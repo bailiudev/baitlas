@@ -1,4 +1,4 @@
-// Paper-colored pictograms on a 16-unit ink disk.
+// White pictograms on a 16-unit ink disk.
 const shapes = {
   Trail: 'M11 4a1.25 1.25 0 1 1-2.5 0A1.25 1.25 0 0 1 11 4Z M4 8l2.5-2.8 2.4.3 1.4 2 2 .6-.4 1.3-2.5-.7-1-1.2-.6 2 2 1.2.8 2.8-1.6.3-.7-2.1-1.7-.9-2.2 2.5-1.2-1 2.7-3.2.5-2-1.5 1.7Z',
   Architecture: 'M4.5 7 8 4l3.5 3v4H9V8.8H7V11H4.5Z',
@@ -11,7 +11,6 @@ const shapes = {
 
 export function tripSymbol(category) {
   const shape=Object.hasOwn(shapes,category)?shapes[category]:shapes.Photo;
-  const paper='var(--atlas-paper, #f7f3e9)';
   return `<path fill="currentColor" d="M.5 8a7.5 7.5 0 1 0 15 0 7.5 7.5 0 1 0-15 0Z"/>
-    <path fill="${paper}" fill-rule="evenodd" d="${shape}"/>`;
+    <path fill="var(--atlas-routeCasing, white)" fill-rule="evenodd" d="${shape}"/>`;
 }

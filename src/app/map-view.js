@@ -1,10 +1,28 @@
 import {tripSymbol} from './trip-symbol.js';
-import {hikingRouteStyle,driveLanes,rankPhotoStops,placePhotoStops} from './hiking-route.js';
+import {hikingRouteStyle,driveSections,driveLanes,rankPhotoStops,placePhotoStops} from './hiking-route.js';
 import L from 'leaflet';
 import {addAtlas} from './atlas.js';
 import 'leaflet/dist/leaflet.css';
 import {escapeHTML as h} from './project-loader.js';
 const latLng=c=>[c[1],c[0]];
+// Leaflet normally rounds projected points to whole pixels. Keep fractional
+// coordinates so adjacent 1.3 px lanes stay aligned at every zoom level.
+const RoadLine=L.Polyline.extend({
+  _projectLatlngs(points,rings,bounds){
+    const origin=this._map.getPixelOrigin();
+    const line=points.map(p=>this._map.project(p).subtract(origin));
+    const ring=line.map((point,i)=>{
+      const prev=line[Math.max(0,i-1)],next=line[Math.min(line.length-1,i+1)];
+      const dx=next.x-prev.x,dy=next.y-prev.y;
+      const scale=this.options.offset/(Math.hypot(dx,dy)||1);
+      const p=L.point(point.x-dy*scale,point.y+dx*scale);
+      bounds.extend(p);
+      return p;
+    });
+    rings.push(ring);
+  }
+});
+
 export function createMap(element,data,{onChapter,onPhoto}) {
   const {features,basemap}=data;
   const config=data.map;
@@ -13,7 +31,10 @@ export function createMap(element,data,{onChapter,onPhoto}) {
   const zoom=config.zoom||{min:3,max:9,selected:6};
   const extent=L.latLngBounds(config.extent.map(latLng));
   const map=L.map(element,{zoomControl:false,attributionControl:!!(config.attribution||config.tileLayer),preferCanvas:true,minZoom:zoom.min,maxZoom:zoom.max,zoomSnap:0.25,maxBounds:extent,maxBoundsViscosity:config.tileLayer?1:0.8,scrollWheelZoom:!!config.photoMinZoom});
-  if(atlas) element.style.setProperty('--atlas-exterior',atlas.colors.exteriorPaper);
+  if(atlas){
+    element.style.setProperty('--atlas-exterior',atlas.colors.exteriorPaper);
+    element.style.setProperty('--atlas-routeCasing',atlas.colors.routeCasing);
+  }
   element.style.background=atlas ? 'var(--atlas-exterior)' : style.ocean;
   L.control.zoom({position:'topright'}).addTo(map);
   L.control.scale({position:'bottomleft',imperial:false,maxWidth:100}).addTo(map);
@@ -36,31 +57,20 @@ export function createMap(element,data,{onChapter,onPhoto}) {
   const chapterByFeature=new Map((config.chapters||[]).flatMap(chapter=>chapter.features.map(id=>[id,chapter])));
   const featureById=new Map(features.features.map(feature=>[feature.properties.id,feature]));
   let chapter=null;
-  const areaStyle=({properties:p})=>{
+  const areaStyle=({properties:p},casingColor)=>{
     const owner=chapterByFeature.get(p.id);
-    const muted=chapter ? owner!==chapter : owner?.regionalPhotos&&p.kind==='region';
+    const muted=data.trail ? !data.trail.features.includes(p.id)
+      : chapter ? owner!==chapter : owner?.regionalPhotos&&p.kind==='region';
     if(atlas){
       if(p.kind==='region')return {color:p.color,weight:1,opacity:.37,fill:true,fillOpacity:0};
-      return hikingRouteStyle(p,muted);
+      return hikingRouteStyle(p,muted,casingColor);
     }
     if(p.kind==='region')return {color:p.color,fillColor:p.color,weight:1.3,opacity:muted?0.26:0.65,fillOpacity:muted?0.06:0.12};
     return {color:p.color,weight:p.mode==='drive'?2:3.5,opacity:muted?0.25:0.93,dashArray:p.mode==='drive'?'6 6':config.tileLayer?null:'7 5'};
   };
   const areas=L.layerGroup().addTo(map);
-  const drives=features.features.filter(f=>f.properties.mode==='drive');
-  const splitDrives=config.subpages&&drives.length===2&&drives.every(({geometry:{coordinates:path}})=>
-    path.every(([x,y],i)=>x===path.at(-1-i)[0]&&y===path.at(-1-i)[1]));
-  if(splitDrives){
-    const lines=drives.map(({properties:p})=>L.polyline([],{...hikingRouteStyle(p,false),interactive:false,smoothFactor:0}).addTo(map));
-    const updateLanes=()=>{
-      const paths=drives.map(({geometry:g})=>g.coordinates.slice(0,Math.ceil(g.coordinates.length/2)).map(c=>map.project(latLng(c))));
-      driveLanes(paths,lines[0].options.weight).forEach((path,i)=>{
-        lines[i].setLatLngs(path.map(p=>map.unproject([p.x,p.y])));
-      });
-    };
-    map.on('zoomend',updateLanes);
-  }
-  const useArea=f=>!splitDrives||f.properties.mode!=='drive';
+  const isDrive=f=>atlas && config.subpages && f.properties.mode==='drive' && f.geometry.type==='LineString';
+  const roads=driveSections(features.features.filter(isDrive));
   const areaRenderer=L.canvas({tolerance:7});
   const renderAreas=()=>{
     areas.clearLayers();
@@ -69,12 +79,24 @@ export function createMap(element,data,{onChapter,onPhoto}) {
     const ordered=atlas&&chapter
       ? [...features.features.filter(f=>!active(f)),...features.features.filter(active)]
       : features;
-    if(atlas) L.geoJSON(features,{
-      filter:f=>useArea(f)&&f.properties.kind==='route',renderer:areaRenderer,interactive:false,
-      style:f=>({...areaStyle(f),color:atlas.colors.paper,weight:areaStyle(f).weight+2})
+    const roadLine=(path,style,offset=0)=>new RoadLine(path.map(latLng),{
+      ...style,offset,renderer:areaRenderer,interactive:false,smoothFactor:0
     }).addTo(areas);
+    // Paint every casing first so white never separates the two day colors.
+    for(const {path,routes} of roads){
+      roadLine(path,areaStyle({properties:routes[0]},atlas.colors.routeCasing));
+    }
+    if(atlas) L.geoJSON(features,{
+      filter:f=>!isDrive(f)&&f.properties.kind==='route',renderer:areaRenderer,interactive:false,
+      style:f=>areaStyle(f,atlas.colors.routeCasing)
+    }).addTo(areas);
+    for(const {path,routes} of roads){
+      for(const {route,weight,offset} of driveLanes(routes)){
+        roadLine(path,{...areaStyle({properties:route}),weight},offset);
+      }
+    }
     for(const kind of ['region','route']) L.geoJSON(ordered,{
-      filter:f=>useArea(f)&&f.properties.kind===kind,
+      filter:f=>!isDrive(f)&&f.properties.kind===kind,
       // The river wash covers the coincident park boundary, below trip tracks.
       renderer:kind==='region' && basemap.riverWash ? baseRenderer : areaRenderer,
       style:areaStyle,

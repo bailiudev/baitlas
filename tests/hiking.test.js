@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {applyHikingColors} from '../src/build/hiking-colors.js';
-import {driveLanes,hikingRouteStyle,rankPhotoStops,placePhotoStops} from '../src/app/hiking-route.js';
+import {driveSections,driveLanes,hikingRouteStyle,rankPhotoStops,placePhotoStops} from '../src/app/hiking-route.js';
 
 const palette=JSON.parse(await readFile(new URL('../data/shared/colors/hiking.json',import.meta.url)));
-const cycle=['#8E5851','#455167','#91763A','#436150'];
+const cycle=['#BF8172','#7291AA','#C2A052','#739A80'];
 
 test('hiking palette follows trip days independently of route order and mode',()=>{
   const features=[5,1,2,3,4,8,9,2].map((day,i)=>({properties:{day,kind:'route',mode:i%2?'drive':'hike'}}));
@@ -40,7 +40,10 @@ test('Big Bend uses solid equal-width tracks with muted inactive layers',async()
   });
   for(const route of routes){
     const style=hikingRouteStyle(route,false);
-    assert.deepEqual(style,{color:route.color,weight:3.6,opacity:1,dashArray:null});
+    assert.deepEqual(style,{color:route.color,weight:2.6,opacity:1,dashArray:null});
+    assert.equal(data.map.atlas.colors.routeCasing,'#FFFFFF');
+    assert.deepEqual(hikingRouteStyle(route,false,data.map.atlas.colors.routeCasing),
+      {...style,color:'#FFFFFF',weight:4});
     assert.deepEqual(hikingRouteStyle(route,true),{...style,opacity:route.mode==='drive'?0.22:0.26});
   }
 });
@@ -53,13 +56,28 @@ test('Big Bend has 15 roadside stops, 29 hiking photos and two closed drives wit
   assert.equal(photos.filter(f=>!f.properties.trail).length,15);
   const paths=features.filter(f=>f.properties.mode==='drive').map(f=>f.geometry.coordinates);
   for(const path of paths)assert.deepEqual(path,[...path].reverse());
-  for(const zoom of [1,8,32]){
-    const projected=paths.map(path=>path.slice(0,Math.ceil(path.length/2)).map(([x,y])=>({x:x*zoom,y:y*zoom})));
-    const [left,right]=driveLanes(projected,3.6);
-    assert.ok(Math.abs(Math.hypot(left[10].x-right[10].x,left[10].y-right[10].y)-3.6)<1e-9);
-    assert.deepEqual(left.at(-1),projected[0].at(-1));
-    assert.deepEqual(right.at(-1),projected[1].at(-1));
+  const sections=driveSections(features.filter(f=>f.properties.mode==='drive'));
+  const shared=sections.filter(s=>s.routes.length===2);
+  assert.ok(shared.length>0);
+  assert.ok(sections.some(s=>s.routes.length===1));
+  for(const {routes} of sections){
+    const lanes=driveLanes(routes);
+    assert.equal(lanes.reduce((sum,l)=>sum+l.weight,0),2.6);
+    if(routes.length===2){
+      assert.deepEqual(lanes.map(l=>l.offset),[-.65,.65]);
+      assert.deepEqual(lanes.map(l=>l.weight),[1.3,1.3]);
+    }
   }
+});
+
+test('shared drives group reversed and repeated segments away from the start',()=>{
+  const drive=(color,xs)=>({properties:{color},geometry:{coordinates:xs.map(x=>[x,0])}});
+  const sections=driveSections([drive('red',[0,1,2,3,2,1,0]),drive('blue',[4,3,2,1,5])]);
+  const common=sections.filter(s=>s.routes.length===2);
+  assert.equal(common.length,1);
+  assert.deepEqual(common[0].path,[[1,0],[2,0],[3,0]]);
+  assert.deepEqual(common[0].routes.map(r=>r.color),['red','blue']);
+  assert.equal(driveLanes(cycle.map(color=>({color})))[0].weight,.65);
 });
 
 test('photo stops retain GPS positions, reserve trail anchors and group inseparable photos',()=>{

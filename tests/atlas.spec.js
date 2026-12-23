@@ -486,7 +486,7 @@ test('Big Bend roadside photos replace the story in place',async({page},testInfo
   for(const icon of [dots.first(),page.locator('.trail-badge').first()]){
     await expect(icon.locator('path:first-of-type')).toHaveCSS('stroke','none');
     const glyph=icon.locator('path[fill-rule="evenodd"]');
-    await expect(glyph).toHaveCSS('fill','rgb(247, 243, 233)');
+    await expect(glyph).toHaveCSS('fill','rgb(255, 255, 255)');
     await expect(glyph).toHaveCSS('stroke','none');
   }
   await expect(dots.first().locator('svg')).toHaveCSS('width','16px');
@@ -495,7 +495,7 @@ test('Big Bend roadside photos replace the story in place',async({page},testInfo
   await expect(leader).toHaveCSS('opacity','1');
   await expect(page.locator('.drive-dot[title]')).toHaveCount(0);
   const colors=await dots.locator('svg').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('color').toLowerCase()));
-  expect(colors).toEqual(expect.arrayContaining(['#8e5851','#455167']));
+  expect(colors).toEqual(expect.arrayContaining(['#bf8172','#7291aa']));
   await expect(page.locator('.trip-note img')).toHaveAttribute('src',/day2_afternoon_drive_01/);
   const checkLayout=async()=>{
     const bar=await page.locator('.note-toolbar').boundingBox();

@@ -1,12 +1,12 @@
 {
   "pigments": {
     "linen": "#F0ECE2", "sepia": "#5E503C",
-    "ivory": "#F7F3E9", "limestone": "#E8DFCD", "umber": "#786B56",
+    "white": "#FFFFFF", "ivory": "#F7F3E9", "limestone": "#E8DFCD", "umber": "#786B56",
     "charcoal": "#353832", "ochre": "#DDBB78", "terracotta": "#C98E70",
     "straw": "#D2CB8D", "sage": "#A7B58B", "pine": "#64866D",
     "mist": "#BCD2D8", "blueGray": "#829FA9",
-    "lake": "#6796A8", "glacier": "#C5DCE0", "brick": "#8E5851", "slate": "#455167",
-    "mustard": "#91763A", "evergreen": "#436150",
+    "lake": "#6796A8", "glacier": "#C5DCE0", "brick": "#BF8172", "slate": "#7291AA",
+    "mustard": "#C2A052", "evergreen": "#739A80",
     "cream": "#F2E6C9", "wheat": "#EDD9AD", "peach": "#EAD0BC",
     "celadon": "#C9D6B5", "warmGray": "#383A37", "oliveGray": "#403F3B", "brass": "#A57831"
   },
@@ -15,7 +15,7 @@
     "plain": "cream", "sand": "wheat", "clay": "peach", "highland": "celadon",
     "shadow": "warmGray", "forestShadow": "oliveGray",
     "exteriorPaper": "linen", "village": "sepia",
-    "paper": "ivory", "ink": "charcoal", "road": "umber", "trail": "umber",
+    "routeCasing": "white", "paper": "ivory", "ink": "charcoal", "road": "umber", "trail": "umber",
     "river": "lake", "riverWash": "mist", "riverEdge": "blueGray", "vista": "brass",
     "boundary": "umber", "forest": "pine", "shrub": "sage", "grass": "straw",
     "rock": "limestone", "ice": "glacier", "wetland": "sage", "desert": "ochre",

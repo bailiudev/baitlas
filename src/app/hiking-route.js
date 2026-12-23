@@ -1,21 +1,40 @@
-export function hikingRouteStyle(route,muted){
+const trackWidth=2.6;
+const borderWidth=.7;
+
+export function hikingRouteStyle(route,muted,casingColor){
   const inactiveOpacity=route.mode==='drive' ? 0.22 : 0.26;
-  return {color:route.color,weight:3.6,opacity:muted ? inactiveOpacity : 1,dashArray:null};
+  return {color:casingColor||route.color,weight:casingColor?trackWidth+2*borderWidth:trackWidth,
+    opacity:muted ? inactiveOpacity : 1,dashArray:null};
 }
 
-// Each drive follows the same road home. Draw that road once, splitting the
-// common approach into two lanes in screen space so zoom never changes the gap.
-export function driveLanes(paths,spacing){
-  const [a,b]=paths;
-  let fork=0;
-  while(fork<Math.min(a.length,b.length)&&a[fork].x===b[fork].x&&a[fork].y===b[fork].y) fork++;
-  return paths.map((path,lane)=>path.map((point,i)=>{
-    if(i>=fork||fork<2)return point;
-    const prev=path[Math.max(0,i-1)],next=path[Math.min(fork-1,i+1)];
-    const x=next.x-prev.x,y=next.y-prev.y;
-    const scale=(lane-.5)*spacing/(Math.hypot(x,y)||1);
-    return {x:point.x-y*scale,y:point.y+x*scale};
-  }));
+// Group identical road segments in either direction, including return trips.
+// A change in the set of day colors starts a new stretch of road.
+export function driveSections(drives){
+  const edges=new Map();
+  for(const {geometry,properties} of drives){
+    const path=geometry.coordinates;
+    for(let i=1;i<path.length;i++){
+      const a=path[i-1],b=path[i];
+      const start=a.join(','),end=b.join(',');
+      if(start===end)continue;
+      const key=start<end?start+';'+end:end+';'+start;
+      if(!edges.has(key))edges.set(key,{a,b,colors:new Map()});
+      edges.get(key).colors.set(properties.color,properties);
+    }
+  }
+  const sections=[];
+  for(const {a,b,colors} of edges.values()){
+    const last=sections.at(-1);
+    const key=[...colors.keys()].join(',');
+    if(last && last.key===key && last.path.at(-1)===a) last.path.push(b);
+    else sections.push({key,path:[a,b],routes:[...colors.values()]});
+  }
+  return sections;
+}
+
+export function driveLanes(routes){
+  const weight=trackWidth/routes.length;
+  return routes.map((route,i)=>({route,weight,offset:(i-(routes.length-1)/2)*weight}));
 }
 
 // Work in maximum-zoom pixels. Farthest-first insertion gives each photo a
