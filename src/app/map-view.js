@@ -1,5 +1,5 @@
 import {tripSymbol} from './trip-symbol.js';
-import {hikingRouteStyle,driveSections,driveLanes,driveWidth,rankPhotoStops} from './hiking-route.js';
+import {hikingRouteStyle,driveSections,driveLanes,driveWidth,offsetLane,rankPhotoStops} from './hiking-route.js';
 import L from 'leaflet';
 import {addAtlas} from './atlas.js';
 import 'leaflet/dist/leaflet.css';
@@ -11,11 +11,8 @@ const RoadLine=L.Polyline.extend({
   _projectLatlngs(points,rings,bounds){
     const origin=this._map.getPixelOrigin();
     const line=points.map(p=>this._map.project(p).subtract(origin));
-    const ring=line.map((point,i)=>{
-      const prev=line[Math.max(0,i-1)],next=line[Math.min(line.length-1,i+1)];
-      const dx=next.x-prev.x,dy=next.y-prev.y;
-      const scale=this.options.offset/(Math.hypot(dx,dy)||1);
-      const p=L.point(point.x-dy*scale,point.y+dx*scale);
+    const ring=offsetLane(line,this.options.offset).map(({x,y})=>{
+      const p=L.point(x,y);
       bounds.extend(p);
       return p;
     });
@@ -164,6 +161,7 @@ export function createMap(element,data,{onChapter,onPhoto}) {
   const photoGroups=new Map(stops.map(stop=>[stop.id,stop.ids]));
   const routes=new Map(features.features.filter(f=>f.properties.kind==='route'&&(photoFeatures.length||anchors.length))
     .map(f=>[f.properties.id,f.geometry.coordinates.map(projectMax)]));
+  const projectedRoads=roads.map(({path,lanes})=>({path:path.map(projectMax),lanes}));
   function layoutInput(){
     const level=map.getZoom();
     const scale=map.getZoomScale(level,zoom.max);
@@ -177,12 +175,17 @@ export function createMap(element,data,{onChapter,onPhoto}) {
       return !p.trail||level>=photoMinZoom;
     }).map((stop,rank)=>{
       const p=featureById.get(stop.id).properties;
-      return {id:stop.id,priority:p.priority,active:stop.ids.some(id=>selectedPhotos.includes(id)),
+      return {id:stop.id,priority:p.priority,route:p.route??p.trail,
         icon:true,photo:true,rank,...scaled(stop)};
     });
-    return {points:candidates,routes:new Map([...routes].map(([id,path])=>[id,path.map(scaled)]))};
+    const screenRoads=projectedRoads.map(road=>{
+      const path=road.path.map(scaled);
+      return {path,lanes:road.lanes.map(lane=>({...lane,path:offsetLane(path,lane.offset)}))};
+    });
+    return {points:candidates,roads:screenRoads,routes:new Map([...routes].map(([id,path])=>[id,path.map(scaled)]))};
   }
   function renderPhotos(layout){
+    photoLayer.addTo(map);
     const remaining=new Set(photoMarkers.keys());
     for(const [id,{anchor}] of layout){
       if(!anchor?.base?.photo)continue;
@@ -191,21 +194,24 @@ export function createMap(element,data,{onChapter,onPhoto}) {
       remaining.delete(id);
       const location=map.containerPointToLatLng([x,y]);
       const icon=photoIcon(p,base.x-x,base.y-y);
-      const existing=photoMarkers.get(id);
-      if(existing){
-        existing.setLatLng(location);
-        if(existing.options.icon.options.html!==icon.options.html)existing.setIcon(icon);
-        continue;
+      let marker=photoMarkers.get(id);
+      if(marker){
+        marker.setLatLng(location);
+        if(marker.options.icon.options.html!==icon.options.html)marker.setIcon(icon);
+      }else{
+        marker=L.marker(location,{alt:`Open ${p.title}`,keyboard:true,icon}).addTo(photoLayer);
+        marker.on('click',()=>onPhoto(p.id));
+        photoMarkers.set(p.id,marker);
       }
-      const marker=L.marker(location,{alt:`Open ${p.title}`,keyboard:true,icon}).addTo(photoLayer);
-      marker.on('click',()=>onPhoto(p.id));
-      photoMarkers.set(p.id,marker);
+      // Leaflet rounds marker positions. Restore the fraction for both the
+      // hit box and the leader, which must meet a narrow, subpixel lane.
+      const pixel=map.latLngToContainerPoint(location);
+      marker.getElement().style.translate=`${x-pixel.x}px ${y-pixel.y}px`;
     }
     for(const id of remaining){
       photoLayer.removeLayer(photoMarkers.get(id));
       photoMarkers.delete(id);
     }
-    photoLayer.addTo(map);
     updatePhotoSelection();
   }
   const labelLayer=L.layerGroup().addTo(map);

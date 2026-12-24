@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {layoutPoints} from '../src/app/layout.js';
 import {applyHikingColors} from '../src/build/hiking-colors.js';
-import {driveSections,driveLanes,driveWidth,hikingRouteStyle,rankPhotoStops} from '../src/app/hiking-route.js';
+import {driveSections,driveLanes,offsetLane,driveWidth,hikingRouteStyle,rankPhotoStops} from '../src/app/hiking-route.js';
 
 const palette=JSON.parse(await readFile(new URL('../data/shared/colors/hiking.json',import.meta.url)));
 const cycle=['#BF8172','#7291AA','#C2A052','#739A80'];
@@ -149,4 +149,36 @@ test('shared roads keep days 1 and 5 separate even with the same pigment',()=>{
   const drives=[5,1].map(day=>({properties:{day,id:'day-'+day,color:cycle[0]},
     geometry:{coordinates:[[1,2],[3,4]]}}));
   assert.deepEqual(driveSections(drives)[0].routes.map(r=>r.day),[1,5]);
+});
+
+test('shared road leaders start on their own lane and never switch sides to escape an obstacle',()=>{
+  const path=[{x:0,y:60},{x:200,y:60}];
+  const drives=['one','five'].map(id=>({id,color:cycle[0],style:{width:3}}));
+  const lanes=driveLanes(drives,1).map(l=>({...l,path:offsetLane(path,l.offset)}));
+  const roads=[{path,lanes}];
+  const area={left:0,top:0,right:200,bottom:120};
+  const points=drives.map(({id})=>({id,route:id,x:100,y:60,icon:true,priority:1}));
+  const routes=new Map(drives.map(({id})=>[id,path]));
+  const result=layoutPoints({area,points,roads,routes});
+  const top=result.get('one').anchor,bottom=result.get('five').anchor;
+  assert.equal(top.base.y,58);
+  assert.equal(bottom.base.y,62);
+  assert.ok(top.y<58&&bottom.y>62);
+  const obstacles=[{...area,bottom:57}];
+  assert.deepEqual([...layoutPoints({area:{...area,obstacles},points,roads,routes}).keys()],['five']);
+});
+
+test('leader anchors follow the drawn lane through a turn and stop at the fork',()=>{
+  const path=[{x:20,y:40},{x:100,y:40},{x:100,y:120}];
+  const routes=['a','b'].map(id=>({id,style:{width:3}}));
+  const lanes=driveLanes(routes,1).map(l=>({...l,path:offsetLane(path,l.offset)}));
+  const roads=[{path,lanes},{path:[path[2],{x:100,y:150}],lanes:[lanes[0]]}];
+  const point={id:'turn',route:'a',icon:true,x:100,y:80};
+  const area={left:0,top:0,right:200,bottom:180};
+  const {anchor}=layoutPoints({area,points:[point],roads}).get('turn');
+  assert.equal(anchor.base.x,(lanes[0].path[1].x+lanes[0].path[2].x)/2);
+  assert.ok(anchor.x>anchor.base.x);
+  const single=layoutPoints({area,points:[{...point,y:135}],roads}).get('turn');
+  assert.equal(single.anchor.base.x,100);
+  assert.equal(single.anchor.base.y,135);
 });

@@ -20,11 +20,11 @@ test('identical geometry is independent of input order and intervening layouts',
   assert.deepEqual([...layoutPoints({area,points:points.toReversed()})],[...before]);
 });
 
-test('selection takes precedence, and controls and screen edges remain hard limits',()=>{
+test('selection preserves priority, and controls and screen edges remain hard limits',()=>{
   const small={left:40,right:70,top:40,bottom:84};
   const layout=(active,obstacles=[])=>layoutPoints({area:{...small,obstacles},points:[{...stop,active},trail]});
   assert.deepEqual([...layout(false).keys()],['trail']);
-  assert.deepEqual([...layout(true).keys()],['stop']);
+  assert.deepEqual([...layout(true).keys()],['trail']);
   assert.equal(layout(true,[small]).size,0);
   assert.equal(layoutPoints({area,points:[{...trail,x:-1}]}).size,0);
 });
@@ -52,4 +52,20 @@ test('nearby anchored places can keep independent labels when their dots coincid
   const result=layoutPoints({area,points});
   assert.ok(result.get('b').anchor.hidden);
   assert.ok(result.get('a').box.bottom<=result.get('b').box.top);
+});
+
+test('a leader exits at the last local crossing of its own loop and preserves the GPS point',()=>{
+  const point={...stop,route:'loop'};
+  const routes=new Map([
+    ['loop',[{x:30,y:58},{x:80,y:58},{x:80,y:64},{x:30,y:64},{x:30,y:58}]],
+    ['other',[{x:30,y:65},{x:80,y:65}]]
+  ]);
+  const {anchor}=layoutPoints({area,points:[point],routes}).get(point.id);
+  assert.equal(point.y,55);
+  assert.equal(anchor.base.y,64);
+  assert.equal(anchor.y,80);
+  const far=new Map([['loop',[{x:0,y:67},{x:200,y:67}]]]);
+  const alternate=layoutPoints({area,points:[point],routes:far}).get(point.id).anchor;
+  assert.equal(alternate.base.y,55);
+  assert.ok(alternate.y<67);
 });

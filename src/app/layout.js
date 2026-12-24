@@ -1,3 +1,5 @@
+import {sharedAnchor} from './hiking-route.js';
+
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function crosses(a,b,c,d){
   const side=(p,q,r)=>(q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x);
@@ -14,11 +16,11 @@ function clearance(p,a,b){
 // clearance can affect a candidate, even on a very long GPS track.
 function nearbySegments(p,routes){
   const segments=[];
-  for(const path of routes.values())for(let i=1;i<path.length;i++){
+  for(const [id,path] of routes)for(let i=1;i<path.length;i++){
     const a=path[i-1],b=path[i];
-    if(Math.min(a.x,b.x)>p.x+38||Math.max(a.x,b.x)<p.x-38||
-       Math.min(a.y,b.y)>p.y+38||Math.max(a.y,b.y)<p.y-38)continue;
-    segments.push([a,b]);
+    if(Math.min(a.x,b.x)>p.x+48||Math.max(a.x,b.x)<p.x-48||
+       Math.min(a.y,b.y)>p.y+48||Math.max(a.y,b.y)<p.y-48)continue;
+    segments.push([a,b,id]);
   }
   return segments;
 }
@@ -39,19 +41,60 @@ function intersects(r,a,b){
     Math.abs(dx)*(r.bottom-r.top)+Math.abs(dy)*(r.right-r.left);
 }
 
-function iconPosition(base,space){
-  const {area,occupied,leaders,routes}=space;
-  const nearby=nearbySegments(base,routes);
+// Distance along a unit ray to a segment, including hits at route vertices.
+function rayHit(origin,dx,dy,a,b){
+  const sx=b.x-a.x,sy=b.y-a.y,det=dx*sy-dy*sx;
+  if(Math.abs(det)<1e-9)return -1;
+  const x=a.x-origin.x,y=a.y-origin.y;
+  const t=(x*dy-y*dx)/det;
+  return t>=-1e-9&&t<=1+1e-9?(x*sy-y*sx)/det:-1;
+}
+
+function visualAnchor(point,lane,nearby,dx,dy,length){
+  if(lane){
+    if(dx*lane.outward.x+dy*lane.outward.y<=1e-9)return;
+    for(const other of lane.lanes){
+      if(other.route.id===point.route)continue;
+      for(let i=1;i<other.path.length;i++){
+        const hit=rayHit(lane,dx,dy,other.path[i-1],other.path[i]);
+        if(hit>=0&&hit<=length)return;
+      }
+    }
+    return {...point,x:lane.x,y:lane.y};
+  }
+  if(!point.route)return point;
+  // Move to the outermost local crossing, keeping the visible leader length.
+  let shift=0;
+  for(const [a,b,id] of nearby){
+    if(id!==point.route)continue;
+    const hit=rayHit(point,dx,dy,a,b);
+    if(hit>shift&&hit<=10)shift=hit;
+  }
+  return shift?{...point,x:point.x+shift*dx,y:point.y+shift*dy}:point;
+}
+
+function iconPosition(point,space){
+  const {area,occupied,leaders,routes,roads}=space;
+  const lane=sharedAnchor(point,roads);
+  const nearby=nearbySegments(lane??point,routes);
   const lengths=area.right-area.left<600?[16,19,24]:[19,16,24];
   for(const gap of padding){
     for(const length of lengths)for(const [dx,dy] of directions){
+      const base=visualAnchor(point,lane,nearby,dx,dy,length);
+      if(!base||!inside(square(base,0),area))continue;
       const p={x:base.x+length*dx,y:base.y+length*dy};
       const box=square(p,11);
       if(!inside(box,area)||occupied.some(r=>overlaps(box,r,gap)||intersects(r,base,p)))continue;
       if(leaders.some(q=>distance(p,q)<25||clearance(p,q.base,q)<8||clearance(q,base,p)<8||
         (gap&&crosses(base,p,q.base,q))))continue;
-      if(nearby.some(([a,b])=>clearance(p,a,b)<(gap?13:10)||
-        (gap&&crosses(base,p,a,b)&&clearance(base,a,b)>3)))continue;
+      if(nearby.some(([a,b,id])=>{
+        if(clearance(p,a,b)<(gap?13:10))return true;
+        if(id===point.route){
+          const hit=rayHit(base,dx,dy,a,b);
+          return hit>1e-6&&hit<=length;
+        }
+        return gap&&crosses(base,p,a,b)&&clearance(base,a,b)>3;
+      }))continue;
       return {...p,base,box};
     }
   }
@@ -98,14 +141,14 @@ function hitsRoute(box,routes){
   return false;
 }
 
-const tier=p=>p.active?-1:p.priority??0;
+const tier=p=>p.priority??0;
 const order=(a,b)=>tier(a)-tier(b)||(a.rank??0)-(b.rank??0)||(a.id<b.id?-1:a.id>b.id?1:0);
 
 // One pass per priority. Reserve peers' symbols before fitting their text.
 // Every call starts with fixed UI only, never the previous frame's output.
-export function layoutPoints({area,points,routes=new Map()}){
+export function layoutPoints({area,points,routes=new Map(),roads=[]}){
   const occupied=[...(area.obstacles||[])],leaders=[];
-  const space={area,occupied,leaders,routes};
+  const space={area,occupied,leaders,routes,roads};
   const result=new Map();
   const sorted=[...points].sort(order);
   for(let i=0;i<sorted.length;){

@@ -47,6 +47,43 @@ export function driveLanes(routes,gap){
   });
 }
 
+// Use the same vertex normals for the painted road and its leader anchors.
+export function offsetLane(line,offset){
+  return line.map((point,i)=>{
+    const prev=line[Math.max(0,i-1)],next=line[Math.min(line.length-1,i+1)];
+    const dx=next.x-prev.x,dy=next.y-prev.y;
+    const scale=offset/(Math.hypot(dx,dy)||1);
+    return {x:point.x-dy*scale,y:point.y+dx*scale};
+  });
+}
+
+// Match the nearest section of this route, including unshared sections at forks.
+// Interpolate along the rendered lane so a bend uses the same offset as the map.
+export function sharedAnchor(point,roads){
+  let best=Infinity,anchor;
+  for(const {path,lanes} of roads){
+    const lane=lanes.find(l=>l.route.id===point.route);
+    if(!lane)continue;
+    for(let i=1;i<path.length;i++){
+      const a=path[i-1],b=path[i],dx=b.x-a.x,dy=b.y-a.y;
+      const t=Math.max(0,Math.min(1,((point.x-a.x)*dx+(point.y-a.y)*dy)/(dx*dx+dy*dy||1)));
+      const x=a.x+t*dx,y=a.y+t*dy;
+      const d=Math.hypot(x-point.x,y-point.y);
+      if(d>=best)continue;
+      best=d;
+      anchor=undefined;
+      if(lanes.length<2)continue;
+      const u=lane.path[i-1],v=lane.path[i];
+      const px=u.x+t*(v.x-u.x),py=u.y+t*(v.y-u.y);
+      // At a bend the interpolated displacement also has a tangential
+      // component. Use the local road normal to choose the outward side.
+      const side=Math.sign(lane.offset);
+      anchor={x:px,y:py,outward:{x:-dy*side,y:dx*side},lanes};
+    }
+  }
+  return anchor;
+}
+
 // Work in maximum-zoom pixels. Farthest-first insertion gives each photo a
 // stable priority across zoom levels, even when a short leader is needed.
 export function rankPhotoStops(photos, anchors, minGap=30){

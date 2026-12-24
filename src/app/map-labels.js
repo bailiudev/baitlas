@@ -14,7 +14,7 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
 
   function place() {
     const area=getArea();
-    const {points,routes}=view.layoutInput();
+    const {points,routes,roads}=view.layoutInput();
     for(const entry of entries){
       const {button,title,period,point,badge,id,coordinates:[lon,lat]}=entry;
       const name=button.querySelector('strong'),subtitle=button.querySelector('span');
@@ -28,7 +28,7 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
       if(period)measure(title,false);
       if(point?.label?.short&&point.label.short!==title)measure(point.label.short,false);
       const {x,y}=map.latLngToContainerPoint([lat,lon]);
-      points.push({id,x,y,icon:badge,variants,active:selected.has(id),priority:point?.priority??entry.priority});
+      points.push({id,x,y,icon:badge,variants,route:point?.route,priority:point?.priority??entry.priority});
     }
     const pane=map.getContainer(),origin=pane.getBoundingClientRect();
     const names=pane.querySelectorAll('.atlas-label span,.geographic-label span');
@@ -44,7 +44,7 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
       }
       points.push({id:'geo:'+id,priority:Number(priority),fixed});
     }
-    const layout=layoutPoints({points,routes,area});
+    const layout=layoutPoints({points,routes,roads,area});
     view.renderPhotos(layout);
     for(const node of names){
       const placed=layout.get('geo:'+node.dataset.id);

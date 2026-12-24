@@ -808,3 +808,25 @@ test('a failed original keeps the preview and the article scroll position',async
   await expect(dialog).toHaveCount(0);
   expect(await content.evaluate(el=>el.scrollTop)).toBe(position);
 });
+
+test('selecting and clearing a roadside photo leaves every icon and leader in place',async({page})=>{
+  await openCanvas(page,bigBend);
+  const dots=page.locator('.drive-dot');
+  const geometry=()=>page.locator('.drive-dot,.trail-badge,.trail-leader,.drive-dot line,.map-label-button')
+    .evaluateAll(nodes=>nodes.map(n=>{
+      const {x,y,width,height}=n.getBoundingClientRect();
+      return [n.getAttribute('aria-label'),x,y,width,height];
+    }));
+  const before=await geometry();
+  const count=await dots.count();
+  expect(count).toBeGreaterThan(0);
+  for(let i=0;i<count;i++){
+    const dot=dots.nth(i);
+    for(const pressed of ['true','false']){
+      await dot.click();
+      await expect(dot).toHaveAttribute('aria-pressed',pressed);
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+      expect(await geometry()).toEqual(before);
+    }
+  }
+});
