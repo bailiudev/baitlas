@@ -1,5 +1,6 @@
 {
   "pigments": {
+    "taupe": "#837969", "warmCharcoal": "#49463E",
     "linen": "#F0ECE2", "sepia": "#5E503C",
     "white": "#FFFFFF", "ivory": "#F7F3E9", "limestone": "#E8DFCD", "umber": "#786B56",
     "charcoal": "#353832", "ochre": "#DDBB78", "terracotta": "#C98E70",
@@ -12,6 +13,7 @@
   },
   "dayCycle": ["brick", "slate", "mustard", "evergreen"],
   "roles": {
+    "baseLabel": "taupe", "interactiveLabel": "warmCharcoal",
     "plain": "cream", "sand": "wheat", "clay": "peach", "highland": "celadon",
     "shadow": "warmGray", "forestShadow": "oliveGray",
     "exteriorPaper": "linen", "village": "sepia",

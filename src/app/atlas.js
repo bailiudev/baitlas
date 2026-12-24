@@ -72,7 +72,7 @@ export function addAtlas(map,data,renderer){
   const names=labels.map(({id,priority=2,point:[lon,lat],text,short,kind,angle=0,placement,color,size})=>L.marker([lat,lon],{
     interactive:false,keyboard:false,pane:'shadowPane',
     icon:L.divIcon({className:'atlas-label '+kind+(placement==='south'?' south':''),iconSize:[170,32],
-      html:`<span data-id="${escapeHTML(id??text)}" data-priority="${priority}" ${short?`data-full="${escapeHTML(text)}" data-short="${escapeHTML(short)}"`:''} style="transform:rotate(${Number(angle)}deg);color:${color||colors.ink};${size?'font-size:'+size+'px':''}">${escapeHTML(text)}</span>`})
+      html:`<span data-id="${escapeHTML(id??text)}" data-priority="${priority}" ${short?`data-full="${escapeHTML(text)}" data-short="${escapeHTML(short)}"`:''} style="transform:rotate(${Number(angle)}deg);color:${color||colors.baseLabel};${size?'font-size:'+size+'px':''}">${escapeHTML(text)}</span>`})
   }));
   function draw(){
     if(!data.trail)relief();

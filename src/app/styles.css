@@ -245,9 +245,12 @@ body[data-page="home"] .site-footer{display:none}
   .project-canvas .leaflet-top.leaflet-right{top:calc(67px + env(safe-area-inset-top,0px))}
 }
 
-.atlas-label{display:grid;place-items:center;text-align:center;white-space:pre;pointer-events:none;font:600 11px/1.2 Arial,sans-serif;text-shadow:0 0 3px ivory,0 0 5px ivory}
-.atlas-label.park{font-size:15px;letter-spacing:2px}
-.atlas-label.range,.atlas-label.river{font:italic 600 11px Georgia,serif;letter-spacing:1.4px}
+@font-face{font-family:"Source Serif 4";font-weight:400;font-display:swap;src:url("../../data/shared/fonts/source-serif-4.woff2") format("woff2")}
+@font-face{font-family:Inter;font-weight:400;font-display:swap;src:url("../../data/shared/fonts/inter-regular.woff2") format("woff2")}
+@font-face{font-family:Inter;font-weight:600;font-display:swap;src:url("../../data/shared/fonts/inter-semibold.woff2") format("woff2")}
+.atlas-label{display:grid;place-items:center;text-align:center;white-space:pre;pointer-events:none;font:400 11px/1.2 "Source Serif 4",Georgia,serif;letter-spacing:.02em;text-shadow:0 0 3px ivory,0 0 5px ivory}
+.atlas-label.park{font-size:15px;letter-spacing:.14em}
+.atlas-label.range,.atlas-label.river{font-size:12px;letter-spacing:.10em}
 .atlas-label.town span:before{content:'◆ ';font-size:9px}
 .atlas-chapters circle{fill:rgb(var(--marker-rgb));stroke:var(--atlas-paper);stroke-width:1.5}
 .trail-badge{color:var(--icon-color,rgb(var(--marker-rgb)));pointer-events:all;cursor:pointer}
@@ -255,19 +258,19 @@ body[data-page="home"] .site-footer{display:none}
 .map-labels .trail-leader{stroke:rgb(var(--marker-rgb))}
 .trail-leader,.drive-dot line{opacity:.84}
 .atlas-chapters .map-label-button{
-  color:var(--atlas-ink);background:transparent;border-color:transparent;border-radius:3px;
+  font-family:Inter,Arial,sans-serif;color:var(--atlas-interactiveLabel);background:transparent;border-color:transparent;border-radius:3px;
   padding:3px;box-shadow:none;text-shadow:0 0 2px var(--atlas-paper),0 0 4px var(--atlas-paper),0 0 7px var(--atlas-paper);
 }
-.atlas-chapters .map-label-button span{color:#51483b}
+.atlas-chapters .map-label-button strong{font-weight:600}
+.atlas-chapters .map-label-button span{color:inherit}
 .atlas-chapters .map-label-button:is(:hover,:focus-visible){background:#f7f3e9e6;border-color:rgb(var(--marker-rgb))}
-.atlas-label.territory span{font:italic 18px Georgia,serif;letter-spacing:6px;opacity:.936}
+.atlas-label.territory span{font-size:17px;letter-spacing:.28em}
 .atlas-label.territory span,.atlas-label.village span{text-shadow:0 0 5px var(--atlas-exterior)}
-.atlas-label.village span{font:13px Georgia,serif;position:relative;top:-14px}
+.atlas-label.village span{position:relative;top:-14px}
 .atlas-label.village span:after{position:absolute;content:'';width:5px;height:5px;border-radius:50%;background:currentColor;top:19px;left:calc(50% - 3px);border:1px solid ivory}
 @media(max-width:600px){
   .atlas-label.territory span{font-size:11px;letter-spacing:2px;position:relative;top:-16px}
   .atlas-label.territory.south span{top:20px}
-  .atlas-label.village span{font-size:11px}
 }
 
 .leaflet-marker-icon.drive-dot{display:grid;place-items:center}

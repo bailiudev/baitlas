@@ -830,3 +830,24 @@ test('selecting and clearing a roadside photo leaves every icon and leader in pl
     }
   }
 });
+
+test('hiking map loads local typefaces and separates geographic and trip labels',async({page})=>{
+  await openCanvas(page,bigBend);
+  const geographic=page.locator('.atlas-label span:visible').first();
+  const title=page.locator('.atlas-chapters .map-label-button strong').first();
+  const stats=page.locator('.atlas-chapters .map-label-button span').first();
+  await expect(geographic).toHaveCSS('font-family',/Source Serif 4/);
+  await expect(geographic).toHaveCSS('color','rgb(131, 121, 105)');
+  for(const label of [title,stats]){
+    await expect(label).toHaveCSS('font-family',/^Inter/);
+    await expect(label).toHaveCSS('color','rgb(73, 70, 62)');
+  }
+  await expect(title).toHaveCSS('font-weight','600');
+  await expect(stats).toHaveCSS('font-weight','400');
+  const loaded=await page.evaluate(async()=>{
+    await document.fonts.ready;
+    return [...document.fonts].filter(face=>face.status==='loaded')
+      .map(face=>face.family.replaceAll('"','')+' '+face.weight);
+  });
+  expect(loaded).toEqual(expect.arrayContaining(['Source Serif 4 400','Inter 600','Inter 400']));
+});

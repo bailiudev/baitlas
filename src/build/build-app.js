@@ -15,6 +15,10 @@ const unusedLeafletIcons={name:'unused-leaflet-icons',setup(build){
     return {contents,loader:'css'};
   });
 }};
-await build({entryPoints:[root+'src/app/app.js'],bundle:true,minify:true,format:'esm',target:['es2022'],outdir,plugins:[unusedLeafletIcons],legalComments:'eof'});
+await build({entryPoints:[root+'src/app/app.js'],bundle:true,minify:true,format:'esm',target:['es2022'],outdir,
+  loader:{'.woff2':'file'},assetNames:'fonts/[name]-[hash]',plugins:[unusedLeafletIcons],legalComments:'eof'});
 await copyFile(root+'node_modules/leaflet/LICENSE',outdir+'/LEAFLET-LICENSE.txt');
+for(const license of ['inter-OFL.txt','serif-OFL.txt']){
+  await copyFile(root+'data/shared/fonts/'+license,outdir+'/fonts/'+license);
+}
 console.log('Built dist/resources/app.js and app.css');
