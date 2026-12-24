@@ -79,6 +79,15 @@ export function compilePoint(raw,lines){
   const p=resolve(pointStyles,item);
   const line=lines.get(p.line);
   if((p.line||['trail','chapter','photo','poi','drive-label'].includes(p.preset))&&!line)throw Error('Unknown line for '+p.id);
+  if(p.preset==='day-label'){
+    const {day,color}=line?.properties??{};
+    if(!Number.isSafeInteger(day)||day<1||!color||p.scope!=='overview'||p.action||p.icon||
+       !Array.isArray(p.offset)||p.offset.length!==2||!p.offset.every(Number.isFinite)||
+       !Number.isInteger(p.tolerance)||p.tolerance<0||p.tolerance>96)
+      throw Error('Invalid day label '+p.id);
+    p.day=day;
+    p.label={full:'Day '+day,color};
+  }
   if(object(p.position))p.position=alongLine(line?.geometry.coordinates,p.position.fraction);
   coordinate(p.position);
   if(p.label && (typeof p.label.full!=='string'||!p.label.full.trim()||
@@ -125,13 +134,18 @@ export async function readProject(dir){
   }
   const points=pointFile.points.map(p=>compilePoint(p,lines));
   const ids=new Set([...lines.keys(),...areas.map(f=>f.properties.id)]);
-  const labels=[],features=[],anchors=new Map();
+  const labels=[],dayLabels=[],features=[],anchors=new Map();
   for(const p of points){
     const {id,position,preset,label,icon,priority,scope,line,connector,action,zoom}=p;
     if(![scope].flat().every(s=>scopes.has(s)||
         (s==='related-subpage'&&pages.some(c=>c.lines.includes(line)))))throw Error('Unknown scope for '+id);
     if(typeof id!=='string'||!/^[a-z0-9_-]+$/.test(id)||ids.has(id))throw Error('Invalid or duplicate point '+id);
     ids.add(id);
+    if(preset==='day-label'){
+      if(!colors||dayLabels.some(item=>item.day===p.day))throw Error('Invalid or duplicate day label '+id);
+      dayLabels.push({id,position,priority,scope,line,zoom,label,day:p.day,offset:p.offset,tolerance:p.tolerance});
+      continue;
+    }
     if(action?.type==='subpage'||action?.type==='chapter'){
       if(action.type!==(subpages?'subpage':'chapter')||!pages.some(c=>c.id===action.target&&c.lines.includes(line))||anchors.has(action.target))throw Error('Invalid chapter target for '+id);
       anchors.set(action.target,p);
@@ -175,6 +189,6 @@ export async function readProject(dir){
       features:[...page.lines,...(page.regions??[])],places:subpages?[p.id]:page.places};
   });
   const sharedRoad={gap:lineStyles.shared.gap,gapColor:color(lineStyles.shared.gapColor)};
-  return {project,map,terrain,labels,colors,sharedRoad,features:[...features,...routes,...areas],cards,
+  return {project,map,terrain,labels,dayLabels,colors,sharedRoad,features:[...features,...routes,...areas],cards,
     notes:markdown(content.notes,project.id),sources:{sources},timeline:{events:content.events??[]}};
 }

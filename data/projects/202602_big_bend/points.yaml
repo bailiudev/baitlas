@@ -1,5 +1,17 @@
 points:
 
+  - id: day-1
+    preset: day-label
+    line: drive-day1
+    position: {fraction: 0.3034}
+    offset: [-2, -24]
+
+  - id: day-2
+    preset: day-label
+    line: drive-day2
+    position: {fraction: 0.22694}
+    offset: [-39, -1]
+
   - id: emory-peak
     preset: trail
     position: [-103.30519, 29.24602]

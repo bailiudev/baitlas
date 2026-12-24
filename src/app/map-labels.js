@@ -8,7 +8,7 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
   const leaders = document.createElementNS(svgNS, 'svg');
   leaders.setAttribute('aria-hidden', 'true');
   container.append(leaders);
-  let entries = [];
+  let entries = [],days = [];
   let selected = new Set();
   let frame = 0;
 
@@ -30,6 +30,14 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
       const {x,y}=map.latLngToContainerPoint([lat,lon]);
       points.push({id,x,y,icon:badge,variants,route:point?.route,priority:point?.priority??entry.priority});
     }
+    const level=map.getZoom();
+    for(const {point,node} of days){
+      const {id,position:[lon,lat],priority,zoom,offset,tolerance,line}=point;
+      if(level<(zoom?.min??0)||level>(zoom?.max??Infinity))continue;
+      const {x,y}=map.latLngToContainerPoint([lat,lon]);
+      points.push({id,x,y,priority,route:line,offset,tolerance,
+        badge:{width:node.offsetWidth,height:node.offsetHeight}});
+    }
     const pane=map.getContainer(),origin=pane.getBoundingClientRect();
     const names=pane.querySelectorAll('.atlas-label span,.geographic-label span');
     for(const node of names){
@@ -46,6 +54,14 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
     }
     const layout=layoutPoints({points,routes,roads,area});
     view.renderPhotos(layout);
+    for(const {point,node} of days){
+      const box=layout.get(point.id)?.box;
+      node.style.visibility=box?'':'hidden';
+      if(box){
+        node.style.left=box.left+'px';
+        node.style.top=box.top+'px';
+      }
+    }
     for(const node of names){
       const placed=layout.get('geo:'+node.dataset.id);
       node.style.visibility=placed?'':'hidden';
@@ -99,9 +115,18 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
   document.fonts.addEventListener('loadingdone',schedule);
   map.on('move zoom resize zoomend moveend', schedule);
   return {
-    set(items) {
+    set(items,dayLabels=[]) {
       leaders.replaceChildren();
       container.replaceChildren(leaders);
+      days=dayLabels.map(point=>{
+        const node=document.createElement('span');
+        node.className='day-label';
+        node.style.visibility='hidden';
+        node.style.backgroundColor=point.label.color;
+        node.textContent=point.label.full;
+        container.append(node);
+        return {point,node};
+      });
       entries = items.map(item => {
         const {id, title, period, kind, color} = item;
         const button = document.createElement('button');

@@ -69,3 +69,34 @@ test('a leader exits at the last local crossing of its own loop and preserves th
   assert.equal(alternate.base.y,55);
   assert.ok(alternate.y<67);
 });
+
+test('day labels stay within their offset tolerance and yield to routes and reserved boxes',()=>{
+  const routes=new Map([['drive',[{x:0,y:80},{x:200,y:80}]]]);
+  const point={id:'day',x:100,y:80,route:'drive',badge:{width:40,height:20},offset:[0,-24],tolerance:30};
+  const fit=(options={},obstacles=[])=>layoutPoints({area:{...area,obstacles},routes,
+    points:[{...point,...options}]}).get('day')?.box;
+  const preferred=fit();
+  assert.deepEqual(preferred,{left:80,right:120,top:46,bottom:66});
+  // A full-height obstruction would push the badge too far from its line.
+  assert.equal(fit({},[preferred]),undefined);
+  const obstacle={...preferred,top:59};
+  const shifted=fit({},[obstacle]);
+  assert.ok(shifted.bottom<obstacle.top);
+  assert.ok(Math.hypot(shifted.top-preferred.top,shifted.left-preferred.left)<=30);
+  assert.equal(fit({tolerance:0},[preferred]),undefined);
+  assert.equal(fit({offset:[0,0],tolerance:0}),undefined);
+  assert.equal(fit({route:'absent'}),undefined);
+  assert.equal(fit({x:-1}),undefined);
+  assert.deepEqual(fit(),preferred);
+});
+
+test('a P0 day label keeps its position when a lower priority photo competes for the only space',()=>{
+  const routes=new Map([['drive',[{x:0,y:80},{x:200,y:80}]]]);
+  const day={id:'day',priority:0,x:100,y:80,route:'drive',badge:{width:40,height:20},offset:[0,-19],tolerance:0};
+  const photo={id:'photo',priority:1,x:100,y:80,route:'drive',icon:true,photo:true};
+  const compact={...area,bottom:90,left:79,right:121};
+  const fit=points=>layoutPoints({area:compact,points,routes});
+  assert.ok(fit([photo]).has('photo'));
+  assert.ok(fit([day]).has('day'));
+  assert.deepEqual([...fit([photo,day])],[...fit([day])]);
+});

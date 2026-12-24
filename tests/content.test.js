@@ -228,3 +228,18 @@ test('line presets validate local paths and merge style overrides for inline geo
  await assert.rejects(compileLine('.',{...line,day:0}),/Invalid trip day/);
  await assert.rejects(compileLine('.',{...line,style:{width:-1}}),/Invalid line style/);
 });
+
+test('day label uses its own track position, day number and resolved palette color',()=>{
+  const lines=new Map([['track',{properties:{day:5,color:'#BF8172'},geometry:{coordinates:[[0,0],[4,0]]}}]]);
+  const raw={id:'day-five',preset:'day-label',line:'track',position:{fraction:.25}};
+  const p=compilePoint(raw,lines);
+  assert.deepEqual(p.position,[1,0]);
+  assert.deepEqual(p.label,{full:'Day 5',color:'#BF8172'});
+  assert.equal(p.scope,'overview');
+  assert.equal(p.priority,0);
+  assert.deepEqual(p.offset,[0,-24]);
+  assert.equal(p.tolerance,48);
+  for(const bad of [{line:'other'},{offset:[3]},{tolerance:-1},{tolerance:99},{scope:'all'}]){
+    assert.throws(()=>compilePoint({...raw,...bad},lines));
+  }
+});

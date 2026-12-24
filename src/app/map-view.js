@@ -159,7 +159,7 @@ export function createMap(element,data,{onChapter,onPhoto}) {
     anchors
   );
   const photoGroups=new Map(stops.map(stop=>[stop.id,stop.ids]));
-  const routes=new Map(features.features.filter(f=>f.properties.kind==='route'&&(photoFeatures.length||anchors.length))
+  const routes=new Map(features.features.filter(f=>f.properties.kind==='route'&&(photoFeatures.length||anchors.length||atlas?.dayLabels?.length))
     .map(f=>[f.properties.id,f.geometry.coordinates.map(projectMax)]));
   const projectedRoads=roads.map(({path,lanes})=>({path:path.map(projectMax),lanes}));
   function layoutInput(){

@@ -50,7 +50,7 @@ const output=[];
 for(const entry of (await readdir(projectsDir,{withFileTypes:true})).sort((a,b)=>a.name.localeCompare(b.name))) {
   if(!entry.isDirectory()) continue;
   const id=entry.name, dir=path.join(projectsDir,id);
-  const {project,map,sources,timeline,features,cards,notes,colors,terrain,labels,sharedRoad}=await readProject(dir);
+  const {project,map,sources,timeline,features,cards,notes,colors,terrain,labels,dayLabels,sharedRoad}=await readProject(dir);
   if(project.id!==id || !projectIdPattern.test(id)) throw new Error(`Project ID must match its folder: ${id}`);
   if(reservedProjectIds.has(id)) throw new Error(`Project ID conflicts with a site path: ${id}`);
   validateContent(project,map,timeline,features,cards,sources);
@@ -64,7 +64,7 @@ for(const entry of (await readdir(projectsDir,{withFileTypes:true})).sort((a,b)=
     }
     const region=JSON.parse(await read(path.join(dir,'base/atlas/region.json')));
     basemap.features.push(...region.features);
-    map.atlas={colors,sharedRoad,bounds,region:region.bounds,labels,legend,insets:insets.map(item=>item.bounds)};
+    map.atlas={colors,sharedRoad,bounds,region:region.bounds,labels,dayLabels,legend,insets:insets.map(item=>item.bounds)};
     for(const level of ['region','overview','detail',...insets.map((_,i)=>'inset-'+i)]){
       const file='maps/atlas/'+level+'.webp';
       await access(path.join(dir,'base/atlas',level+'.webp'));

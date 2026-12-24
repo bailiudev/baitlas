@@ -24,7 +24,10 @@ export async function loadProject(id) {
     const page=trail?.id??'overview';
     const visible=p=>p.scope==='related-subpage'?trail?.features.includes(p.trail):
       !p.scope||p.scope==='all'||[p.scope].flat().includes(page);
-    if(map.atlas)map.atlas.labels=map.atlas.labels.filter(visible);
+    if(map.atlas){
+      map.atlas.labels=map.atlas.labels.filter(visible);
+      map.atlas.dayLabels=map.atlas.dayLabels?.filter(visible);
+    }
     content.features.features=content.features.features.filter(f=>visible(f.properties));
     if(trail){
       content.notes=content.cards[trail.places[0]];

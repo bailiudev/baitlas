@@ -9,6 +9,11 @@ presets:
     icon: {symbol: trail, color: line, size: 14}
     connector: {color: line, width: 1}
     action: {type: subpage}
+  day-label:
+    priority: 0
+    scope: overview
+    offset: [0, -24]
+    tolerance: 48
   drive-label:
     priority: 0
     scope: overview

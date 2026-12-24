@@ -127,6 +127,19 @@ Atlas geographic names use Source Serif 4 and the `baseLabel` color. Interactive
 
 The `trail` point preset supplies the trail symbol. Set a `poi` icon to architecture, mountain, road, valley or plain. The `photo` preset uses a camera. The route supplies the default ink. The shared layout in `src/app/layout.js` recomputes from the current screen geometry and fixed controls on each pass. Selection changes highlighting and preserves the P0, P1 and P2 order. Within each priority the layout reserves symbols before fitting labels. Photo order uses farthest-first spacing at maximum zoom with ID tie breaks.
 
+Add a `day-label` point in `points.yaml` for each day you want to identify on the overview. The linked line supplies both the day number and the background color. Prefer a point on a stretch unique to that day.
+
+```yaml
+- id: day-1
+  preset: day-label
+  line: drive-day1
+  position: {fraction: 0.3034}
+  offset: [-2, -24]
+  tolerance: 48
+```
+
+The offset moves the label center from its anchor in CSS pixels, positive right and down. The shared default is `[0, -24]`. The layout searches within `tolerance` pixels of that center (default 48, integer 0–96) on a two-pixel grid. Day labels have priority 0. After placing trail icons and names, the layout prefers a spot that leaves room for photos. If none fits, the day label takes precedence over photos and geographic text. The label hides if its anchor leaves the available area or no position fits. Day labels have no click action or leader and stay off trail pages.
+
 Leader placement keeps the geographic point for navigation. On shared roads, the visual anchor follows the painted lane of the associated route ID and the icon stays on its outward side. If that side is blocked the icon can disappear. On loops, a leader starts at the last crossing of its own route within 10 CSS pixels. More distant crossings block that candidate.
 
 For each label, try comfortable spacing first and then tighter spacing without overlapping occupied boxes. Try the full label, title alone and optional short title in order. A symbol can remain without its label. A geographic name stays at its original location or disappears if it cannot fit. There is no score, previous-position preference or fixed marker count.

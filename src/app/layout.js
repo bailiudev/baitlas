@@ -14,12 +14,12 @@ function clearance(p,a,b){
 
 // Work in projected pixels. Only segments within leader length + symbol
 // clearance can affect a candidate, even on a very long GPS track.
-function nearbySegments(p,routes){
+function nearbySegments(p,routes,radius=48){
   const segments=[];
   for(const [id,path] of routes)for(let i=1;i<path.length;i++){
     const a=path[i-1],b=path[i];
-    if(Math.min(a.x,b.x)>p.x+48||Math.max(a.x,b.x)<p.x-48||
-       Math.min(a.y,b.y)>p.y+48||Math.max(a.y,b.y)<p.y-48)continue;
+    if(Math.min(a.x,b.x)>p.x+radius||Math.max(a.x,b.x)<p.x-radius||
+       Math.min(a.y,b.y)>p.y+radius||Math.max(a.y,b.y)<p.y-radius)continue;
     segments.push([a,b,id]);
   }
   return segments;
@@ -134,6 +134,42 @@ function labelPosition(point,anchor,space){
   }
 }
 
+// Cache only relative displacements, never a previous frame's placements.
+const grids=new Map();
+function offsetsWithin(tolerance){
+  if(grids.has(tolerance))return grids.get(tolerance);
+  const offsets=[];
+  const limit=2*Math.floor(tolerance/2);
+  for(let x=-limit;x<=limit;x+=2)for(let y=-limit;y<=limit;y+=2){
+    const d=x*x+y*y;
+    if(d<=tolerance*tolerance)offsets.push({x,y,d});
+  }
+  offsets.sort((a,b)=>a.d-b.d);
+  grids.set(tolerance,offsets);
+  return offsets;
+}
+
+// Day badges have no leader. Search from the authored offset and keep a
+// visible segment of the associated line within 32 px of the badge.
+function badgePosition(point,{area,occupied,leaders,routes}){
+  const {width,height}=point.badge;
+  const center={x:point.x+point.offset[0],y:point.y+point.offset[1]};
+  const nearby=nearbySegments(center,routes,point.tolerance+Math.max(width,height)/2+32);
+  const own=nearby.filter(([a,b,id])=>id===point.route&&intersects(area,a,b));
+  if(!own.length)return;
+  const offsets=offsetsWithin(point.tolerance);
+  for(const gap of [3,1])for(const offset of offsets){
+    const left=center.x+offset.x-width/2,top=center.y+offset.y-height/2;
+    const box={left,top,right:left+width,bottom:top+height};
+    if(!inside(box,area)||occupied.some(b=>overlaps(box,b,gap)))continue;
+    const expand=n=>({left:left-n,top:top-n,right:box.right+n,bottom:box.bottom+n});
+    const padded=expand(gap+2);
+    if(leaders.some(q=>intersects(padded,q.base,q))||nearby.some(([a,b])=>intersects(padded,a,b)))continue;
+    const reach=expand(32);
+    if(own.some(([a,b])=>intersects(reach,a,b)))return box;
+  }
+}
+
 function hitsRoute(box,routes){
   for(const path of routes.values())for(let i=1;i<path.length;i++){
     if(intersects(box,path[i-1],path[i]))return true;
@@ -152,7 +188,7 @@ export function layoutPoints({area,points,routes=new Map(),roads=[]}){
   const result=new Map();
   const sorted=[...points].sort(order);
   for(let i=0;i<sorted.length;){
-    const start=i;
+    const start=i,badges=[];
     while(i<sorted.length&&tier(sorted[i])===tier(sorted[start])){
       const point=sorted[i++];
       if(point.fixed){
@@ -165,6 +201,10 @@ export function layoutPoints({area,points,routes=new Map(),roads=[]}){
         continue;
       }
       if(!inside(square(point,0),area)||area.obstacles?.some(r=>inside(square(point,0),r)))continue;
+      if(point.badge){
+        badges.push(point);
+        continue;
+      }
       const anchor=point.icon?iconPosition(point,space):{x:point.x,y:point.y,box:square(point,4)};
       if(!anchor)continue;
       // Nearby fixed GPS dots may share space. Keep their labels independent.
@@ -183,6 +223,28 @@ export function layoutPoints({area,points,routes=new Map(),roads=[]}){
       if(label){
         Object.assign(entry,label);
         occupied.push(label.box);
+      }
+    }
+    // Same-tier icons and names get first choice. Reserve badges before
+    // lower-priority geographic text, without creating a phantom marker.
+    if(!badges.length)continue;
+    // Treat space for lower-priority photos as a preference only. If the
+    // badge cannot fit, it takes precedence and photos adapt on their turn.
+    const preview={...space,occupied:[...occupied],leaders:[...leaders]};
+    for(const photo of sorted.slice(i)){
+      if(!photo.photo||!inside(square(photo,0),area))continue;
+      const candidate=iconPosition(photo,preview);
+      if(candidate){
+        preview.occupied.push(candidate.box);
+        preview.leaders.push(candidate);
+      }
+    }
+    for(const point of badges){
+      const box=badgePosition(point,preview)??badgePosition(point,space);
+      if(box){
+        result.set(point.id,{box});
+        occupied.push(box);
+        preview.occupied.push(box);
       }
     }
   }

@@ -183,7 +183,7 @@ export function renderProject(container,data) {
       labelLayer.classList.toggle('atlas-chapters',!chapter);
       for(const role of ['paper','ink','routeCasing','interactiveLabel'])labelLayer.style.setProperty('--atlas-'+role,data.map.atlas.colors[role]);
     }
-    labels.set(items);
+    labels.set(items,chapter?[]:data.map.atlas?.dayLabels);
     labelLayer.setAttribute('aria-label',chapter?'Places in '+chapter.title:chapters.size?'Map chapters':'Map places');
   }
 

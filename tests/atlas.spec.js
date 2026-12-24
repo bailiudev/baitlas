@@ -443,7 +443,7 @@ test('Big Bend zoom keeps photo markers separated and restores the overview',asy
   page.on('pageerror',error=>errors.push(error.message));
   const names=()=>dots.evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-label')).sort());
   const overview=await names();
-  const geometry=()=>page.locator('.drive-dot,.trail-badge,.map-label-button,.atlas-label span').evaluateAll(nodes=>
+  const geometry=()=>page.locator('.drive-dot,.trail-badge,.map-label-button,.day-label,.atlas-label span').evaluateAll(nodes=>
     nodes.filter(n=>getComputedStyle(n).visibility==='visible').map(n=>{
       const {x,y,width,height}=n.getBoundingClientRect();
       return [n.getAttribute('aria-label')||n.innerText||n.dataset.chapterAnchor,x,y,width,height];
@@ -755,7 +755,8 @@ test('Big Bend keeps primary names and hit areas clear on compact screens',async
         el.getClientRects().length&&getComputedStyle(el).visibility==='visible');
       const buttons=visible('.map-label-button');
       if(buttons.length!==3||visible('.trail-badge').length!==3)return false;
-      const boxes=visible('.map-label-button,.trail-badge,.drive-dot,.atlas-label span').map(el=>el.getBoundingClientRect());
+      if(visible('.day-label').length!==2)return false;
+      const boxes=visible('.map-label-button,.trail-badge,.drive-dot,.day-label,.atlas-label span').map(el=>el.getBoundingClientRect());
       const controls=visible('#map-notes,.leaflet-control-zoom,.legend-open,.terrain-item,.credits-toggle').map(el=>el.getBoundingClientRect());
       return boxes.every((a,i)=>a.left>=0&&a.top>=0&&a.right<=innerWidth&&a.bottom<=innerHeight&&
         [...boxes.slice(i+1),...controls].every(b=>a.right<=b.left||a.bottom<=b.top||a.left>=b.right||a.top>=b.bottom));
@@ -850,4 +851,21 @@ test('hiking map loads local typefaces and separates geographic and trip labels'
       .map(face=>face.family.replaceAll('"','')+' '+face.weight);
   });
   expect(loaded).toEqual(expect.arrayContaining(['Source Serif 4 400','Inter 600','Inter 400']));
+});
+
+test('day labels use route colors, follow the overview and leave trail pages clear',async({page})=>{
+  await openCanvas(page,bigBend);
+  const labels=page.locator('.day-label:visible');
+  await expect(labels).toHaveText(['Day 1','Day 2']);
+  await expect(labels.first()).toHaveCSS('background-color','rgb(191, 129, 114)');
+  await expect(labels.last()).toHaveCSS('background-color','rgb(114, 145, 170)');
+  for(const [name,value] of Object.entries({
+    color:'rgb(255, 255, 255)','font-size':'10px','font-weight':'600','line-height':'14px',
+    padding:'2px 5px','border-radius':'5px','border-top':'1px solid rgb(255, 255, 255)','pointer-events':'none'
+  }))await expect(labels.first()).toHaveCSS(name,value);
+  await page.locator('.note-collapse').click();
+  await expect(labels).toHaveCount(2);
+  await page.locator('[data-chapter="emory_peak"]').click();
+  await expect(page.locator('.note-title')).toHaveText('Emory Peak');
+  await expect(page.locator('.day-label')).toHaveCount(0);
 });
