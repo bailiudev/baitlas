@@ -5,7 +5,7 @@ import {createAtlasFooter} from './atlas-footer.js';
 import {dateLabel} from './project-loader.js';
 import {createMap} from './map-view.js';
 import {createMapLabels} from './map-labels.js';
-import {createCard} from './card-view.js';
+import {createCard,fitStoryPhoto} from './card-view.js';
 import {chapterEntries,createChapterEvents} from './chapter-events.js';
 import {renderNotes} from './notes-view.js';
 import {renderKeyDates} from './timeline-view.js';
@@ -38,7 +38,6 @@ export function renderProject(container,data) {
   const status=root.querySelector('.map-selection-status');
   const trip=data.map.subpages;
   const defaultTitle=data.trail?(data.trail.storyTitle||project.title):(data.map.storyTitle||project.title);
-  const closePhoto=root.querySelector('[data-close-card]');
   const parentURL=new URL(project.id+'/',document.baseURI);
   const subpage=data.trail||data.day;
   overviewLink.href=subpage?parentURL:overviewPath;
@@ -66,7 +65,7 @@ export function renderProject(container,data) {
   let cameraMode='fit';
 
   const stack=createChapterEvents(root.querySelector('.chapter-events'),byId,cards,id=>toggleEntries([id]));
-  const card=createCard(placePanel,()=>{
+  const card=createCard(notePanel,()=>{
     const keepFocusInNote=layoutMode==='stack';
     const previous=shownCard.ids[0];
     const isPhoto=byId.get(previous)?.properties.photo;
@@ -83,20 +82,18 @@ export function renderProject(container,data) {
       cameraMode='fit';
       showLabels();
     }
-    writeLocation(true);
+    if(!trip)writeLocation(true);
     refreshMap();
-    if(keepFocusInNote) {
-      const nextControl=shownCard.ids.length?placePanel.querySelector('.close-button'):collapse;
+    if(trip)element.focus({preventScroll:true});
+    else if(keepFocusInNote) {
+      const nextControl=shownCard.ids.length?card.close:collapse;
       nextControl.focus({preventScroll:true});
     }
     else if(!chapter&&chapters.size) reset.focus({preventScroll:true});
     else if(isPhoto) element.focus({preventScroll:true});
     else labels.focus('place',previous);
   });
-  if(trip){
-    placePanel.classList.add('trip-photo','prose');
-    if(closePhoto)closePhoto.onclick=()=>{showPhoto(overviewSelection[0]);element.focus({preventScroll:true});};
-  }
+  if(trip)placePanel.classList.add('trip-photo','prose');
   const map=createMap(element,data,{
     onChapter:selectChapter,
     onPhoto:showPhoto
@@ -129,6 +126,9 @@ export function renderProject(container,data) {
 
   function refreshMap(){
     if(layoutMode==='stack'&&sheetMode==='full')return;
+    if(layoutMode==='stack'&&sheetMode==='default'){
+      fitStoryPhoto(notePanel,noteContent,root.clientHeight,responsive.panel);
+    }
     const area=focusRect(0),width=root.clientWidth,height=root.clientHeight;
     // Anchor controls to the visible panel independently of camera padding.
     const canvas=root.getBoundingClientRect(),panel=notePanel.getBoundingClientRect();
@@ -227,13 +227,12 @@ export function renderProject(container,data) {
 
   function renderCard(ids,event){
     if(trip&&ids.length){
-      placePanel.innerHTML=map.photoGroup(ids[0]).map(id=>cards[id]).join('');
-      placePanel.hidden=false;
+      card.show({html:map.photoGroup(ids[0]).map(id=>cards[id]).join('')});
     } else if(ids.length) {
       const feature=byId.get(ids[0]);
       const p=feature.properties;
       const first=firstEventByPlace.get(p.id);
-      card.show(feature,cards[p.id],event,p.period||(first?dateLabel(first.date):''));
+      card.show({feature,html:cards[p.id],event,period:p.period||(first?dateLabel(first.date):'')});
     } else card.hide();
   }
 
@@ -249,6 +248,7 @@ export function renderProject(container,data) {
     if(reopen||event!==shownCard.event||ids.length!==shownCard.ids.length||ids.some((id,index)=>id!==shownCard.ids[index])){
       shownCard={ids,event};
       renderCard(ids,event);
+      if(trip)noteContent.scrollTop=0;
       if(mobileChapter) {
         noteContent.scrollTop=0;
         status.textContent=byId.get(ids[0])?.properties.title||chapter.title;
@@ -262,7 +262,6 @@ export function renderProject(container,data) {
     if(trip) projectNote.hidden=ids.length>0;
     overviewLink.hidden=trip?!subpage:!chapter&&!ids.length;
     noteTitle.textContent=trip?(byId.get(ids[0])?.properties.title||defaultTitle):project.title;
-    if(closePhoto)closePhoto.hidden=!ids.length;
   }
 
   function restoreChapterSelections(params){
@@ -367,10 +366,7 @@ export function renderProject(container,data) {
 
   function showPhoto(id){
     cameraMode='free';
-    if(trip){
-      if(sheetMode==='hidden')setSheet('default');
-      noteContent.scrollTop=0;
-    }
+    if(trip&&sheetMode==='hidden')setSheet('default');
     if(chapter){
       const selected=chapterSelections.has(id);
       for(const [key] of photoSelections())chapterSelections.delete(key);

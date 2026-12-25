@@ -149,7 +149,7 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
         }
         node.className='day-label';
         node.style.visibility='hidden';
-        node.style.backgroundColor=point.label.color;
+        node.style.setProperty('--day-color',point.label.color);
         node.textContent=point.label.full;
         container.append(node);
         return {point,node};

@@ -355,7 +355,7 @@ test('mobile story defaults to one-third and the map refits to the available spa
   await page.setViewportSize({width:390,height:844});
   await openCanvas(page,bigBend);
   await page.getByRole('button',{name:/Emory Peak loop/}).tap();
-  expect(await heightRatio()).toBeCloseTo(1/3,2);
+  expect(await heightRatio()).toBeGreaterThan(1/3);
   await expect(page.locator('.trip-note')).toContainText('Overall a super nice trail!');
   const defaultScale=await reliefWidth(page);
   await decrease.tap();
@@ -425,7 +425,8 @@ test('Big Bend keeps context in the overview and loads trail relief on demand',a
     await expect.poll(()=>page.locator(`img[src*="atlas/inset-${index}.webp"]`).evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
     await expect(wash).toHaveCount(0);
     await expect(page.locator('.drive-dot').first()).toBeVisible();
-    await expect(page.locator('.photo-marker,.photo-gallery,.close-button')).toHaveCount(0);
+    await expect(page.locator('.photo-marker,.photo-gallery')).toHaveCount(0);
+    await expect(page.locator('[data-close-card]')).toBeHidden();
     await page.getByRole('link',{name:'Back to overview'}).click();
     await expect(page).toHaveURL(bigBend);
     await expect(insets).toHaveCount(0);
@@ -570,7 +571,8 @@ test('Big Bend roadside photos replace the story in place',async({page},testInfo
   await expect(page.locator('.trip-note')).toBeVisible();
   await page.locator('[data-chapter="emory_peak"]').first().click();
   await expect(title).toHaveText('Emory Peak');
-  await expect(page.locator('.canvas-header,.close-button')).toHaveCount(0);
+  const close=page.getByRole('button',{name:'Close place card'});
+  await expect(close).toBeHidden();
   for(const index of [0,1]){
     const dot=dots.nth(index);
     await dot.click();
@@ -581,6 +583,12 @@ test('Big Bend roadside photos replace the story in place',async({page},testInfo
   }
   await checkLayout();
   await page.screenshot({path:testInfo.outputPath('trail.png')});
+  await expect(close).toBeVisible();
+  await close.click();
+  await expect(close).toBeHidden();
+  await expect(title).toHaveText('Emory Peak');
+  await expect(page).toHaveURL(bigBend+'emory_peak/');
+  await dots.nth(1).click();
   await dots.nth(1).click();
   await expect(title).toHaveText('Emory Peak');
   await expect(page.locator('.drive-dot.selected')).toHaveCount(0);
@@ -887,9 +895,17 @@ test('day labels use route colors, follow the overview and leave trail pages cle
   await expect(labels).toHaveText(['Day 1','Day 2']);
   await expect(labels.first()).toHaveCSS('background-color','rgb(191, 129, 114)');
   await expect(labels.last()).toHaveCSS('background-color','rgb(114, 145, 170)');
+  await labels.first().hover();
+  await expect(labels.first()).toHaveCSS('background-color','rgb(53, 56, 50)');
+  await expect(labels.first()).toHaveCSS('outline-style','none');
+  await page.mouse.down();
+  await expect(labels.first()).toHaveCSS('background-color','rgb(53, 56, 50)');
+  await page.mouse.move(1,1);
+  await page.mouse.up();
+  await expect(labels.first()).toHaveCSS('background-color','rgb(191, 129, 114)');
   for(const [name,value] of Object.entries({
-    color:'rgb(255, 255, 255)','font-weight':'600','line-height':'14px',
-    padding:'2px 5px','border-radius':'5px','border-top':'1px solid rgb(255, 255, 255)','pointer-events':'auto'
+    color:'rgb(255, 255, 255)','font-weight':'600','line-height':'15px',
+    padding:'2px 6px','border-radius':'5px','border-top':'1px solid rgb(255, 255, 255)','pointer-events':'auto'
   }))await expect(labels.first()).toHaveCSS(name,value);
   await page.locator('.note-collapse').click();
   await expect(labels).toHaveCount(2);
@@ -910,7 +926,7 @@ test('atlas typography follows the canvas short edge through rotation and sheet 
     await page.setViewportSize({width,height});
     await expect(root).toHaveAttribute('data-layout',mode);
     const t=Math.min(1,(Math.min(width,height)-360)/720);
-    await expect.poll(sizes).toEqual([14+4*t,12+3*t,10+2*t,12+2*t,10+2*t,10+t,11+t].map(n=>n.toFixed(2)));
+    await expect.poll(sizes).toEqual([14+4*t,12+3*t,10+2*t,12+2*t,10+2*t,11+t,11+t].map(n=>n.toFixed(2)));
     await expect(page.locator('.atlas-label.territory span').first()).toHaveCSS('text-transform','uppercase');
     await expect.poll(()=>page.locator('.atlas-label .locator').evaluateAll(nodes=>nodes.length>0&&nodes.every(n=>
       getComputedStyle(n).visibility===getComputedStyle(n.nextElementSibling).visibility))).toBe(true);
@@ -1013,5 +1029,42 @@ test('day links fit the daily journey and connect only its hikes',async({page},t
     }
     await page.getByRole('link',{name:'Back to overview'}).click();
     await expect(page).toHaveURL(bigBend);
+  }
+});
+
+test('bottom stories grow only for a leading image and show the complete photo',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await openCanvas(page,bigBend);
+  const panel=page.locator('#map-notes');
+  const close=panel.locator('[data-close-card]');
+  async function checkPhoto(){
+    const cover=panel.locator('.sheet-cover');
+    await expect(cover).toBeVisible();
+    await expect.poll(()=>cover.evaluate(img=>{
+      const r=img.getBoundingClientRect();
+      const content=img.closest('.note-content').getBoundingClientRect();
+      return img.naturalWidth>0&&r.height>0&&r.top>=content.top&&r.bottom<=content.bottom&&
+        r.left>=content.left&&r.right<=content.right&&getComputedStyle(img).objectFit==='contain';
+    })).toBe(true);
+  }
+  const initial=(await panel.boundingBox()).height;
+  expect(initial).toBeCloseTo(844/3,0);
+  await page.locator('.drive-dot').first().click();
+  await checkPhoto();
+  expect((await panel.boundingBox()).height).toBeGreaterThan(initial);
+  await close.click();
+  expect((await panel.boundingBox()).height).toBeCloseTo(initial,0);
+  await page.goto(bigBend+'emory_peak/');
+  await checkPhoto();
+  await page.locator('.drive-dot').first().click();
+  await expect(close).toBeVisible();
+  await expect(panel.locator('.note-toolbar svg:visible')).toHaveCount(4);
+  await checkPhoto();
+  await close.click();
+  await expect(panel.locator('.note-title')).toHaveText('Emory Peak');
+  for(const [width,height] of [[320,568],[667,375],[390,844]]){
+    await page.setViewportSize({width,height});
+    await expect.poll(()=>panel.evaluate(el=>el.clientWidth)).toBe(width-20);
+    await checkPhoto();
   }
 });

@@ -4,6 +4,9 @@ panel:
   fraction: 0.32
   minMapWidth: 420
   sheetFraction: 0.3333333333
+  photoFraction: 0.6
+  photoFrameRatio: 0.75  # Maximum image height relative to content width
+  minMapHeight: 210
 controls:
   topGap: 8
   edgeGap: 16
