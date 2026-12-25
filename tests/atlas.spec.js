@@ -692,17 +692,27 @@ test('atlas footer fits the map, keeps swatches outlined and opens source credit
   await expect(key.locator('.terrain-item')).toHaveCount(5);
   await expect(key.locator('i').first()).toHaveCSS('border-top-color','rgb(255, 255, 255)');
   await expect(key).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
-  const rows=()=>key.locator('.terrain-item').evaluateAll(items=>new Set(items.map(el=>el.offsetTop)).size);
-  expect(await rows()).toBe(mobile?2:1);
-  expect(await key.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBeTruthy();
-  const bounds=await key.boundingBox();
-  expect(bounds.x+bounds.width).toBeLessThanOrEqual((await toggle.boundingBox()).x);
+  async function expectLegend(rowCount){
+    await expect(key).toBeVisible();
+    await expect.poll(()=>key.locator('.terrain-item').evaluateAll(items=>
+      new Set(items.map(el=>el.offsetTop)).size)).toBe(rowCount);
+    expect(await key.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBeTruthy();
+    const bounds=await key.boundingBox();
+    expect(bounds.x+bounds.width).toBeLessThanOrEqual((await toggle.boundingBox()).x);
+  }
+  await expectLegend(mobile?2:1);
   if(mobile){
     await page.getByRole('button',{name:'Collapse legend'}).click();
     await expect(key).toBeHidden();
   }else{
+    // Wait for the responsive story to move before measuring the footer.
+    const canvas=page.locator('.project-canvas');
     await page.setViewportSize({width:880,height:900});
-    await expect.poll(rows).toBe(2);
+    await expect(canvas).toHaveAttribute('data-layout','stack');
+    await expectLegend(1);
+    await page.setViewportSize({width:800,height:600});
+    await expect(canvas).toHaveAttribute('data-layout','side');
+    await expectLegend(2);
   }
   await toggle.click();
   await expect(credits).toBeVisible();
