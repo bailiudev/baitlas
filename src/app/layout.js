@@ -77,7 +77,7 @@ function iconPosition(point,space){
   const {area,occupied,leaders,routes,roads}=space;
   const lane=sharedAnchor(point,roads);
   const nearby=nearbySegments(lane??point,routes);
-  const lengths=area.right-area.left<600?[16,19,24]:[19,16,24];
+  const lengths=[...new Set([space.leader,16,20,24])];
   for(const gap of padding){
     for(const length of lengths)for(const [dx,dy] of directions){
       const base=visualAnchor(point,lane,nearby,dx,dy,length);
@@ -182,9 +182,9 @@ const order=(a,b)=>tier(a)-tier(b)||(a.rank??0)-(b.rank??0)||(a.id<b.id?-1:a.id>
 
 // One pass per priority. Reserve peers' symbols before fitting their text.
 // Every call starts with fixed UI only, never the previous frame's output.
-export function layoutPoints({area,points,routes=new Map(),roads=[]}){
+export function layoutPoints({area,points,routes=new Map(),roads=[],leader=16}){
   const occupied=[...(area.obstacles||[])],leaders=[];
-  const space={area,occupied,leaders,routes,roads};
+  const space={area,occupied,leaders,routes,roads,leader};
   const result=new Map();
   const sorted=[...points].sort(order);
   for(let i=0;i<sorted.length;){

@@ -1,0 +1,23 @@
+const clamp=(n,[min,max])=>Math.max(min,Math.min(max,n));
+
+export function mapMetrics(width,height,[start,end],ranges){
+  const t=clamp((Math.min(width,height)-start)/(end-start),[0,1]);
+  return Object.fromEntries(Object.entries(ranges).map(([key,[lo,hi]])=>[key,lo+(hi-lo)*t]));
+}
+
+export function panelWidthFor(width,panel){
+  return clamp(width*panel.fraction,panel.width);
+}
+
+// Compare the two overview scales in projected space. Always use the original
+// project extent so selecting a trail or hiding the panel cannot flip the layout.
+export function panelLayout(width,height,[[west,south],[east,north]],panel){
+  const panelWidth=panelWidthFor(width,panel);
+  if(width-panelWidth<panel.minMapWidth)return 'stack';
+  // A full-width sheet becomes hard to read on wide landscape windows.
+  if(width>=height && width>2*panel.width[1])return 'side';
+  const mercator=lat=>Math.asinh(Math.tan(clamp(lat,[-85,85])*Math.PI/180));
+  const dx=Math.abs(east-west)*Math.PI/180,dy=Math.abs(mercator(north)-mercator(south));
+  const fit=(w,h)=>Math.min((w-48)/dx,(h-104)/dy);
+  return fit(width-panelWidth,height)>=fit(width,height*(1-panel.sheetFraction))?'side':'stack';
+}

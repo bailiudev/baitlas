@@ -18,7 +18,8 @@ function merge(a,b){
 function resolve(config,item){
   if(!Object.hasOwn(config.presets,item.preset))throw Error('Unknown preset for '+item.id);
   const value=structuredClone(merge(merge(config.defaults,config.presets[item.preset]),item));
-  if(![0,1,2].includes(value.priority))throw Error('Invalid priority for '+item.id);
+  const geographic=config===pointStyles&&!value.action&&!['drive-label','day-label'].includes(item.preset);
+  if(![0,1,2].includes(value.priority)&&!(geographic&&value.priority===3))throw Error('Invalid priority for '+item.id);
   return value;
 }
 function color(key,line){
@@ -92,7 +93,9 @@ export function compilePoint(raw,lines){
   coordinate(p.position);
   if(p.label && (typeof p.label.full!=='string'||!p.label.full.trim()||
      (p.label.rotation!==undefined&&!Number.isFinite(p.label.rotation))))throw Error('Invalid label for '+p.id);
-  if(p.icon&&!['camera','trail','architecture','road','mountain','valley','plain','dot','diamond'].includes(p.icon.symbol))
+  if(p.label?.curve!==undefined && (p.preset!=='river'||p.label.short||!Number.isFinite(p.label.curve)||Math.abs(p.label.curve)>2))
+    throw Error('Invalid river curve for '+p.id);
+  if(p.icon&&!['camera','trail','architecture','road','mountain','valley','plain','dot','diamond','triangle','square'].includes(p.icon.symbol))
     throw Error('Unknown icon for '+p.id);
   if(p.label?.short!==undefined&&(typeof p.label.short!=='string'||!p.label.short.trim()))throw Error('Invalid short label for '+p.id);
   if(p.connector?.enabled===false)p.connector=false;
@@ -156,7 +159,7 @@ export async function readProject(dir){
     if(!action){
       if(!label?.full)throw Error('Missing map label '+id);
       if(colors)labels.push({...common,point:position,text:label.full,short:label.short,kind:preset,angle:label.rotation,
-        placement:p.placement,color:label.color,size:label.size,icon,...zoom});
+        curve:label.curve,placement:p.placement,color:label.color,size:label.size,icon,...zoom});
       else features.push({type:'Feature',properties:{...common,kind:'label',text:label.full,style:preset},geometry});
       continue;
     }

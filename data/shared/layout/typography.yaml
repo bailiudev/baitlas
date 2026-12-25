@@ -1,0 +1,10 @@
+# CSS pixels at the two short-edge limits in responsive.yaml.
+area: [12, 15]
+local: [10, 12]
+title: [12, 14]
+stats: [10, 12]
+day: [10, 11]
+legend: [11, 12]
+marker: [12, 15]
+locator: [3, 4]
+leader: [16, 20]

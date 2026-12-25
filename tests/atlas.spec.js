@@ -364,18 +364,15 @@ test('mobile story defaults to one-third and the map refits to the available spa
   await expect.poll(()=>reliefWidth(page)).toBeCloseTo(defaultScale,3);
 });
 
-test('chapter, selected card and story sheet survive resizing',async({page},testInfo)=>{
+test('chapter, selected card and story sheet survive resizing',async({page})=>{
   await page.setViewportSize({width:390,height:844});await openCanvas(page);
   await page.getByRole('button',{name:/Toward the divide/}).click();
   await page.getByRole('button',{name:/Great Falls Jun 13/}).click();
   await expect(page.locator('.project-canvas')).toHaveAttribute('data-note','default');
   await page.setViewportSize({width:844,height:390});
-  await expect(page.locator('.project-canvas')).toHaveAttribute('data-layout',testInfo.project.name==='mobile'?'stack':'side');
-  if(testInfo.project.name==='mobile')await expect(page.locator('.story-place h2')).toHaveText('Great Falls');
-  else {
-    await expect(page.locator('.chapter-event[open] summary')).toContainText('Great Falls');
-    await expect(page.locator('.story-place')).toBeHidden();
-  }
+  await expect(page.locator('.project-canvas')).toHaveAttribute('data-layout','side');
+  await expect(page.locator('.chapter-event[open] summary')).toContainText('Great Falls');
+  await expect(page.locator('.story-place')).toBeHidden();
   await expect(page.locator('[data-place="great-falls"]')).toHaveAttribute('aria-pressed','true');
   await page.setViewportSize({width:390,height:844});
   await expect(page.locator('.project-canvas')).toHaveAttribute('data-layout','stack');
@@ -449,11 +446,15 @@ test('Big Bend zoom keeps photo markers separated and restores the overview',asy
       return [n.getAttribute('aria-label')||n.innerText||n.dataset.chapterAnchor,x,y,width,height];
     }).sort());
   if(testInfo.project.name==='desktop'){
+    // A P3 locator near a photo must never leave orphaned ink when its name loses placement.
     const ranch=page.locator('.atlas-label [data-id="sam-nail-ranch-label"]');
-    await expect(ranch).toBeVisible();
-    await expect(ranch).toHaveAttribute('data-priority','2');
-    await expect(ranch).toHaveCSS('font-family',/Source Serif 4/);
-    await expect.poll(()=>ranch.evaluate(node=>{
+    await expect(ranch).toHaveAttribute('data-priority','3');
+    expect(await ranch.evaluate(n=>getComputedStyle(n).visibility===getComputedStyle(n.previousElementSibling).visibility)).toBe(true);
+    const junction=page.locator('.atlas-label [data-id="panther-junction-label"]');
+    await expect(junction).toBeVisible();
+    await expect(junction).toHaveAttribute('data-priority','3');
+    await expect(junction).toHaveCSS('font-family',/Source Serif 4/);
+    await expect.poll(()=>junction.evaluate(node=>{
       const a=node.getBoundingClientRect();
       return [...document.querySelectorAll('.drive-dot')].every(dot=>{
         const b=dot.getBoundingClientRect();
@@ -873,7 +874,7 @@ test('day labels use route colors, follow the overview and leave trail pages cle
   await expect(labels.first()).toHaveCSS('background-color','rgb(191, 129, 114)');
   await expect(labels.last()).toHaveCSS('background-color','rgb(114, 145, 170)');
   for(const [name,value] of Object.entries({
-    color:'rgb(255, 255, 255)','font-size':'10px','font-weight':'600','line-height':'14px',
+    color:'rgb(255, 255, 255)','font-weight':'600','line-height':'14px',
     padding:'2px 5px','border-radius':'5px','border-top':'1px solid rgb(255, 255, 255)','pointer-events':'none'
   }))await expect(labels.first()).toHaveCSS(name,value);
   await page.locator('.note-collapse').click();
@@ -881,4 +882,31 @@ test('day labels use route colors, follow the overview and leave trail pages cle
   await page.locator('[data-chapter="emory_peak"]').click();
   await expect(page.locator('.note-title')).toHaveText('Emory Peak');
   await expect(page.locator('.day-label')).toHaveCount(0);
+});
+
+test('atlas typography follows the canvas short edge through rotation and sheet changes',async({page})=>{
+  await openCanvas(page,bigBend);
+  const root=page.locator('.project-canvas');
+  const sizes=()=>page.evaluate(()=>['.atlas-label.territory span','.atlas-label.peak span',
+    '.atlas-chapters strong','.atlas-chapters button span','.day-label','.atlas-footer'].map(selector=>{
+      const el=document.querySelector(selector);
+      return el?Number.parseFloat(getComputedStyle(el).fontSize).toFixed(2):null;
+    }));
+  for(const [width,height,mode] of [[768,1024,'stack'],[1024,768,'side'],[1440,1100,'side']]){
+    await page.setViewportSize({width,height});
+    await expect(root).toHaveAttribute('data-layout',mode);
+    const t=Math.min(1,(Math.min(width,height)-360)/720);
+    await expect.poll(sizes).toEqual([12+3*t,10+2*t,12+2*t,10+2*t,10+t,11+t].map(n=>n.toFixed(2)));
+    await expect(page.locator('.atlas-label.territory span').first()).toHaveCSS('text-transform','uppercase');
+    await expect(page.locator('.atlas-label.peak .triangle').first()).toHaveCSS('color','rgb(131, 121, 105)');
+    await expect.poll(()=>page.locator('.atlas-label .locator').evaluateAll(nodes=>nodes.length>0&&nodes.every(n=>
+      getComputedStyle(n).visibility===getComputedStyle(n.nextElementSibling).visibility))).toBe(true);
+  }
+  const river=page.locator('.atlas-label.river textPath');
+  await expect(river).toBeVisible();
+  await expect(river).toHaveText('RIO GRANDE');
+  const before=await sizes();
+  await page.locator('.note-collapse').click();
+  await expect(root).toHaveAttribute('data-note','hidden');
+  await expect.poll(sizes).toEqual(before);
 });

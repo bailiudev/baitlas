@@ -1,3 +1,6 @@
+import {mapMetrics,panelLayout,panelWidthFor} from './responsive.js';
+import responsive from '../../data/shared/layout/responsive.yaml';
+import typography from '../../data/shared/layout/typography.yaml';
 import {createAtlasFooter} from './atlas-footer.js';
 import {dateLabel} from './project-loader.js';
 import {createMap} from './map-view.js';
@@ -151,9 +154,16 @@ export function renderProject(container,data) {
 
   function layout(){
     const width=root.clientWidth,height=root.clientHeight;
-    const phoneLandscape=height<=500&&matchMedia('(pointer: coarse)').matches;
-    const nextLayout=width>=768&&!phoneLandscape?'side':'stack';
+    if(!width||!height)return;
+    const metrics=mapMetrics(width,height,responsive.shortEdge,typography);
+    for(const [key,value] of Object.entries(metrics))root.style.setProperty('--map-'+key,value+'px');
+    root.style.setProperty('--symbol-scale',metrics.marker/14);
+    const panel=responsive.panel;
+    root.style.setProperty('--panel-width',panelWidthFor(width,panel)+'px');
+    root.style.setProperty('--sheet-height',panel.sheetFraction*100+'%');
+    const nextLayout=panelLayout(width,height,data.map.bounds,panel);
     if(layoutMode!==nextLayout){
+      if(nextLayout==='side'&&sheetMode==='full')sheetMode='default';
       layoutMode=nextLayout;
       stack.render(layoutMode==='side'?entries:[]);
       updateSelection();

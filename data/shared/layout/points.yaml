@@ -5,7 +5,7 @@ presets:
   trail:
     priority: 0
     scope: overview
-    label: {color: interactiveLabel, size: 13}
+    label: {color: interactiveLabel}
     icon: {symbol: trail, color: line, size: 14}
     connector: {color: line, width: 1}
     action: {type: subpage}
@@ -17,7 +17,7 @@ presets:
   drive-label:
     priority: 0
     scope: overview
-    label: {color: interactiveLabel, size: 13}
+    label: {color: interactiveLabel}
   poi:
     priority: 1
     scope: overview
@@ -42,9 +42,11 @@ presets:
   territory:
     label: {color: baseLabel}
   village:
+    priority: 3
     label: {color: baseLabel}
     icon: {symbol: dot}
   town:
+    priority: 3
     label: {color: baseLabel}
     icon: {symbol: diamond}
   river:
@@ -53,3 +55,18 @@ presets:
     label: {color: baseLabel}
   ocean: {}
   mountain: {}
+  terrain:
+    priority: 3
+    label: {color: baseLabel}
+  peak:
+    priority: 3
+    label: {color: baseLabel}
+    icon: {symbol: triangle}
+  landmark:
+    priority: 3
+    label: {color: baseLabel}
+    icon: {symbol: square}
+  vista:
+    priority: 3
+    label: {color: baseLabel}
+    icon: {symbol: diamond}

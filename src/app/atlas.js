@@ -1,6 +1,18 @@
 import L from 'leaflet';
 import {escapeHTML,versionedAsset} from './project-loader.js';
 
+// A quadratic baseline in em units follows the general bend without making
+// letter spacing depend on the map zoom or every small turn of the river.
+function labelMarkup(label,index){
+  const {text,curve}=label;
+  if(curve===undefined)return escapeHTML(text);
+  const id='river-name-'+index;
+  return `<svg width="12em" height="2em" viewBox="0 0 120 20">
+    <defs><path id="${id}" d="M0 ${13-curve*10} Q60 ${13+curve*10} 120 ${13-curve*10}"/></defs>
+    <text text-anchor="middle"><textPath href="#${id}" startOffset="50%">${escapeHTML(text)}</textPath></text>
+  </svg>`;
+}
+
 function riverOverlay(map, wash, bounds, colors){
   const pane=map.createPane('atlas-river');
   pane.style.zIndex='205';
@@ -69,11 +81,15 @@ export function addAtlas(map,data,renderer){
   }
   const wash=data.basemap.riverWash;
   const river=wash && riverOverlay(map,wash,[[south,west],[north,east]],colors);
-  const names=labels.map(({id,priority=2,point:[lon,lat],text,short,kind,angle=0,placement,color,size})=>L.marker([lat,lon],{
-    interactive:false,keyboard:false,pane:'shadowPane',
-    icon:L.divIcon({className:'atlas-label '+kind+(placement==='south'?' south':''),iconSize:[170,32],
-      html:`<span data-id="${escapeHTML(id??text)}" data-priority="${priority}" ${short?`data-full="${escapeHTML(text)}" data-short="${escapeHTML(short)}"`:''} style="transform:rotate(${Number(angle)}deg);color:${color||colors.baseLabel};${size?'font-size:'+size+'px':''}">${escapeHTML(text)}</span>`})
-  }));
+  const names=labels.map((label,index)=>{
+    const {id,priority=2,point:[lon,lat],text,short,kind,angle=0,color,icon}=label;
+    const locator=icon?`<i class="locator ${escapeHTML(icon.symbol)}" style="color:${color||colors.baseLabel}"></i>`:'';
+    return L.marker([lat,lon],{
+      interactive:false,keyboard:false,pane:'shadowPane',
+      icon:L.divIcon({className:'atlas-label '+kind,iconSize:[170,32],
+        html:`${locator}<span data-id="${escapeHTML(id??text)}" data-priority="${priority}" ${short?`data-full="${escapeHTML(text)}" data-short="${escapeHTML(short)}"`:''} style="transform:rotate(${Number(angle)}deg);color:${color||colors.baseLabel}">${labelMarkup(label,index)}</span>`})
+    });
+  });
   function draw(){
     if(!data.trail)relief();
     updateInsets();

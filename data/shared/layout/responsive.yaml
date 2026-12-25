@@ -1,0 +1,6 @@
+shortEdge: [360, 1080]
+panel:
+  width: [260, 520]
+  fraction: 0.32
+  minMapWidth: 420
+  sheetFraction: 0.3333333333

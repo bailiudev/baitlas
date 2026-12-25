@@ -44,28 +44,31 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
     for(const node of names)if(node.style.translate)node.style.translate='';
     for(const node of names){
       const {id,full,short,priority}=node.dataset;
-      const extra=node.closest('.village')?12:0;
+      const locator=node.previousElementSibling?.matches('.locator');
       const fixed=[];
       for(const text of short?[full,short]:[null]){
         if(text)node.textContent=text;
-        const r=node.getBoundingClientRect();
-        if(r.width)fixed.push({text,box:{left:r.left-origin.left,top:r.top-origin.top,
-          right:r.right-origin.left,bottom:r.bottom-origin.top+extra}});
-      }
-      // Give unmarked terrain names a nearby alternative when a photo or
-      // its leader occupies the anchor. Village dots stay at their GPS point.
-      if(node.closest('.atlas-label.mountain')&&fixed.length){
-        const {box,text}=fixed[0];
-        const x=(box.left+box.right)/2,y=(box.top+box.bottom)/2;
-        if(points.some(p=>p.photo&&Math.abs(p.x-x)<45&&Math.abs(p.y-y)<32)){
-          for(const dy of [-20,20,-32,32]){
-            fixed.push({text,dy,box:{...box,top:box.top+dy,bottom:box.bottom+dy}});
+        const r=(node.querySelector('text')||node).getBoundingClientRect();
+        if(!r.width)continue;
+        const x=r.left-origin.left+r.width/2,y=r.top-origin.top+r.height/2;
+        const w=r.width/2,h=r.height/2;
+        // Only the name moves. Reserve both the ink and the geographic anchor.
+        const offsets=locator?[[0,-h-6],[w+6,0],[-w-6,0],[0,h+6]]:[[0,0]];
+        for(const [dx,dy] of offsets){
+          const box={left:x+dx-w,top:y+dy-h,right:x+dx+w,bottom:y+dy+h};
+          if(locator){
+            box.left=Math.min(box.left,x-4);
+            box.right=Math.max(box.right,x+4);
+            box.top=Math.min(box.top,y-4);
+            box.bottom=Math.max(box.bottom,y+4);
           }
+          fixed.push({text,dx,dy,box});
         }
       }
       points.push({id:'geo:'+id,priority:Number(priority),fixed});
     }
-    const layout=layoutPoints({points,routes,roads,area});
+    const layout=layoutPoints({points,routes,roads,area,
+      leader:parseFloat(getComputedStyle(pane).getPropertyValue('--map-leader'))||16});
     view.renderPhotos(layout);
     for(const {point,node} of days){
       const box=layout.get(point.id)?.box;
@@ -78,7 +81,8 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
     for(const node of names){
       const placed=layout.get('geo:'+node.dataset.id);
       node.style.visibility=placed?'':'hidden';
-      if(placed?.dy)node.style.translate=`0 ${placed.dy}px`;
+      if(node.previousElementSibling?.matches('.locator'))node.previousElementSibling.style.visibility=node.style.visibility;
+      if(placed?.dx||placed?.dy)node.style.translate=`${placed.dx}px ${placed.dy}px`;
       if(placed?.text)node.textContent=placed.text;
     }
     for(const {id,button,line,dot,badge} of entries){
@@ -155,7 +159,7 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
         const badge = !!item.point?.icon;
         if(badge){
           button.style.color=item.point.label.color;
-          button.style.fontSize=item.point.label.size+'px';
+          button.style.fontSize=item.point.label.size?item.point.label.size+'px':'var(--map-title)';
         }
         const dot = document.createElementNS(svgNS, badge ? 'g' : 'circle');
         if (!badge) dot.setAttribute('r', kind === 'place' ? '3.5' : '2.5');

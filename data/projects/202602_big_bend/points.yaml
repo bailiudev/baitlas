@@ -336,8 +336,6 @@ points:
     position: [-103.58, 29.052]
     label:
       full: MEXICO
-      rotation: 20
-    placement: south
     zoom:
       max: 10.75
 
@@ -363,7 +361,8 @@ points:
     position: [-103.44, 28.986]
     label:
       full: RIO GRANDE
-      rotation: 25
+      rotation: 21
+      curve: 1.25
     zoom:
       min: 9
 
@@ -408,7 +407,7 @@ points:
       min: 12
 
   - id: south-rim-label
-    preset: range
+    preset: terrain
     position: [-103.296, 29.211]
     label:
       full: SOUTH RIM
@@ -422,6 +421,7 @@ points:
     preset: range
     position: [-103.441554, 29.440641]
     label:
+      rotation: -18
       full: CHRISTMAS MOUNTAINS
       short: "CHRISTMAS\nMOUNTAINS"
     zoom: {min: 7}
@@ -430,30 +430,35 @@ points:
     preset: range
     position: [-103.236367, 29.512945]
     label:
+      rotation: -29
       full: ROSILLOS MOUNTAINS
       short: "ROSILLOS\nMOUNTAINS"
     zoom: {min: 7}
 
   - id: grapevine-hills-label
-    preset: mountain
+    preset: terrain
     position: [-103.2074, 29.404434]
-    label: Grapevine Hills
+    label:
+      rotation: -28
+      full: Grapevine Hills
     zoom: {min: 8}
 
   - id: paint-gap-hills-label
-    preset: mountain
+    preset: terrain
     position: [-103.288222, 29.39186]
-    label: Paint Gap Hills
+    label:
+      rotation: -14
+      full: Paint Gap Hills
     zoom: {min: 9}
 
   - id: dagger-mountain-label
-    preset: mountain
+    preset: peak
     position: [-103.107382, 29.563802]
     label: Dagger Mountain
     zoom: {min: 8}
 
   - id: persimmon-gap-label
-    preset: mountain
+    preset: vista
     position: [-103.170727, 29.668248]
     label: Persimmon Gap
     zoom: {min: 7}
@@ -467,49 +472,53 @@ points:
   # Western highlands and Ross Maxwell Scenic Drive
 
   - id: maverick-mountain-label
-    preset: mountain
+    preset: peak
     position: [-103.51184, 29.318248]
     label: Maverick Mountain
     zoom: {min: 10}
 
   - id: burro-mesa-label
-    preset: mountain
+    preset: terrain
     position: [-103.41261, 29.247177]
-    label: Burro Mesa
+    label:
+      rotation: -25
+      full: Burro Mesa
     zoom: {min: 8}
 
   - id: mule-ears-peaks-label
-    preset: mountain
+    preset: peak
     position: [-103.402297, 29.143545]
     label: Mule Ears Peaks
     zoom: {min: 8}
 
   - id: cerro-castellan-label
-    preset: mountain
+    preset: peak
     position: [-103.497394, 29.144642]
     label: Cerro Castellan
     zoom: {min: 10}
 
   - id: tuff-canyon-label
-    preset: mountain
+    preset: terrain
     position: [-103.492631, 29.148466]
-    label: Tuff Canyon
+    label:
+      rotation: 20
+      full: Tuff Canyon
     zoom: {min: 9.5}
 
   - id: sotol-vista-label
-    preset: mountain
+    preset: vista
     position: [-103.377175, 29.214675]
     label: Sotol Vista
     zoom: {min: 9.5}
 
   - id: sam-nail-ranch-label
-    preset: mountain
+    preset: landmark
     position: [-103.369492, 29.279495]
     label: Sam Nail Ranch
     zoom: {min: 9.5}
 
   - id: homer-wilson-ranch-label
-    preset: mountain
+    preset: landmark
     position: [-103.366436, 29.214383]
     label: Homer Wilson Ranch
     zoom: {min: 10}
@@ -518,6 +527,7 @@ points:
     preset: range
     position: [-103.688511, 29.211029]
     label:
+      rotation: -24
       full: SIERRA DE ANGUILA
       short: "SIERRA\nDE ANGUILA"
     zoom: {min: 8}
@@ -526,6 +536,7 @@ points:
     preset: range
     position: [-103.621, 29.125]
     label:
+      rotation: 16
       full: SIERRA PONCE
       short: "SIERRA\nPONCE"
     zoom: {min: 7}
@@ -533,53 +544,61 @@ points:
   # Chisos Mountains
 
   - id: casa-grande-label
-    preset: mountain
+    preset: peak
     position: [-103.287327, 29.267658]
     label: Casa Grande
     zoom: {min: 11}
 
   - id: the-window-label
-    preset: mountain
+    preset: landmark
     position: [-103.330177, 29.281033]
     label: The Window
     zoom: {min: 11}
 
   - id: lost-mine-peak-label
-    preset: mountain
+    preset: peak
     position: [-103.258393, 29.275564]
     label: Lost Mine Peak
     zoom: {min: 11}
 
   - id: panther-peak-label
-    preset: mountain
+    preset: peak
     position: [-103.239054, 29.298176]
     label: Panther Peak
     zoom: {min: 10}
 
   - id: boot-canyon-label
-    preset: mountain
+    preset: terrain
     position: [-103.295, 29.2448]
-    label: Boot Canyon
+    label:
+      rotation: -48
+      full: Boot Canyon
     zoom: {min: 12}
 
   - id: north-rim-label
-    preset: range
+    preset: terrain
     position: [-103.288, 29.237]
-    label: NORTH RIM
+    label:
+      rotation: -16
+      full: NORTH RIM
     zoom: {min: 12}
 
   - id: east-rim-label
-    preset: range
+    preset: terrain
     position: [-103.286, 29.232]
-    label: EAST RIM
+    label:
+      rotation: -58
+      full: EAST RIM
     zoom: {min: 12}
 
   # Eastern desert and the Rio Grande
 
   - id: boquillas-canyon-label
-    preset: mountain
+    preset: terrain
     position: [-102.886116, 29.211074]
-    label: Boquillas Canyon
+    label:
+      rotation: -31
+      full: Boquillas Canyon
     zoom: {min: 8}
 
   - id: boquillas-del-carmen-label
@@ -596,32 +615,37 @@ points:
 
   - id: mariscal-mountain-label
     preset: range
-    position: [-103.149746, 29.02523]
+    # Center the range name inland, clear of the river bend.
+    position: [-103.137, 29.063]
     label:
-      full: MARISCAL MOUNTAIN
-      short: "MARISCAL\nMOUNTAIN"
+      rotation: -68
+      full: "MARISCAL\nMOUNTAIN"
     zoom: {min: 7}
 
   - id: mariscal-canyon-label
-    preset: mountain
+    preset: terrain
     position: [-103.104529, 29.015911]
-    label: Mariscal Canyon
+    label:
+      rotation: 15
+      full: Mariscal Canyon
     zoom: {min: 9}
 
   - id: elephant-tusk-label
-    preset: mountain
+    preset: peak
     position: [-103.267666, 29.157356]
     label: Elephant Tusk
     zoom: {min: 8}
 
   - id: chilicotal-mountain-label
-    preset: mountain
+    preset: peak
     position: [-103.153775, 29.20429]
     label: Chilicotal Mountain
     zoom: {min: 9}
 
   - id: dagger-flat-label
-    preset: mountain
+    preset: terrain
     position: [-103.084613, 29.575473]
-    label: Dagger Flat
+    label:
+      rotation: -24
+      full: Dagger Flat
     zoom: {min: 9}

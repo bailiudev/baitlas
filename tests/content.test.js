@@ -35,7 +35,7 @@ test('both collections use the same project files and independent tracks',async(
   assert.equal(map.chapters.length,3);
   assert.equal(timeline.events.length,map.subpages?0:11);
   assert.equal(labels.length,map.subpages?43:0);
-  assert.ok(labels.every(label=>label.priority===2));
+  assert.ok(labels.every(label=>[2,3].includes(label.priority)));
   if(map.subpages){
     for(const title of ['Sam Nail Ranch','Sotol Vista','Tuff Canyon']){
       assert.ok(labels.some(label=>label.text===title));
@@ -249,4 +249,13 @@ test('day label uses its own track position, day number and resolved palette col
   for(const bad of [{line:'other'},{offset:[3]},{tolerance:-1},{tolerance:99},{scope:'all'}]){
     assert.throws(()=>compilePoint({...raw,...bad},lines));
   }
+});
+
+test('geographic presets preserve locators and validate river curvature',()=>{
+  const point={id:'sample',position:[0,0],label:'Summit',preset:'peak'};
+  const lines=new Map();
+  assert.equal(compilePoint(point,lines).priority,3);
+  assert.equal(compilePoint({...point,priority:2},lines).icon.symbol,'triangle');
+  assert.throws(()=>compilePoint({...point,priority:4},lines),/Invalid priority/);
+  assert.throws(()=>compilePoint({...point,preset:'river',label:{full:'River',curve:9}},lines),/Invalid river curve/);
 });
