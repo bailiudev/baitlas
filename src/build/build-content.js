@@ -124,7 +124,20 @@ for(const item of published) {
   }
   await writePage(`${item.id}/index.html`,'project',item);
   if(item.map.subpages) for(const chapter of item.map.chapters){
-    await writePage(`${item.id}/${chapter.id}/index.html`,'project',item,chapter);
+    const route=chapter.features[0];
+    const file=path.join(item.dir,'tracks',route+'.profile.json');
+    const profile=await read(file).catch(error=>{
+      if(error.code!=='ENOENT')throw error;
+    });
+    const samples=profile&&JSON.parse(profile);
+    if(samples){
+      const line=item.features.features.find(f=>f.properties.id===route);
+      if(samples.length!==line.geometry.coordinates.length||samples.length<2||
+        samples.some(([d,z,t],i)=>!Number.isFinite(d)||!Number.isFinite(z)||!Number.isInteger(t)||t<0||t>=86400||
+          (i?d<=samples[i-1][0]||t<samples[i-1][2]:d!==0)))
+        throw Error('Invalid elevation profile '+file);
+    }
+    await writePage(`${item.id}/${chapter.id}/index.html`,'project',item,{...chapter,profile:samples});
   }
   for(const day of item.days){
     await writePage(`${item.id}/${day.id}/index.html`,'project',{...item,notes:day.notes,map:{...item.map,storyTitle:day.title}});

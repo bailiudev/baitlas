@@ -1,9 +1,12 @@
 """Print trail label data from original AllTrails exports, without publishing GPS logs."""
+import json
 import math
 import statistics
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 
 def distance(a, b):
@@ -46,7 +49,41 @@ def stats(path):
     return length / 1609.344, gain / 0.3048
 
 
-if __name__ == '__main__':
-    for file in map(Path, sys.argv[1:]):
-        miles, feet = stats(file)
-        print(f'{file.name}: {miles:.1f} mi · {feet:,.0f} ft')
+def profile(gpx, line):
+    zone = ZoneInfo("America/Chicago")  # Big Bend local time
+    vertices = json.loads(line.read_text())["coordinates"]
+    samples = []
+    length = 0
+    for segment in ET.parse(gpx).iterfind(".//{*}trkseg"):
+        prev = None
+        for point in segment.findall("{*}trkpt"):
+            lon, lat = [float(point.get(k)) for k in ("lon", "lat")]
+            coords = math.radians(lat), math.radians(lon)
+            if prev:
+                length += distance(prev, coords)
+            prev = coords
+            stamp = datetime.fromisoformat(point.findtext("{*}time").replace("Z", "+00:00"))
+            local = stamp.astimezone(zone)
+            seconds = 3600 * local.hour + 60 * local.minute + local.second
+            samples.append(([round(lon, 5), round(lat, 5)], length, float(point.findtext("{*}ele")), seconds))
+    result = []
+    for i, (xy, metres, _, seconds) in enumerate(samples):
+        if len(result) == len(vertices):
+            break
+        if vertices[len(result)] == xy:
+            elevation = statistics.median(p[2] for p in samples[max(0, i-10):i+11])
+            result.append([round(metres, 1), round(elevation, 1), seconds])
+    if len(result) != len(vertices) or result[-1][0] != round(length, 1):
+        raise ValueError(f"Track does not match {line}")
+    return result
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] == ["--profile"]:
+        track, source = map(Path, sys.argv[2:])
+        data = json.dumps(profile(source, track), separators=(",", ":"))
+        track.with_suffix(".profile.json").write_text(data + "\n")
+    else:
+        for file in map(Path, sys.argv[1:]):
+            miles, feet = stats(file)
+            print(f'{file.name}: {miles:.1f} mi · {feet:,.0f} ft')

@@ -355,7 +355,7 @@ test('mobile story defaults to one-third and the map refits to the available spa
   await page.setViewportSize({width:390,height:844});
   await openCanvas(page,bigBend);
   await page.getByRole('button',{name:/Emory Peak loop/}).tap();
-  expect(await heightRatio()).toBeGreaterThan(1/3);
+  expect(await heightRatio()).toBeCloseTo(1/3,2);
   await expect(page.locator('.trip-note')).toContainText('Overall a super nice trail!');
   const defaultScale=await reliefWidth(page);
   await decrease.tap();
@@ -417,11 +417,11 @@ test('Big Bend keeps context in the overview and loads trail relief on demand',a
   const insets=page.locator('img[src*="atlas/inset-"]');
   await expect(insets).toHaveCount(0);
   await expect(page.locator('.atlas-label.village [data-id="terlingua-label"]')).toContainText('Terlingua');
-  for(const [chapter,index,cover] of [['emory_peak',0,'day1_emory_06'],['lost_mine',0,'day1_mine_04'],['santa_elena_canyon',1,'day2_elena_05']]){
+  for(const [chapter,index] of [['emory_peak',0],['lost_mine',0],['santa_elena_canyon',1]]){
     await tapChapterGeometry(page,chapter);
     await expect(page).toHaveURL(bigBend+chapter+'/');
     await page.reload();
-    await expect(page.locator('.trip-note img')).toHaveAttribute('src',new RegExp(cover));
+    await expect(page.locator('.trip-note img')).toHaveCount(0);
     await expect.poll(()=>page.locator(`img[src*="atlas/inset-${index}.webp"]`).evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
     await expect(wash).toHaveCount(0);
     await expect(page.locator('.drive-dot').first()).toBeVisible();
@@ -1079,7 +1079,7 @@ test('bottom stories grow only for a leading image and show the complete photo',
   await close.click();
   expect((await panel.boundingBox()).height).toBeCloseTo(initial,0);
   await page.goto(bigBend+'emory_peak/');
-  await checkPhoto();
+  await expect(panel.locator('.profile-plot')).toBeVisible();
   await page.locator('.drive-dot').first().click();
   await expect(close).toBeVisible();
   await expect(panel.locator('.note-toolbar svg:visible')).toHaveCount(4);
@@ -1089,6 +1089,63 @@ test('bottom stories grow only for a leading image and show the complete photo',
   for(const [width,height] of [[320,568],[667,375],[390,844]]){
     await page.setViewportSize({width,height});
     await expect.poll(()=>panel.evaluate(el=>el.clientWidth)).toBe(width-20);
-    await checkPhoto();
+    await expect(panel.locator('.profile-plot')).toBeVisible();
+    expect(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+  }
+});
+
+test('trail elevation follows distance on the map and returns to the start',async({page,isMobile})=>{
+  const plot=page.locator('.profile-plot');
+  const marker=page.locator('.profile-marker');
+  const tip=page.locator('.profile-tip');
+  for(const [slug,range,duration,startTime,endTime] of [
+    ['emory_peak','7:58 AM–2:58 PM','7h 00m','7:58 AM','2:58 PM'],
+    ['lost_mine','3:51–5:58 PM','2h 07m','3:51 PM','5:58 PM'],
+    ['santa_elena_canyon','12:56–2:06 PM','1h 10m','12:56 PM','2:06 PM']
+  ]){
+    await page.goto(bigBend+slug+'/');
+    await expect(plot).toBeVisible();
+    await expect(page.locator('.trail-heading time')).toContainText(range);
+    await expect(page.locator('.profile-stats b').last()).toHaveText(duration);
+    await expect(marker).toBeInViewport();
+    await expect(tip).toBeHidden();
+    await expect(page.locator('.leaflet-zoom-anim,.leaflet-pan-anim')).toHaveCount(0);
+    const origin=await marker.boundingBox();
+    const summary=await page.locator('.profile-stats').textContent();
+    const {x,y,width}=await plot.boundingBox();
+    const start=x+width*.2,end=x+width*.55;
+    if(isMobile)await page.touchscreen.tap(start,y+40);
+    else await page.mouse.move(start,y+40);
+    await expect(marker).toBeInViewport();
+    const first=await marker.boundingBox();
+    if(isMobile){
+      const session=await page.context().newCDPSession(page);
+      for(const [type,px] of [['touchStart',start],['touchMove',end],['touchEnd',null]]){
+        await session.send('Input.dispatchTouchEvent',{type,touchPoints:px?[{x:px,y:y+40}]:[]});
+      }
+      await session.detach();
+    }else{
+      await page.mouse.click(end,y+40);
+      await page.mouse.move(10,10);
+    }
+    await expect(marker).toBeInViewport();
+    expect(await marker.boundingBox()).not.toEqual(first);
+    await expect(plot).toHaveAttribute('aria-valuetext',/mi · [\d,]+ ft · Grade [+-]?\d+%/);
+    await expect(tip).toBeVisible();
+    await expect(tip.locator('b').last()).toHaveText(/^[0-9]+:[0-9]{2} [AP]M$/);
+    if(isMobile)await page.touchscreen.tap(end,y+40);
+    else await page.keyboard.press('Escape');
+    await expect(tip).toBeHidden();
+    expect(await marker.boundingBox()).toEqual(origin);
+    await expect(page.locator('.profile-stats')).toHaveText(summary);
+    await plot.press('End');
+    await expect(tip.locator('b').last()).toHaveText(endTime);
+    await plot.press('Home');
+    await expect(tip.locator('b').last()).toHaveText(startTime);
+  }
+  for(const slug of ['','day1/','day2/']){
+    await page.goto(bigBend+slug);
+    await expect(page.locator('.project-canvas:not([data-pending])')).toBeVisible();
+    await expect(plot).toHaveCount(0);
   }
 });

@@ -1,3 +1,4 @@
+import {createProfile} from './trail-profile.js';
 import {mapMetrics,panelLayout,panelWidthFor} from './responsive.js';
 import responsive from '../../data/shared/layout/responsive.yaml';
 import typography from '../../data/shared/layout/typography.yaml';
@@ -98,6 +99,8 @@ export function renderProject(container,data) {
     onChapter:selectChapter,
     onPhoto:showPhoto
   });
+  const chart=projectNote.querySelector('.trail-profile');
+  const profile=chart&&createProfile(chart,map.map,features.features.find(f=>f.properties.id===data.trail.features[0]));
   const footer=createAtlasFooter(root,data,refreshMap,()=>labels.place());
   let footerSpace=0;
   const labels=createMapLabels(labelLayer,map.map,focusRect,(kind,id)=>{
@@ -154,6 +157,7 @@ export function renderProject(container,data) {
     const full=layoutMode==='stack'&&sheetMode==='full';
     root.dataset.layout=layoutMode;
     root.dataset.note=sheetMode;
+    if(hidden)profile?.clear();
     noteContent.hidden=hidden;
     footer?.hide(full);
     element.inert=full;
@@ -259,6 +263,7 @@ export function renderProject(container,data) {
     labels.select([...chapterSelections.keys(),...overviewSelection]);
     const highlighted=mobileChapter?photos.flatMap(([,photo])=>photo.ids):ids.slice(0,1);
     map.highlightPhotos(highlighted);
+    if(ids.length)profile?.clear();
     if(trip) projectNote.hidden=ids.length>0;
     overviewLink.hidden=trip?!subpage:!chapter&&!ids.length;
     noteTitle.textContent=trip?(byId.get(ids[0])?.properties.title||defaultTitle):project.title;
@@ -456,6 +461,7 @@ export function renderProject(container,data) {
   return {destroy(){
     window.removeEventListener('hashchange',readLocation);
     resize.disconnect();
+    profile?.destroy();
     footer?.destroy();
     labels.destroy();
     notesView?.destroy();
