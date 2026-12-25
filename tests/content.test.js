@@ -269,3 +269,20 @@ test('atlas rejects invalid movement and incomplete river variants',()=>{
   const label={...point.label,compact:{rotation:0,curve:1,belowZoom:9}};
   assert.throws(()=>compilePoint({...point,label},new Map()),/Invalid compact river/);
 });
+
+test('day stories publish in document order with local previews and matching map links',async()=>{
+  const {map}=await json('dist/resources/projects/202602_big_bend/project.json');
+  assert.deepEqual(map.atlas.dayLabels.map(b=>b.target),['day1','day2']);
+  const stories=[
+    ['',['day2_afternoon_drive_01','day2_morning_drive_02','day2_elena_06']],
+    ['day1/',['day1_morning_drive_01','day1_emory_07','day1_emory_06','day1_emory_11','day1_mine_04']],
+    ['day2/',['day2_afternoon_drive_01']]
+  ];
+  for(const [folder,expected] of stories){
+    const html=await readFile(new URL('dist/202602_big_bend/'+folder+'index.html',root),'utf8');
+    const images=[...html.matchAll(/<img src="[^"]*\/previews\/(day\w+)\.jpg-\d+\.webp/g)];
+    assert.deepEqual(images.map(m=>m[1]),expected);
+    assert.match(html,/<div class="project-note trip-note prose"><p>[^<]+<\/p>/);
+    assert.doesNotMatch(html,/\[day\w+\]|Caption:|<p>Markers/);
+  }
+});

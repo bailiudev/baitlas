@@ -40,7 +40,17 @@ export function renderProject(container,data) {
   const defaultTitle=data.trail?(data.trail.storyTitle||project.title):(data.map.storyTitle||project.title);
   const closePhoto=root.querySelector('[data-close-card]');
   const parentURL=new URL(project.id+'/',document.baseURI);
-  overviewLink.href=data.trail?parentURL:overviewPath;
+  const subpage=data.trail||data.day;
+  overviewLink.href=subpage?parentURL:overviewPath;
+  if(data.parentDay&&document.referrer){
+    const referrer=new URL(document.referrer);
+    const dayURL=new URL(data.parentDay.target+'/',parentURL);
+    if(referrer.origin===dayURL.origin&&referrer.pathname===dayURL.pathname){
+      overviewLink.href=dayURL;
+      overviewLink.title='Back to '+data.parentDay.label.full;
+      overviewLink.setAttribute('aria-label',overviewLink.title);
+    }
+  }
   const notesView=trip?null:renderNotes(projectNote,sources,Object.values(cards));
   const keyDates=renderKeyDates(timeline,selectEvent);
   if(keyDates) projectNote.querySelector('.notes-copy').after(keyDates);
@@ -250,7 +260,7 @@ export function renderProject(container,data) {
     const highlighted=mobileChapter?photos.flatMap(([,photo])=>photo.ids):ids.slice(0,1);
     map.highlightPhotos(highlighted);
     if(trip) projectNote.hidden=ids.length>0;
-    overviewLink.hidden=trip?!data.trail:!chapter&&!ids.length;
+    overviewLink.hidden=trip?!subpage:!chapter&&!ids.length;
     noteTitle.textContent=trip?(byId.get(ids[0])?.properties.title||defaultTitle):project.title;
     if(closePhoto)closePhoto.hidden=!ids.length;
   }
@@ -431,7 +441,7 @@ export function renderProject(container,data) {
     else {cameraMode='fit';refreshMap();}
   };
   overviewLink.onclick=event=>{
-    if(data.trail)return;
+    if(subpage)return;
     if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
     event.preventDefault();
     overview();

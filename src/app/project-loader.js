@@ -10,6 +10,11 @@ export async function fetchData(path, asText=false) {
   if(!response.ok) throw new Error(`Could not load ${path} (${response.status})`);
   return asText?response.text():response.json();
 }
+function fitRoutes(map,features){
+  const points=features.flatMap(f=>f.geometry.type==='Point'?[f.geometry.coordinates]:f.geometry.coordinates);
+  map.bounds=[Math.min,Math.max].map(limit=>[0,1].map(axis=>limit(...points.map(p=>p[axis]))));
+}
+
 export async function loadProject(id) {
   if(!/^[a-z0-9_-]+$/.test(id)) throw new Error('Invalid project identifier');
   const base=`resources/projects/${id}/`;
@@ -18,18 +23,33 @@ export async function loadProject(id) {
   ]);
   const {map}=content;
   if(map.subpages){
-    const slug=location.pathname.split('/').filter(Boolean).at(-1);
+    const slug=location.pathname.replace(/index\.html$/,'').split('/').filter(Boolean).at(-1);
     const trail=map.chapters.find(c=>c.id===slug);
     content.trail=trail;
+    const dayLabels=map.atlas?.dayLabels??[];
+    const day=dayLabels.find(label=>label.target===slug);
+    content.day=day;
     const page=trail?.id??'overview';
     const visible=p=>p.scope==='related-subpage'?trail?.features.includes(p.trail):
       !p.scope||p.scope==='all'||[p.scope].flat().includes(page);
     if(map.atlas){
       map.atlas.labels=map.atlas.labels.filter(visible);
-      map.atlas.dayLabels=map.atlas.dayLabels?.filter(visible);
+      map.atlas.dayLabels=day?[]:map.atlas.dayLabels?.filter(visible);
     }
     content.features.features=content.features.features.filter(f=>visible(f.properties));
-    if(trail){
+    if(day){
+      // A day is an overview of just its own routes and roadside stops.
+      const routes=content.features.features.filter(({properties:p})=>p.kind==='route'&&p.day===day.day);
+      const ids=new Set(routes.map(f=>f.properties.id));
+      map.chapters=map.chapters.filter(c=>c.features.some(id=>ids.has(id)));
+      content.features.features=content.features.features.filter(({properties:p})=>
+        p.kind==='route'?ids.has(p.id):!p.route||ids.has(p.route));
+      map.storyTitle=day.title;
+      content.project.title=day.title;
+      fitRoutes(map,routes);
+    }else if(trail){
+      const route=content.features.features.find(f=>trail.features.includes(f.properties.id));
+      content.parentDay=dayLabels.find(label=>label.target&&label.day===route?.properties.day);
       content.notes=content.cards[trail.places[0]];
       content.project.title=trail.title;
       const focus=content.features.features.filter(({properties:p})=>
@@ -39,8 +59,7 @@ export async function loadProject(id) {
         map.atlas && p.kind==='route' && !trail.features.includes(p.id));
       const otherPhotos=content.features.features.filter(f=>f.properties.photo&&!focus.includes(f));
       content.features.features=[...context,...focus,...otherPhotos];
-      const points=focus.flatMap(f=>f.geometry.type==='Point'?[f.geometry.coordinates]:f.geometry.coordinates);
-      map.bounds=[Math.min,Math.max].map(limit=>[0,1].map(axis=>limit(...points.map(p=>p[axis]))));
+      fitRoutes(map,focus);
       delete map.chapters;
     }
   }

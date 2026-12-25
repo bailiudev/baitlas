@@ -536,7 +536,7 @@ test('Big Bend roadside photos replace the story in place',async({page},testInfo
   await expect(page.locator('.drive-dot[title]')).toHaveCount(0);
   const colors=await dots.locator('svg').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('color').toLowerCase()));
   expect(colors).toEqual(expect.arrayContaining(['#bf8172','#7291aa']));
-  await expect(page.locator('.trip-note img')).toHaveAttribute('src',/day2_afternoon_drive_01/);
+  await expect(page.locator('.trip-note img').first()).toHaveAttribute('src',/day2_afternoon_drive_01/);
   const checkLayout=async()=>{
     const bar=await page.locator('.note-toolbar').boundingBox();
     const content=await page.locator('.note-content').boundingBox();
@@ -799,13 +799,13 @@ test('the story and preview work before the map, originals require activation',a
   const gate=new Promise(resolve=>{release=resolve;});
   await page.route('**/basemap.geojson*',async route=>{await gate;await route.continue();});
   await page.goto(bigBend,{waitUntil:'commit'});
-  const cover=page.locator('.trip-note img');
+  const cover=page.locator('.trip-note img').first();
   await expect(cover).toBeVisible();
   await expect.poll(()=>cover.evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
   await expect(page.locator('.trip-note')).toContainText('national parks');
   await expect(page.locator('.leaflet-container')).toHaveCount(0);
   expect(requests.filter(url=>url.endsWith('.jpg')||url.endsWith('/projects.json'))).toEqual([]);
-  expect(requests.filter(url=>url.includes('/previews/'))).toHaveLength(1);
+  expect(requests.filter(url=>url.includes('/previews/')).length).toBeGreaterThanOrEqual(1);
   await page.waitForFunction(()=>document.readyState!=='loading');
   await cover.click();
   const viewer=page.getByRole('dialog');
@@ -823,7 +823,7 @@ test('the story and preview work before the map, originals require activation',a
 test('a failed original keeps the preview and the article scroll position',async({page})=>{
   await page.route('**/*.jpg?*',route=>route.abort());
   await openCanvas(page,bigBend);
-  const cover=page.locator('.trip-note img');
+  const cover=page.locator('.trip-note img').first();
   const preview=await cover.evaluate(img=>img.currentSrc);
   const failed=page.waitForEvent('requestfailed',req=>req.url().includes('.jpg?'));
   await cover.click();
@@ -889,7 +889,7 @@ test('day labels use route colors, follow the overview and leave trail pages cle
   await expect(labels.last()).toHaveCSS('background-color','rgb(114, 145, 170)');
   for(const [name,value] of Object.entries({
     color:'rgb(255, 255, 255)','font-weight':'600','line-height':'14px',
-    padding:'2px 5px','border-radius':'5px','border-top':'1px solid rgb(255, 255, 255)','pointer-events':'none'
+    padding:'2px 5px','border-radius':'5px','border-top':'1px solid rgb(255, 255, 255)','pointer-events':'auto'
   }))await expect(labels.first()).toHaveCSS(name,value);
   await page.locator('.note-collapse').click();
   await expect(labels).toHaveCount(2);
@@ -969,3 +969,49 @@ for(const [project,url] of [['Hike',bigBend],['Read',lewis]]){
     }
   });
 }
+
+test('day links fit the daily journey and connect only its hikes',async({page},testInfo)=>{
+  await openCanvas(page,bigBend);
+  const fullWidth=await reliefWidth(page);
+  const images=page.locator('.trip-note img');
+  await expect(images).toHaveCount(3);
+  await expect(images.nth(1)).toHaveAttribute('src',/day2_morning_drive_02/);
+  await expect(images.last()).toHaveAttribute('src',/day2_elena_06/);
+  for(const [day,title,trails,count,caption] of [
+    [1,'Basin in the Middle',['emory_peak','lost_mine'],5,'Textbook-level basin.'],
+    [2,'Canyon in the South',['santa_elena_canyon'],1,'The great photo credited to Tommy']
+  ]){
+    const url=bigBend+'day'+day+'/';
+    const label=page.getByRole('link',{name:'Day '+day,exact:true});
+    if(testInfo.project.name==='mobile')await label.tap();
+    else await label.click();
+    await expect(page).toHaveURL(url);
+    await page.reload();
+    await expect(page.locator('.note-title')).toHaveText('Day '+day+': '+title);
+    await expect(images).toHaveCount(count);
+    await expect(page.locator('.trip-note')).toContainText(caption);
+    await expect(page.locator('.day-label')).toHaveCount(0);
+    await expect(page.locator('.trail-badge')).toHaveCount(trails.length);
+    await expect.poll(()=>reliefWidth(page)).toBeGreaterThan(fullWidth);
+    const fitted=await reliefWidth(page);
+    await page.screenshot({path:testInfo.outputPath('day'+day+'.png')});
+    await page.locator('.leaflet-control-zoom-in').click();
+    await expect.poll(()=>reliefWidth(page)).toBeGreaterThan(fitted);
+    await page.locator('#reset-map').click();
+    await expect.poll(()=>reliefWidth(page)).toBeCloseTo(fitted,0);
+    const dots=page.locator('.drive-dot');
+    await expect(dots.first()).toBeVisible();
+    await dots.first().click();
+    await expect(page.locator('.story-place img').first()).toHaveAttribute('src',new RegExp('day'+day+'_'));
+    await page.locator('[data-close-card]').click();
+    await expect(page.locator('.note-title')).toHaveText('Day '+day+': '+title);
+    for(const trail of trails){
+      await tapChapterGeometry(page,trail);
+      await expect(page).toHaveURL(bigBend+trail+'/');
+      await page.getByRole('link',{name:'Back to Day '+day}).click();
+      await expect(page).toHaveURL(url);
+    }
+    await page.getByRole('link',{name:'Back to overview'}).click();
+    await expect(page).toHaveURL(bigBend);
+  }
+});

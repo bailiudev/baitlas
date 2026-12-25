@@ -50,7 +50,7 @@ function rayHit(origin,dx,dy,a,b){
   return t>=-1e-9&&t<=1+1e-9?(x*sy-y*sx)/det:-1;
 }
 
-function visualAnchor(point,lane,nearby,dx,dy,length){
+function visualAnchor(point,lane,nearby,dx,dy,length,reach){
   if(lane){
     if(dx*lane.outward.x+dy*lane.outward.y<=1e-9)return;
     for(const other of lane.lanes){
@@ -68,19 +68,19 @@ function visualAnchor(point,lane,nearby,dx,dy,length){
   for(const [a,b,id] of nearby){
     if(id!==point.route)continue;
     const hit=rayHit(point,dx,dy,a,b);
-    if(hit>shift&&hit<=10)shift=hit;
+    if(hit>shift&&hit<=reach)shift=hit;
   }
   return shift?{...point,x:point.x+shift*dx,y:point.y+shift*dy}:point;
 }
 
-function iconPosition(point,space){
+function iconPosition(point,space,reach=10){
   const {area,occupied,leaders,routes,roads}=space;
   const lane=sharedAnchor(point,roads);
-  const nearby=nearbySegments(lane??point,routes);
+  const nearby=nearbySegments(lane??point,routes,reach+38);
   const lengths=[...new Set([space.leader,16,20,24])];
   for(const gap of padding){
     for(const length of lengths)for(const [dx,dy] of directions){
-      const base=visualAnchor(point,lane,nearby,dx,dy,length);
+      const base=visualAnchor(point,lane,nearby,dx,dy,length,reach);
       if(!base||!inside(square(base,0),area))continue;
       const p={x:base.x+length*dx,y:base.y+length*dy};
       const box=square(p,11);
@@ -98,6 +98,9 @@ function iconPosition(point,space){
       return {...p,base,box};
     }
   }
+  // At intermediate zooms the summit may be enclosed by its own loop.
+  // Retry from the loop edge for trail links only, leaving photo anchors fixed.
+  if(!point.photo&&point.route&&!lane&&reach===10)return iconPosition(point,space,32);
 }
 
 function labelPosition(point,anchor,space){

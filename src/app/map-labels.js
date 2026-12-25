@@ -142,7 +142,11 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
       leaders.replaceChildren();
       container.replaceChildren(leaders);
       days=dayLabels.map(point=>{
-        const node=document.createElement('span');
+        const node=document.createElement(point.target?'a':'span');
+        if(point.target){
+          node.href=new URL(document.body.dataset.project+'/'+point.target+'/',document.baseURI);
+          node.title=point.title;
+        }
         node.className='day-label';
         node.style.visibility='hidden';
         node.style.backgroundColor=point.label.color;

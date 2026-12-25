@@ -37,6 +37,7 @@ subpages:
     date: 2026-02-21
     source: https://www.nps.gov/bibe/planyourvisit/mountain_hikes.htm
   - id: lost_mine
+    storyTitle: Lost Mine
     lines: [lost]
     summary: A separate 5.1-mile out-and-back ends at an overlook above the Chisos Mountains. The trip photos catch the late light near the top.
     date: 2026-02-21

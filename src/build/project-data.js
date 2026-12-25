@@ -122,7 +122,7 @@ export async function readProject(dir){
   const [{view,chapters,subpages,sources,...project},{terrain,...base},pointFile,lineFile,content,regions]=await Promise.all([
     load('project'),load('base/config'),load('points'),load('lines'),load('cards'),json(path.join(dir,'base/regions.geojson'))]);
   if(!Array.isArray(pointFile.points)||!Array.isArray(lineFile.lines)||regions.type!=='FeatureCollection')throw Error('Invalid map data in '+dir);
-  if(!object(content.cards)||typeof content.notes!=='string'||Object.keys(content).some(k=>!['cards','notes','events'].includes(k)))throw Error('Invalid cards.yaml in '+dir);
+  if(!object(content.cards)||typeof content.notes!=='string'||Object.keys(content).some(k=>!['cards','notes','events','days'].includes(k)))throw Error('Invalid cards.yaml in '+dir);
   const map={...base,...view};
   if(subpages&&chapters)throw Error('Choose chapters or subpages');
   if(subpages)map.subpages=true;
@@ -197,7 +197,19 @@ export async function readProject(dir){
       ...(subpages&&p.label.subtitle&&{trailStats:p.label.subtitle}),
       features:[...page.lines,...(page.regions??[])],places:subpages?[p.id]:page.places};
   });
+  const days=[];
+  if(content.days!==undefined){
+    if(!subpages||!object(content.days))throw Error('Invalid day stories in '+dir);
+    for(const [id,story] of Object.entries(content.days)){
+      const badge=dayLabels.find(point=>'day'+point.day===id);
+      if(!badge||pages.some(page=>page.id===id)||typeof story?.title!=='string'||!story.title.trim()||
+         typeof story.notes!=='string'||!story.notes.trim())throw Error('Invalid day story '+id);
+      badge.target=id;
+      badge.title=story.title;
+      days.push({id,title:story.title,notes:markdown(story.notes,project.id)});
+    }
+  }
   const sharedRoad={gap:lineStyles.shared.gap,gapColor:color(lineStyles.shared.gapColor)};
-  return {project,map,terrain,labels,dayLabels,colors,sharedRoad,features:[...features,...routes,...areas],cards,
+  return {project,map,terrain,labels,dayLabels,days,colors,sharedRoad,features:[...features,...routes,...areas],cards,
     notes:markdown(content.notes,project.id),sources:{sources},timeline:{events:content.events??[]}};
 }

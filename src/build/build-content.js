@@ -50,7 +50,7 @@ const output=[];
 for(const entry of (await readdir(projectsDir,{withFileTypes:true})).sort((a,b)=>a.name.localeCompare(b.name))) {
   if(!entry.isDirectory()) continue;
   const id=entry.name, dir=path.join(projectsDir,id);
-  const {project,map,sources,timeline,features,cards,notes,colors,terrain,labels,dayLabels,sharedRoad}=await readProject(dir);
+  const {project,map,sources,timeline,features,cards,notes,colors,terrain,labels,dayLabels,days,sharedRoad}=await readProject(dir);
   if(project.id!==id || !projectIdPattern.test(id)) throw new Error(`Project ID must match its folder: ${id}`);
   if(reservedProjectIds.has(id)) throw new Error(`Project ID conflicts with a site path: ${id}`);
   validateContent(project,map,timeline,features,cards,sources);
@@ -73,7 +73,7 @@ for(const entry of (await readdir(projectsDir,{withFileTypes:true})).sort((a,b)=
   }
   for(const f of features)if(f.properties.photo)runtimeAssets.add(f.properties.thumbnail);
   map.basemap=`resources/projects/${id}/maps/basemap.geojson`;
-  for(const html of [...Object.values(cards),notes]) for(const m of html.matchAll(/src="([^"]+)"/g)) {
+  for(const html of [...Object.values(cards),notes,...days.map(day=>day.notes)]) for(const m of html.matchAll(/src="([^"]+)"/g)) {
     const prefix=`resources/projects/${id}/`;
     if(!m[1].startsWith(prefix))throw new Error(`Invalid image path: ${m[1]}`);
     const relative=m[1].slice(prefix.length);
@@ -81,7 +81,7 @@ for(const entry of (await readdir(projectsDir,{withFileTypes:true})).sort((a,b)=
     runtimeAssets.add(relative);
   }
   timeline.events.sort((a,b)=>a.date.localeCompare(b.date));
-  output.push({id,project,sources:sources.sources,map,basemap,timeline:timeline.events,features:{type:'FeatureCollection',features},cards,notes,runtimeAssets,dir});
+  output.push({id,project,sources:sources.sources,map,basemap,timeline:timeline.events,features:{type:'FeatureCollection',features},cards,notes,days,runtimeAssets,dir});
 }
 const published=output.filter(item=>!item.project.draft);
 validateDirectory(directory,published.map(item=>item.project));
@@ -125,6 +125,9 @@ for(const item of published) {
   await writePage(`${item.id}/index.html`,'project',item);
   if(item.map.subpages) for(const chapter of item.map.chapters){
     await writePage(`${item.id}/${chapter.id}/index.html`,'project',item,chapter);
+  }
+  for(const day of item.days){
+    await writePage(`${item.id}/${day.id}/index.html`,'project',{...item,notes:day.notes,map:{...item.map,storyTitle:day.title}});
   }
   console.log(`Built ${item.id}: ${item.timeline.length} events, ${item.features.features.length} features, ${Object.keys(item.cards).length} cards`);
 }
