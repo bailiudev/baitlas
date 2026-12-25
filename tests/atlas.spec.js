@@ -419,7 +419,7 @@ test('Big Bend keeps context in the overview and loads trail relief on demand',a
   await expect(wash.locator('path').first()).toHaveAttribute('fill','#BCD2D8');
   const insets=page.locator('img[src*="atlas/inset-"]');
   await expect(insets).toHaveCount(0);
-  await expect(page.locator('.atlas-label.village')).toContainText('Terlingua');
+  await expect(page.locator('.atlas-label.village [data-id="terlingua-label"]')).toContainText('Terlingua');
   for(const [chapter,index,cover] of [['emory_peak',0,'day1_emory_06'],['lost_mine',0,'day1_mine_04'],['santa_elena_canyon',1,'day2_elena_05']]){
     await tapChapterGeometry(page,chapter);
     await expect(page).toHaveURL(bigBend+chapter+'/');
@@ -448,6 +448,19 @@ test('Big Bend zoom keeps photo markers separated and restores the overview',asy
       const {x,y,width,height}=n.getBoundingClientRect();
       return [n.getAttribute('aria-label')||n.innerText||n.dataset.chapterAnchor,x,y,width,height];
     }).sort());
+  if(testInfo.project.name==='desktop'){
+    const ranch=page.locator('.atlas-label [data-id="sam-nail-ranch-label"]');
+    await expect(ranch).toBeVisible();
+    await expect(ranch).toHaveAttribute('data-priority','2');
+    await expect(ranch).toHaveCSS('font-family',/Source Serif 4/);
+    await expect.poll(()=>ranch.evaluate(node=>{
+      const a=node.getBoundingClientRect();
+      return [...document.querySelectorAll('.drive-dot')].every(dot=>{
+        const b=dot.getBoundingClientRect();
+        return a.right<=b.left||a.left>=b.right||a.top>=b.bottom||a.bottom<=b.top;
+      });
+    })).toBe(true);
+  }
   const original=await geometry();
   const layout=()=>dots.evaluateAll(nodes=>{
     const boxes=nodes.map(n=>n.getBoundingClientRect());

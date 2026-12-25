@@ -415,3 +415,213 @@ points:
       rotation: -15
     zoom:
       min: 13
+
+  # Northern desert and western entrance. Coordinates from USGS GNIS and NPS park maps.
+
+  - id: christmas-mountains-label
+    preset: range
+    position: [-103.441554, 29.440641]
+    label:
+      full: CHRISTMAS MOUNTAINS
+      short: "CHRISTMAS\nMOUNTAINS"
+    zoom: {min: 7}
+
+  - id: rosillos-mountains-label
+    preset: range
+    position: [-103.236367, 29.512945]
+    label:
+      full: ROSILLOS MOUNTAINS
+      short: "ROSILLOS\nMOUNTAINS"
+    zoom: {min: 7}
+
+  - id: grapevine-hills-label
+    preset: mountain
+    position: [-103.2074, 29.404434]
+    label: Grapevine Hills
+    zoom: {min: 8}
+
+  - id: paint-gap-hills-label
+    preset: mountain
+    position: [-103.288222, 29.39186]
+    label: Paint Gap Hills
+    zoom: {min: 9}
+
+  - id: dagger-mountain-label
+    preset: mountain
+    position: [-103.107382, 29.563802]
+    label: Dagger Mountain
+    zoom: {min: 8}
+
+  - id: persimmon-gap-label
+    preset: mountain
+    position: [-103.170727, 29.668248]
+    label: Persimmon Gap
+    zoom: {min: 7}
+
+  - id: study-butte-label
+    preset: village
+    position: [-103.530739, 29.318253]
+    label: Study Butte
+    zoom: {min: 8}
+
+  # Western highlands and Ross Maxwell Scenic Drive
+
+  - id: maverick-mountain-label
+    preset: mountain
+    position: [-103.51184, 29.318248]
+    label: Maverick Mountain
+    zoom: {min: 10}
+
+  - id: burro-mesa-label
+    preset: mountain
+    position: [-103.41261, 29.247177]
+    label: Burro Mesa
+    zoom: {min: 8}
+
+  - id: mule-ears-peaks-label
+    preset: mountain
+    position: [-103.402297, 29.143545]
+    label: Mule Ears Peaks
+    zoom: {min: 8}
+
+  - id: cerro-castellan-label
+    preset: mountain
+    position: [-103.497394, 29.144642]
+    label: Cerro Castellan
+    zoom: {min: 10}
+
+  - id: tuff-canyon-label
+    preset: mountain
+    position: [-103.492631, 29.148466]
+    label: Tuff Canyon
+    zoom: {min: 9.5}
+
+  - id: sotol-vista-label
+    preset: mountain
+    position: [-103.377175, 29.214675]
+    label: Sotol Vista
+    zoom: {min: 9.5}
+
+  - id: sam-nail-ranch-label
+    preset: mountain
+    position: [-103.369492, 29.279495]
+    label: Sam Nail Ranch
+    zoom: {min: 9.5}
+
+  - id: homer-wilson-ranch-label
+    preset: mountain
+    position: [-103.366436, 29.214383]
+    label: Homer Wilson Ranch
+    zoom: {min: 10}
+
+  - id: sierra-de-anguila-label
+    preset: range
+    position: [-103.688511, 29.211029]
+    label:
+      full: SIERRA DE ANGUILA
+      short: "SIERRA\nDE ANGUILA"
+    zoom: {min: 8}
+
+  - id: sierra-ponce-label
+    preset: range
+    position: [-103.621, 29.125]
+    label:
+      full: SIERRA PONCE
+      short: "SIERRA\nPONCE"
+    zoom: {min: 7}
+
+  # Chisos Mountains
+
+  - id: casa-grande-label
+    preset: mountain
+    position: [-103.287327, 29.267658]
+    label: Casa Grande
+    zoom: {min: 11}
+
+  - id: the-window-label
+    preset: mountain
+    position: [-103.330177, 29.281033]
+    label: The Window
+    zoom: {min: 11}
+
+  - id: lost-mine-peak-label
+    preset: mountain
+    position: [-103.258393, 29.275564]
+    label: Lost Mine Peak
+    zoom: {min: 11}
+
+  - id: panther-peak-label
+    preset: mountain
+    position: [-103.239054, 29.298176]
+    label: Panther Peak
+    zoom: {min: 10}
+
+  - id: boot-canyon-label
+    preset: mountain
+    position: [-103.295, 29.2448]
+    label: Boot Canyon
+    zoom: {min: 12}
+
+  - id: north-rim-label
+    preset: range
+    position: [-103.288, 29.237]
+    label: NORTH RIM
+    zoom: {min: 12}
+
+  - id: east-rim-label
+    preset: range
+    position: [-103.286, 29.232]
+    label: EAST RIM
+    zoom: {min: 12}
+
+  # Eastern desert and the Rio Grande
+
+  - id: boquillas-canyon-label
+    preset: mountain
+    position: [-102.886116, 29.211074]
+    label: Boquillas Canyon
+    zoom: {min: 8}
+
+  - id: boquillas-del-carmen-label
+    preset: village
+    position: [-102.93674, 29.18825]
+    label: Boquillas del Carmen
+    zoom: {min: 9}
+
+  - id: rio-grande-village-label
+    preset: village
+    position: [-102.962107, 29.183261]
+    label: Rio Grande Village
+    zoom: {min: 8}
+
+  - id: mariscal-mountain-label
+    preset: range
+    position: [-103.149746, 29.02523]
+    label:
+      full: MARISCAL MOUNTAIN
+      short: "MARISCAL\nMOUNTAIN"
+    zoom: {min: 7}
+
+  - id: mariscal-canyon-label
+    preset: mountain
+    position: [-103.104529, 29.015911]
+    label: Mariscal Canyon
+    zoom: {min: 9}
+
+  - id: elephant-tusk-label
+    preset: mountain
+    position: [-103.267666, 29.157356]
+    label: Elephant Tusk
+    zoom: {min: 8}
+
+  - id: chilicotal-mountain-label
+    preset: mountain
+    position: [-103.153775, 29.20429]
+    label: Chilicotal Mountain
+    zoom: {min: 9}
+
+  - id: dagger-flat-label
+    preset: mountain
+    position: [-103.084613, 29.575473]
+    label: Dagger Flat
+    zoom: {min: 9}

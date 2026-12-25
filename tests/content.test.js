@@ -34,7 +34,14 @@ test('both collections use the same project files and independent tracks',async(
   assert.ok(notes.length&&sources.sources.length);
   assert.equal(map.chapters.length,3);
   assert.equal(timeline.events.length,map.subpages?0:11);
-  assert.equal(labels.length,map.subpages?11:0);
+  assert.equal(labels.length,map.subpages?43:0);
+  assert.ok(labels.every(label=>label.priority===2));
+  if(map.subpages){
+    for(const title of ['Sam Nail Ranch','Sotol Vista','Tuff Canyon']){
+      assert.ok(labels.some(label=>label.text===title));
+      assert.ok(features.some(f=>f.properties.photo&&f.properties.title===title));
+    }
+  }
   const routes=features.filter(f=>f.properties.kind==='route');
   assert.equal(routes.length,map.subpages?5:3);
   for(const route of routes){

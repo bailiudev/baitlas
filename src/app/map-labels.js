@@ -40,6 +40,8 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
     }
     const pane=map.getContainer(),origin=pane.getBoundingClientRect();
     const names=pane.querySelectorAll('.atlas-label span,.geographic-label span');
+    // Reset previous offsets together before measuring geographic anchors.
+    for(const node of names)if(node.style.translate)node.style.translate='';
     for(const node of names){
       const {id,full,short,priority}=node.dataset;
       const extra=node.closest('.village')?12:0;
@@ -49,6 +51,17 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
         const r=node.getBoundingClientRect();
         if(r.width)fixed.push({text,box:{left:r.left-origin.left,top:r.top-origin.top,
           right:r.right-origin.left,bottom:r.bottom-origin.top+extra}});
+      }
+      // Give unmarked terrain names a nearby alternative when a photo or
+      // its leader occupies the anchor. Village dots stay at their GPS point.
+      if(node.closest('.atlas-label.mountain')&&fixed.length){
+        const {box,text}=fixed[0];
+        const x=(box.left+box.right)/2,y=(box.top+box.bottom)/2;
+        if(points.some(p=>p.photo&&Math.abs(p.x-x)<45&&Math.abs(p.y-y)<32)){
+          for(const dy of [-20,20,-32,32]){
+            fixed.push({text,dy,box:{...box,top:box.top+dy,bottom:box.bottom+dy}});
+          }
+        }
       }
       points.push({id:'geo:'+id,priority:Number(priority),fixed});
     }
@@ -65,6 +78,7 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
     for(const node of names){
       const placed=layout.get('geo:'+node.dataset.id);
       node.style.visibility=placed?'':'hidden';
+      if(placed?.dy)node.style.translate=`0 ${placed.dy}px`;
       if(placed?.text)node.textContent=placed.text;
     }
     for(const {id,button,line,dot,badge} of entries){
