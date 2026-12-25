@@ -169,7 +169,7 @@ legend:
   - {role: riverWash, label: River, symbol: river}
 ```
 
-In the project's `project.yaml` sources, add a short `mapCredit` to each source that should appear in the credits panel. The panel links that text to the existing source URL and displays any `notice` on the same entry below the links. The overview and trail pages share these settings. Rebuild the site to update footer text without regenerating terrain.
+In Hiking and Read projects, add `mapCredit: {layer: Roads, label: U.S. Census Bureau, order: 3}` to a source in `project.yaml`. The credits panel groups links by layer and uses the source URL. Optional `order` values sort first in ascending order without changing article references. Use a YAML block scalar (`notice: |-`) to preserve line breaks in a copyright notice. Identical notices appear once. Credits work with or without a terrain legend and apply to all project subpages. Rebuild the site to update the footer without regenerating terrain.
 
 ```sh
 python3 -m venv .atlas-cache/venv

@@ -1,10 +1,29 @@
 import {escapeHTML as h} from './project-loader.js';
+import {closeIcon} from './toolbar-icon.js';
 import './atlas-footer.css';
 
+function creditPanel(credits){
+  const layers=new Map();
+  for(const {mapCredit:{layer,label},url,title} of credits){
+    if(!layers.has(layer))layers.set(layer,[]);
+    layers.get(layer).push(`<a href="${h(url)}" title="${h(title)}" target="_blank" rel="noopener noreferrer">${h(label)}</a>`);
+  }
+  const notices=[...new Set(credits.map(s=>s.notice).filter(Boolean))];
+  return `<button class="credits-toggle" aria-label="Map credits" title="Map credits" aria-controls="map-credits" aria-expanded="false"><span aria-hidden="true">i</span></button>
+    <section id="map-credits" aria-label="Map credits" hidden>
+      <button aria-label="Close map credits">${closeIcon}</button>
+      <h2>Data sources</h2>
+      <div class="credits-body">
+        <dl>${[...layers].map(([layer,links])=>`<dt>${h(layer)}</dt><dd>${links.join('')}</dd>`).join('')}</dl>
+        ${notices.length?`<h2>Copyright</h2>${notices.map(text=>`<small>${h(text)}</small>`).join('')}`:''}
+      </div>
+    </section>`;
+}
+
 export function createAtlasFooter(root,{map:{atlas},sources},refresh,relayout){
-  if(!atlas)return;
-  const {colors,legend}=atlas;
-  const credits=sources.filter(source=>source.mapCredit);
+  const {colors,legend=[]}=atlas??{};
+  const credits=sources.filter(source=>source.mapCredit)
+    .sort((a,b)=>(a.mapCredit.order??Infinity)-(b.mapCredit.order??Infinity));
   if(!legend.length&&!credits.length)return;
   const swatch=({role})=>`<i style="background:${h(colors[role])}" aria-hidden="true"></i>`;
   const river=role=>`<svg aria-hidden="true" viewBox="0 0 24 12">
@@ -13,7 +32,7 @@ export function createAtlasFooter(root,{map:{atlas},sources},refresh,relayout){
   </svg>`;
   const footer=document.createElement('div');
   footer.className='atlas-footer';
-  footer.innerHTML=`
+  const legendMarkup=legend.length?`
     <button class="legend-open" aria-controls="terrain-key" aria-expanded="false">
       <span>${legend.filter(item=>!item.symbol).slice(-3).map(swatch).join('')}</span>Legend
     </button>
@@ -22,14 +41,8 @@ export function createAtlasFooter(root,{map:{atlas},sources},refresh,relayout){
         ${symbol==='river'?river(role):swatch({role})}${h(label)}
         ${index===legend.length-1?'<button class="legend-close" aria-label="Collapse legend" aria-expanded="true"></button>':''}
       </span>`).join('')}
-    </div>
-    ${credits.length?`<button class="credits-toggle" aria-label="Map credits" title="Map credits" aria-controls="map-credits" aria-expanded="false"><span aria-hidden="true">i</span></button>
-    <section id="map-credits" aria-labelledby="credits-title" hidden>
-      <h2 id="credits-title">Map credits</h2>
-      <button aria-label="Close map credits">×</button>
-      ${credits.map(s=>`<a href="${h(s.url)}" target="_blank" rel="noopener noreferrer">${h(s.mapCredit)}</a>`).join('')}
-      ${credits.filter(s=>s.notice).map(s=>`<small>${h(s.notice)}</small>`).join('')}
-    </section>`:''}`;
+    </div>`:'';
+  footer.innerHTML=legendMarkup+(credits.length?creditPanel(credits):'');
   root.append(footer);
   const key=footer.querySelector('#terrain-key');
   const open=footer.querySelector('.legend-open');
@@ -42,7 +55,7 @@ export function createAtlasFooter(root,{map:{atlas},sources},refresh,relayout){
     refresh();
     (show?close:open)?.focus({preventScroll:true});
   }
-  open.onclick=()=>toggleLegend(true);
+  if(open)open.onclick=()=>toggleLegend(true);
   if(close)close.onclick=()=>toggleLegend(false);
   function showCredits(show,focus=true){
     if(!panel)return;
@@ -70,15 +83,17 @@ export function createAtlasFooter(root,{map:{atlas},sources},refresh,relayout){
     layout(height){
       footer.style.setProperty('--footer-room',Math.max(60,height-56)+'px');
       // Measure the uncollapsed key after reserving the credits hit area.
-      open.hidden=true;
-      key.hidden=false;
-      if(close)close.hidden=true;
-      const rows=new Set([...key.children].map(item=>item.offsetTop)).size;
-      const compact=rows>2 || (rows>1 && (footer.clientWidth<460 || height<340));
-      if(!compact)expanded=false;
-      open.hidden=!compact||expanded;
-      key.hidden=compact&&!expanded;
-      if(close)close.hidden=!expanded;
+      if(key){
+        open.hidden=true;
+        key.hidden=false;
+        if(close)close.hidden=true;
+        const rows=new Set([...key.children].map(item=>item.offsetTop)).size;
+        const compact=rows>2 || (rows>1 && (footer.clientWidth<460 || height<340));
+        if(!compact)expanded=false;
+        open.hidden=!compact||expanded;
+        key.hidden=compact&&!expanded;
+        if(close)close.hidden=!expanded;
+      }
       const size=footer.offsetHeight;
       footer.style.setProperty('--credits-room',Math.max(60,height-size)+'px');
       return size;

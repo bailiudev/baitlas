@@ -724,8 +724,15 @@ test('atlas footer fits the map, keeps swatches outlined and opens source credit
   }
   await toggle.click();
   await expect(credits).toBeVisible();
-  await expect(credits).toHaveCSS('background-color','rgb(255, 255, 255)');
-  await expect(credits).toHaveCSS('border-top-width','0px');
+  for(const property of ['background-color','border-top','border-radius','box-shadow']){
+    const value=await page.locator('#map-notes').evaluate((el,key)=>getComputedStyle(el).getPropertyValue(key),property);
+    await expect(credits).toHaveCSS(property,value);
+  }
+  await expect(credits.locator('h2')).toHaveText(['Data sources','Copyright']);
+  await expect(credits.locator('dt')).toHaveText(['Park boundary','Trails','Roads','River','Relief']);
+  await expect(credits.locator('dd').last().locator('a')).toHaveText(['USGS 3DEP','Copernicus DEM GLO-30','Copernicus DEM GLO-90']);
+  await expect(credits.locator('small')).toHaveCount(2);
+  await expect(credits).toContainText('produced using Copernicus WorldDEM-90');
   await expect(credits).toContainText('produced using Copernicus WorldDEM-30');
   await expect(credits.locator('a')).toHaveCount(7);
   await page.keyboard.press('Escape');
@@ -737,6 +744,23 @@ test('atlas footer fits the map, keeps swatches outlined and opens source credit
   await page.goto(bigBend+'lost_mine/');
   await toggle.click();
   await expect(credits).toContainText('National Park Service');
+});
+
+test('Read projects can opt into credits without a terrain legend or notices',async({page})=>{
+  await page.route('**/lewis_and_clark_expedition/project.json*',async route=>{
+    const response=await route.fetch();
+    const json=await response.json();
+    json.sources[0].mapCredit={layer:'Route',label:'Archives'};
+    await route.fulfill({response,json});
+  });
+  await openCanvas(page);
+  await page.getByRole('button',{name:'Map credits',exact:true}).click();
+  const credits=page.locator('#map-credits');
+  await expect(credits.getByRole('link',{name:'Archives'})).toBeVisible();
+  await expect(credits.locator('h2')).toHaveText(['Data sources']);
+  await expect(page.locator('.legend-open')).toHaveCount(0);
+  await page.getByRole('button',{name:'Close map credits'}).click();
+  await expect(credits).toBeHidden();
 });
 
 test('regional terrain covers the viewport through story, reset, rotation and zoom changes',async({page},testInfo)=>{
