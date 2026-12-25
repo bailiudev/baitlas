@@ -112,7 +112,7 @@ export function renderProject(container,data) {
       const box=el.getBoundingClientRect();
       return {left:box.left-bounds.left,top:box.top-bounds.top,right:box.right-bounds.left,bottom:box.bottom-bounds.top};
     });
-    return {left:Math.max(12,inset('left')),right,top,bottom:bottom-reserve,obstacles};
+    return {left:Math.max(12,inset('left')),right,top,bottom:bottom-reserve,unreservedBottom:bottom,obstacles};
   }
 
   function refreshMap(){

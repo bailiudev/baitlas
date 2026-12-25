@@ -44,6 +44,9 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
     for(const node of names)if(node.style.translate)node.style.translate='';
     for(const node of names){
       const {id,full,short,priority}=node.dataset;
+      const {direction}=node.dataset;
+      const style=getComputedStyle(node);
+      const gap=parseFloat(style.getPropertyValue('--label-gap'))*parseFloat(style.fontSize)||0;
       const locator=node.previousElementSibling?.matches('.locator');
       const fixed=[];
       for(const text of short?[full,short]:[null]){
@@ -55,7 +58,7 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
         // Only the name moves. Reserve both the ink and the geographic anchor.
         const offsets=locator?[[0,-h-6],[w+6,0],[-w-6,0],[0,h+6]]:[[0,0]];
         for(const [dx,dy] of offsets){
-          const box={left:x+dx-w,top:y+dy-h,right:x+dx+w,bottom:y+dy+h};
+          const box={gap,left:x+dx-w,top:y+dy-h,right:x+dx+w,bottom:y+dy+h};
           if(locator){
             box.left=Math.min(box.left,x-4);
             box.right=Math.max(box.right,x+4);
@@ -65,7 +68,9 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
           fixed.push({text,dx,dy,box});
         }
       }
-      points.push({id:'geo:'+id,priority:Number(priority),fixed});
+      points.push({id:'geo:'+id,priority:Number(priority),fixed,
+        tolerance:locator?0:Number(node.dataset.tolerance||0),
+        direction:direction===undefined?undefined:Number(direction)});
     }
     const layout=layoutPoints({points,routes,roads,area,
       leader:parseFloat(getComputedStyle(pane).getPropertyValue('--map-leader'))||16});

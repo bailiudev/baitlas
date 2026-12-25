@@ -446,10 +446,8 @@ test('Big Bend zoom keeps photo markers separated and restores the overview',asy
       return [n.getAttribute('aria-label')||n.innerText||n.dataset.chapterAnchor,x,y,width,height];
     }).sort());
   if(testInfo.project.name==='desktop'){
-    // A P3 locator near a photo must never leave orphaned ink when its name loses placement.
-    const ranch=page.locator('.atlas-label [data-id="sam-nail-ranch-label"]');
-    await expect(ranch).toHaveAttribute('data-priority','3');
-    expect(await ranch.evaluate(n=>getComputedStyle(n).visibility===getComputedStyle(n.previousElementSibling).visibility)).toBe(true);
+    await expect(page.locator('.atlas-label .triangle')).toHaveCount(0);
+    await expect(page.locator('[data-id="christmas-mountains-label"]')).toHaveJSProperty('textContent','CHRISTMAS\nMOUNTAINS');
     const junction=page.locator('.atlas-label [data-id="panther-junction-label"]');
     await expect(junction).toBeVisible();
     await expect(junction).toHaveAttribute('data-priority','3');
@@ -489,7 +487,13 @@ test('Big Bend zoom keeps photo markers separated and restores the overview',asy
   await expect.poll(()=>reliefWidth(page)).toBeGreaterThan(scale*1.5);
   await expect(page.locator('.leaflet-zoom-anim')).toHaveCount(0);
   // Seven western anchors leave the desktop viewport at this zoom.
-  if(testInfo.project.name==='desktop')await expect(dots).toHaveCount(8);
+  if(testInfo.project.name==='desktop'){
+    await expect(dots).toHaveCount(8);
+    await expect(page.locator('.atlas-label.peak .triangle').first()).toHaveCSS('color','rgb(131, 121, 105)');
+    const ranch=page.locator('[data-id="sam-nail-ranch-label"]');
+    await expect(ranch).toHaveAttribute('data-priority','3');
+    expect(await ranch.evaluate(n=>getComputedStyle(n).visibility===getComputedStyle(n.previousElementSibling).visibility)).toBe(true);
+  }
   else await expect.poll(()=>dots.count()).toBeGreaterThan(overview.length);
   expect(await dots.evaluateAll(nodes=>nodes.every(n=>{
     const r=n.getBoundingClientRect();
@@ -887,7 +891,7 @@ test('day labels use route colors, follow the overview and leave trail pages cle
 test('atlas typography follows the canvas short edge through rotation and sheet changes',async({page})=>{
   await openCanvas(page,bigBend);
   const root=page.locator('.project-canvas');
-  const sizes=()=>page.evaluate(()=>['.atlas-label.territory span','.atlas-label.peak span',
+  const sizes=()=>page.evaluate(()=>['.atlas-label.territory span','.atlas-label.range span','.atlas-label.village span',
     '.atlas-chapters strong','.atlas-chapters button span','.day-label','.atlas-footer'].map(selector=>{
       const el=document.querySelector(selector);
       return el?Number.parseFloat(getComputedStyle(el).fontSize).toFixed(2):null;
@@ -896,9 +900,8 @@ test('atlas typography follows the canvas short edge through rotation and sheet 
     await page.setViewportSize({width,height});
     await expect(root).toHaveAttribute('data-layout',mode);
     const t=Math.min(1,(Math.min(width,height)-360)/720);
-    await expect.poll(sizes).toEqual([12+3*t,10+2*t,12+2*t,10+2*t,10+t,11+t].map(n=>n.toFixed(2)));
+    await expect.poll(sizes).toEqual([14+4*t,12+3*t,10+2*t,12+2*t,10+2*t,10+t,11+t].map(n=>n.toFixed(2)));
     await expect(page.locator('.atlas-label.territory span').first()).toHaveCSS('text-transform','uppercase');
-    await expect(page.locator('.atlas-label.peak .triangle').first()).toHaveCSS('color','rgb(131, 121, 105)');
     await expect.poll(()=>page.locator('.atlas-label .locator').evaluateAll(nodes=>nodes.length>0&&nodes.every(n=>
       getComputedStyle(n).visibility===getComputedStyle(n.nextElementSibling).visibility))).toBe(true);
   }
@@ -909,4 +912,14 @@ test('atlas typography follows the canvas short edge through rotation and sheet 
   await page.locator('.note-collapse').click();
   await expect(root).toHaveAttribute('data-note','hidden');
   await expect.poll(sizes).toEqual(before);
+});
+
+test('overview keeps the four major geographic names on desktop and portrait phones',async({page},testInfo)=>{
+  await openCanvas(page,bigBend);
+  const sizes=testInfo.project.name==='mobile'?[[360,800],[390,844],[430,932]]:[[1440,1100],[1920,1080]];
+  for(const [width,height] of sizes){
+    await page.setViewportSize({width,height});
+    await expect(page.locator('.atlas-label span[data-priority="1"]:visible')).toHaveCount(4);
+    await expect(page.locator('.atlas-label.river textPath')).toBeVisible();
+  }
 });

@@ -35,8 +35,11 @@ test('both collections use the same project files and independent tracks',async(
   assert.equal(map.chapters.length,3);
   assert.equal(timeline.events.length,map.subpages?0:11);
   assert.equal(labels.length,map.subpages?43:0);
-  assert.ok(labels.every(label=>[2,3].includes(label.priority)));
+  assert.ok(labels.every(label=>[1,2,3].includes(label.priority)));
   if(map.subpages){
+    assert.deepEqual(labels.filter(l=>l.priority===1).map(l=>l.kind).sort(),['park','river','territory','territory']);
+    assert.ok(labels.filter(l=>l.priority===1).every(l=>!l.min&&l.tolerance>=80));
+    assert.ok(labels.filter(l=>l.priority===3&&!['town','village'].includes(l.kind)).every(l=>l.min>=11));
     for(const title of ['Sam Nail Ranch','Sotol Vista','Tuff Canyon']){
       assert.ok(labels.some(label=>label.text===title));
       assert.ok(features.some(f=>f.properties.photo&&f.properties.title===title));
@@ -258,4 +261,11 @@ test('geographic presets preserve locators and validate river curvature',()=>{
   assert.equal(compilePoint({...point,priority:2},lines).icon.symbol,'triangle');
   assert.throws(()=>compilePoint({...point,priority:4},lines),/Invalid priority/);
   assert.throws(()=>compilePoint({...point,preset:'river',label:{full:'River',curve:9}},lines),/Invalid river curve/);
+});
+
+test('atlas rejects invalid movement and incomplete river variants',()=>{
+  const point={id:'bend',position:[0,0],preset:'river',label:{full:'River',curve:1}};
+  assert.throws(()=>compilePoint({...point,tolerance:-1},new Map()),/Invalid label tolerance/);
+  const label={...point.label,compact:{rotation:0,curve:1,belowZoom:9}};
+  assert.throws(()=>compilePoint({...point,label},new Map()),/Invalid compact river/);
 });

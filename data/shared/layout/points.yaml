@@ -38,8 +38,12 @@ presets:
     priority: 0
     action: {type: card}
   park:
+    priority: 1
+    tolerance: 80
     label: {color: baseLabel}
   territory:
+    priority: 1
+    tolerance: 100
     label: {color: baseLabel}
   village:
     priority: 3
@@ -50,23 +54,29 @@ presets:
     label: {color: baseLabel}
     icon: {symbol: diamond}
   river:
+    tolerance: 120
     label: {color: baseLabel}
   range:
+    tolerance: 32
     label: {color: baseLabel}
   ocean: {}
   mountain: {}
   terrain:
+    zoom: {min: 11}
     priority: 3
     label: {color: baseLabel}
   peak:
+    zoom: {min: 11}
     priority: 3
     label: {color: baseLabel}
     icon: {symbol: triangle}
   landmark:
+    zoom: {min: 11}
     priority: 3
     label: {color: baseLabel}
     icon: {symbol: square}
   vista:
+    zoom: {min: 11}
     priority: 3
     label: {color: baseLabel}
     icon: {symbol: diamond}

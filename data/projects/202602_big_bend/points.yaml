@@ -353,24 +353,25 @@ points:
       BIG BEND
       NATIONAL PARK
     zoom:
-      min: 9
       max: 11
 
   - id: rio-grande-label
     preset: river
+    priority: 1
     position: [-103.44, 28.986]
     label:
       full: RIO GRANDE
       rotation: 21
       curve: 1.25
-    zoom:
-      min: 9
+      # The southern bend spans more of the name at overview scale.
+      compact: {belowZoom: 10.25, rotation: -4, curve: 2, direction: 16}
 
   - id: sierra-del-carmen-label
     preset: range
     position: [-102.87, 29.15]
     label:
-      full: SIERRA DEL CARMEN
+      full: "SIERRA DEL\nCARMEN"
+      short: SIERRA DEL CARMEN
       rotation: -57
     zoom:
       min: 9
@@ -422,8 +423,8 @@ points:
     position: [-103.441554, 29.440641]
     label:
       rotation: -18
-      full: CHRISTMAS MOUNTAINS
-      short: "CHRISTMAS\nMOUNTAINS"
+      full: "CHRISTMAS\nMOUNTAINS"
+      short: CHRISTMAS MOUNTAINS
     zoom: {min: 7}
 
   - id: rosillos-mountains-label
@@ -431,8 +432,8 @@ points:
     position: [-103.236367, 29.512945]
     label:
       rotation: -29
-      full: ROSILLOS MOUNTAINS
-      short: "ROSILLOS\nMOUNTAINS"
+      full: "ROSILLOS\nMOUNTAINS"
+      short: ROSILLOS MOUNTAINS
     zoom: {min: 7}
 
   - id: grapevine-hills-label
@@ -441,7 +442,6 @@ points:
     label:
       rotation: -28
       full: Grapevine Hills
-    zoom: {min: 8}
 
   - id: paint-gap-hills-label
     preset: terrain
@@ -449,19 +449,16 @@ points:
     label:
       rotation: -14
       full: Paint Gap Hills
-    zoom: {min: 9}
 
   - id: dagger-mountain-label
     preset: peak
     position: [-103.107382, 29.563802]
     label: Dagger Mountain
-    zoom: {min: 8}
 
   - id: persimmon-gap-label
     preset: vista
     position: [-103.170727, 29.668248]
     label: Persimmon Gap
-    zoom: {min: 7}
 
   - id: study-butte-label
     preset: village
@@ -475,7 +472,6 @@ points:
     preset: peak
     position: [-103.51184, 29.318248]
     label: Maverick Mountain
-    zoom: {min: 10}
 
   - id: burro-mesa-label
     preset: terrain
@@ -483,19 +479,16 @@ points:
     label:
       rotation: -25
       full: Burro Mesa
-    zoom: {min: 8}
 
   - id: mule-ears-peaks-label
     preset: peak
     position: [-103.402297, 29.143545]
     label: Mule Ears Peaks
-    zoom: {min: 8}
 
   - id: cerro-castellan-label
     preset: peak
     position: [-103.497394, 29.144642]
     label: Cerro Castellan
-    zoom: {min: 10}
 
   - id: tuff-canyon-label
     preset: terrain
@@ -503,33 +496,29 @@ points:
     label:
       rotation: 20
       full: Tuff Canyon
-    zoom: {min: 9.5}
 
   - id: sotol-vista-label
     preset: vista
     position: [-103.377175, 29.214675]
     label: Sotol Vista
-    zoom: {min: 9.5}
 
   - id: sam-nail-ranch-label
     preset: landmark
     position: [-103.369492, 29.279495]
     label: Sam Nail Ranch
-    zoom: {min: 9.5}
 
   - id: homer-wilson-ranch-label
     preset: landmark
     position: [-103.366436, 29.214383]
     label: Homer Wilson Ranch
-    zoom: {min: 10}
 
   - id: sierra-de-anguila-label
     preset: range
     position: [-103.688511, 29.211029]
     label:
       rotation: -24
-      full: SIERRA DE ANGUILA
-      short: "SIERRA\nDE ANGUILA"
+      full: "SIERRA\nDE ANGUILA"
+      short: SIERRA DE ANGUILA
     zoom: {min: 8}
 
   - id: sierra-ponce-label
@@ -565,7 +554,6 @@ points:
     preset: peak
     position: [-103.239054, 29.298176]
     label: Panther Peak
-    zoom: {min: 10}
 
   - id: boot-canyon-label
     preset: terrain
@@ -599,7 +587,6 @@ points:
     label:
       rotation: -31
       full: Boquillas Canyon
-    zoom: {min: 8}
 
   - id: boquillas-del-carmen-label
     preset: village
@@ -628,19 +615,16 @@ points:
     label:
       rotation: 15
       full: Mariscal Canyon
-    zoom: {min: 9}
 
   - id: elephant-tusk-label
     preset: peak
     position: [-103.267666, 29.157356]
     label: Elephant Tusk
-    zoom: {min: 8}
 
   - id: chilicotal-mountain-label
     preset: peak
     position: [-103.153775, 29.20429]
     label: Chilicotal Mountain
-    zoom: {min: 9}
 
   - id: dagger-flat-label
     preset: terrain
@@ -648,4 +632,3 @@ points:
     label:
       rotation: -24
       full: Dagger Flat
-    zoom: {min: 9}

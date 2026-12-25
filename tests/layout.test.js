@@ -100,3 +100,30 @@ test('a P0 day label keeps its position when a lower priority photo competes for
   assert.ok(fit([day]).has('day'));
   assert.deepEqual([...fit([photo,day])],[...fit([day])]);
 });
+
+test('geographic labels yield to less flexible peers and respect shared whitespace',()=>{
+  const box={left:65,right:95,top:60,bottom:70,gap:12};
+  const river={id:'a',priority:1,tolerance:60,direction:0,fixed:[{box}]};
+  const fixed={id:'z',priority:1,fixed:[{box}]};
+  const result=layoutPoints({area,points:[river,fixed]});
+  assert.equal(result.get('z').box,box);
+  assert.equal(result.get('a').dy,0);
+  assert.equal(result.get('a').dx,56);
+  assert.ok(!layoutPoints({area,points:[fixed,{...river,tolerance:52}]}).has('a'));
+});
+
+test('a flexible name leaves a same-priority photo and its leader in place',()=>{
+  const before=layoutPoints({area,points:[stop]}).get(stop);
+  const flexible={...name,priority:1,tolerance:80};
+  const after=layoutPoints({area,points:[flexible,stop]});
+  assert.deepEqual(after.get(stop),before);
+  assert.ok(!after.has(name.id));
+});
+
+test('river names can use unused footer space while clearing the legend',()=>{
+  const river={id:'river',fixed:[{box:{left:40,right:100,top:115,bottom:130}}],direction:0,tolerance:0};
+  const frame={...area,bottom:110,unreservedBottom:150};
+  assert.ok(layoutPoints({area:frame,points:[river]}).has('river'));
+  frame.obstacles=[{left:70,right:140,top:120,bottom:148}];
+  assert.ok(!layoutPoints({area:frame,points:[river]}).has('river'));
+});

@@ -95,6 +95,12 @@ export function compilePoint(raw,lines){
      (p.label.rotation!==undefined&&!Number.isFinite(p.label.rotation))))throw Error('Invalid label for '+p.id);
   if(p.label?.curve!==undefined && (p.preset!=='river'||p.label.short||!Number.isFinite(p.label.curve)||Math.abs(p.label.curve)>2))
     throw Error('Invalid river curve for '+p.id);
+  const compact=p.label?.compact;
+  if(compact!==undefined&&(!object(compact)||p.preset!=='river'||p.label.curve===undefined||
+     ![compact.belowZoom,compact.rotation,compact.curve,compact.direction].every(Number.isFinite)||
+     Math.abs(compact.curve)>2))throw Error('Invalid compact river label for '+p.id);
+  if(!p.action&&p.tolerance!==undefined&&(!Number.isInteger(p.tolerance)||p.tolerance<0||p.tolerance>256))
+    throw Error('Invalid label tolerance for '+p.id);
   if(p.icon&&!['camera','trail','architecture','road','mountain','valley','plain','dot','diamond','triangle','square'].includes(p.icon.symbol))
     throw Error('Unknown icon for '+p.id);
   if(p.label?.short!==undefined&&(typeof p.label.short!=='string'||!p.label.short.trim()))throw Error('Invalid short label for '+p.id);
@@ -159,7 +165,7 @@ export async function readProject(dir){
     if(!action){
       if(!label?.full)throw Error('Missing map label '+id);
       if(colors)labels.push({...common,point:position,text:label.full,short:label.short,kind:preset,angle:label.rotation,
-        curve:label.curve,placement:p.placement,color:label.color,size:label.size,icon,...zoom});
+        curve:label.curve,compact:label.compact,tolerance:p.tolerance,placement:p.placement,color:label.color,size:label.size,icon,...zoom});
       else features.push({type:'Feature',properties:{...common,kind:'label',text:label.full,style:preset},geometry});
       continue;
     }

@@ -255,7 +255,10 @@ body[data-page="home"] .site-footer{display:none}
   font:400 var(--map-area)/1.2 "Source Serif 4",Georgia,serif;letter-spacing:.14em;
   text-transform:uppercase;text-shadow:0 0 3px ivory,0 0 5px ivory
 }
-.atlas-label span[data-priority="3"]{font-size:var(--map-local);letter-spacing:.04em}
+.atlas-label span{--label-gap:1.8}
+.atlas-label span[data-priority="1"]{font-size:var(--map-major);letter-spacing:.16em;--label-gap:1.5}
+.atlas-label span[data-priority="3"]{font-size:var(--map-local);letter-spacing:.04em;--label-gap:1.2}
+.atlas-label span[data-priority="1"] text{letter-spacing:.16em}
 .atlas-label svg{display:block;overflow:visible;fill:currentColor}
 .atlas-label text{font-size:10px;letter-spacing:.14em}
 .atlas-label .locator{

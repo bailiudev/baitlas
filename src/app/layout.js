@@ -178,7 +178,37 @@ function hitsRoute(box,routes){
 }
 
 const tier=p=>p.priority??0;
-const order=(a,b)=>tier(a)-tier(b)||(a.rank??0)-(b.rank??0)||(a.id<b.id?-1:a.id>b.id?1:0);
+const order=(a,b)=>tier(a)-tier(b)||(a.tolerance??0)-(b.tolerance??0)||
+  (a.rank??0)-(b.rank??0)||(a.id<b.id?-1:a.id>b.id?1:0);
+
+// Try the authored position first, then rings four pixels apart. A river
+// follows its own axis. Stop at the first fit before trying alternate text.
+const vector=angle=>[Math.cos(angle),Math.sin(angle)];
+const bearings=Array.from({length:16},(_,i)=>vector((i-4)*Math.PI/8));
+function geographicPosition({fixed,tolerance=0,direction},{area,occupied,leaders}){
+  let directions=bearings;
+  if(direction!==undefined){
+    // Preserve subpixel alignment with the curved SVG baseline.
+    const [x,y]=vector(direction*Math.PI/180).map(n=>Number(n.toFixed(3)));
+    directions=[[x,y],[-x,-y]];
+  }
+  function fits(box){
+    return inside(box,area)&&!occupied.some(r=>overlaps(r,box,r.gap&&box.gap?r.gap+box.gap:5))&&
+      !leaders.some(q=>intersects(box,q.base,q));
+  }
+  for(const candidate of fixed){
+    const {box}=candidate;
+    if(fits(box))return candidate;
+    for(let d=4;d<=tolerance;d+=4){
+      for(const [x,y] of directions){
+        const dx=direction===undefined?Math.round(d*x):d*x;
+        const dy=direction===undefined?Math.round(d*y):d*y;
+        const moved={gap:box.gap,left:box.left+dx,right:box.right+dx,top:box.top+dy,bottom:box.bottom+dy};
+        if(fits(moved))return {...candidate,box:moved,dx,dy};
+      }
+    }
+  }
+}
 
 // One pass per priority. Reserve peers' symbols before fitting their text.
 // Every call starts with fixed UI only, never the previous frame's output.
@@ -192,8 +222,12 @@ export function layoutPoints({area,points,routes=new Map(),roads=[],leader=16}){
     while(i<sorted.length&&tier(sorted[i])===tier(sorted[start])){
       const point=sorted[i++];
       if(point.fixed){
-        const name=point.fixed.find(({box})=>inside(box,area)&&
-          !occupied.some(r=>overlaps(r,box,5))&&!leaders.some(q=>intersects(box,q.base,q)));
+        // A river along the lower edge may fit in empty space next to the
+        // legend. Actual footer items and controls remain obstacles.
+        let name=geographicPosition(point,space);
+        if(!name&&point.direction!==undefined&&area.unreservedBottom>area.bottom){
+          name=geographicPosition(point,{...space,area:{...area,bottom:area.unreservedBottom}});
+        }
         if(name){
           occupied.push(name.box);
           result.set(point.id,name);
