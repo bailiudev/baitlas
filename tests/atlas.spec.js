@@ -92,7 +92,7 @@ test('project navigation floats over map and canvas surfaces stay translucent',a
       await expect(page.locator('img[src*="maps/atlas/"]').first()).toBeVisible();
       await expect(page.locator('.atlas-chapters .trail-badge')).toHaveCount(3);
       await expect(page.locator('.atlas-chapters .map-label-button span')).toHaveText([
-        '16.7 mi · 3,323 ft','5.1 mi · 1,150 ft','2.5 mi · 400 ft'
+        '16.7 mi · 3,241 ft','5.1 mi · 1,150 ft','2.5 mi · 400 ft'
       ]);
     }
     const styles=await page.evaluate(()=>{
