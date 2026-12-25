@@ -21,6 +21,8 @@ export function renderProject(container,data) {
   const overviewPath=location.pathname+location.search;
 
   const root=container.querySelector('.project-canvas');
+  const controls=responsive.controls;
+  for(const [key,value] of Object.entries(controls))root.style.setProperty('--controls-'+key,value+'px');
   const element=root.querySelector('#map');
   const labelLayer=root.querySelector('.map-labels');
   const notePanel=root.querySelector('#map-notes');
@@ -105,10 +107,10 @@ export function renderProject(container,data) {
     const top=header.bottom-bounds.top+8;
     const right=layoutMode==='side'&&sheetMode!=='hidden'?panel.left-bounds.left-12:bounds.width-Math.max(12,inset('right'));
     const bottom=layoutMode==='stack'?panel.top-bounds.top-10:bounds.height-Math.max(22,inset('bottom'));
-    const controls=[root.querySelector('.leaflet-control-zoom')];
-    if(layoutMode==='side'&&sheetMode==='hidden') controls.push(notePanel);
-    controls.push(...root.querySelectorAll('#map-credits,.terrain-item,.legend-open,.credits-toggle,.leaflet-control-attribution,.leaflet-control-scale'));
-    const obstacles=controls.filter(el=>el.getClientRects().length).map(el=>{
+    const overlays=[root.querySelector('.leaflet-control-zoom')];
+    if(layoutMode==='side'&&sheetMode==='hidden') overlays.push(notePanel);
+    overlays.push(...root.querySelectorAll('#map-credits,.terrain-item,.legend-open,.credits-toggle,.leaflet-control-attribution,.leaflet-control-scale'));
+    const obstacles=overlays.filter(el=>el.getClientRects().length).map(el=>{
       const box=el.getBoundingClientRect();
       return {left:box.left-bounds.left,top:box.top-bounds.top,right:box.right-bounds.left,bottom:box.bottom-bounds.top};
     });
@@ -118,7 +120,13 @@ export function renderProject(container,data) {
   function refreshMap(){
     if(layoutMode==='stack'&&sheetMode==='full')return;
     const area=focusRect(0),width=root.clientWidth,height=root.clientHeight;
-    root.style.setProperty('--control-right',`${Math.max(10,width-area.right)}px`);
+    // Anchor controls to the visible panel independently of camera padding.
+    const canvas=root.getBoundingClientRect(),panel=notePanel.getBoundingClientRect();
+    const beside=layoutMode==='side'&&sheetMode!=='hidden';
+    const stacked=layoutMode==='stack';
+    root.style.setProperty('--panel-right-space', (beside?canvas.right-panel.left:0)+'px');
+    root.style.setProperty('--panel-bottom-space',(stacked?canvas.bottom-panel.top:0)+'px');
+    root.classList.toggle('compact-controls',stacked&&area.bottom-area.top<3*controls.buttonSize+44);
     root.style.setProperty('--control-bottom',`${Math.max(12,height-area.bottom)}px`);
     footerSpace=footer ? Math.max(0,footer.layout(area.bottom-area.top)-14) : 0;
     map.setPadding({

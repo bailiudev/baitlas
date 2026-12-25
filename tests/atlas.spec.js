@@ -933,3 +933,39 @@ test('overview keeps the four major geographic names on desktop and portrait pho
     await expect(page.locator('.atlas-label.river textPath')).toBeVisible();
   }
 });
+
+for(const [project,url] of [['Hike',bigBend],['Read',lewis]]){
+  test(project+' controls follow the visible map through rotation and story changes',async({page},testInfo)=>{
+    await openCanvas(page,url);
+    const canvas=page.locator('.project-canvas');
+    async function check(width,height,hidden=false){
+      await expect(canvas).toHaveAttribute('data-note',hidden?'hidden':'default');
+      await expect.poll(()=>canvas.evaluate((root,{width,height})=>{
+        const rect=selector=>document.querySelector(selector).getBoundingClientRect();
+        const zoom=rect('.leaflet-control-zoom'),story=rect('#map-notes');
+        const side=root.dataset.layout==='side',shown=root.dataset.note!=='hidden';
+        const top=side&&shown?story.top:rect('.site-header').bottom+8;
+        const right=side&&shown?story.left:width;
+        if(root.clientWidth!==width||root.clientHeight!==height)return false;
+        if(zoom.top!==top||right-zoom.right!==16||zoom.width!==40)return false;
+        if(side&&!shown&&story.right>zoom.left)return false;
+        if(document.querySelector('.atlas-footer')){
+          const credit=rect('.credits-toggle span');
+          if(rect('.credits-toggle').bottom>(side?height:story.top))return false;
+          if(rect('.atlas-footer').left!==16||credit.x+credit.width/2!==zoom.x+zoom.width/2)return false;
+          if((side?height:story.top)-credit.bottom!==12)return false;
+        }
+        return true;
+      },{width,height})).toBe(true);
+    }
+    const sizes=testInfo.project.name==='mobile'?[[390,844],[844,390],[568,320]]:[[1440,1100],[768,1024],[1024,768]];
+    for(const [width,height] of sizes){
+      await page.setViewportSize({width,height});
+      await check(width,height);
+      await page.locator('.note-collapse').click();
+      await check(width,height,true);
+      await page.locator('.note-expand').click();
+      await check(width,height);
+    }
+  });
+}

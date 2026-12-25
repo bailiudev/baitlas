@@ -123,6 +123,8 @@ The app reads `data/shared/layout/responsive.yaml` and `typography.yaml` at buil
 
 The story goes below the map when there is too little room for a side panel. Wide landscape windows keep a side panel to limit reading width. Between those cases the app compares the projected overview bounds against both available rectangles. Rotating the screen can change the layout. Selecting a chapter cannot.
 
+Both Hike and Read use the `controls` section of `data/shared/layout/responsive.yaml`. The zoom and recenter buttons align with the top of an open side panel, separated by `panelGap`. With a bottom sheet or a collapsed panel they sit `topGap` below the header and `edgeGap` from the right edge. Short maps can use `compactSize` for button height. Atlas legends use the same edge inset on the left. The credits icon is centered under the controls and sits `bottomGap` above the sheet or safe bottom edge.
+
 ## Hiking basemaps
 
 Big Bend declares `subpages` in `project.yaml`. Each ID becomes a static URL under `/202602_big_bend/`. The matching trail point's card supplies the trail story. Use the optional `storyTitle` in the view or on a subpage to override its panel title. Trail pages keep the other routes as muted context.

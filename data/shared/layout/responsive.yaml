@@ -4,3 +4,11 @@ panel:
   fraction: 0.32
   minMapWidth: 420
   sheetFraction: 0.3333333333
+controls:
+  topGap: 8
+  edgeGap: 16
+  panelGap: 16
+  bottomGap: 12
+  buttonSize: 38
+  compactSize: 33
+  radius: 9
