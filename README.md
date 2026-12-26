@@ -47,7 +47,7 @@ data/
   pages/directory.yaml              Curated homepage rows
   shared/icons/                     Favicons, wordmarks, and web manifest
   shared/maps/                      Original supplied Natural Earth datasets
-  shared/layout/                    Shared point and line presets for Read and Hike
+  shared/layout/                    Site header, responsive layout, typography and map presets
   projects/<id>/
     project.yaml                    Metadata, view, chapters or subpages, sources
     cards.yaml                      Overview notes, cards and optional dated events
@@ -120,6 +120,8 @@ Brand assets live in `data/shared/icons/` and are copied to `dist/resources/icon
 `map-view.js` renders the compiled map and controls. The same point and line presets feed both collections. The reader uses chapter links while Hiking uses static subpage URLs. Neither view requires project-specific pixel offsets.
 
 ## Responsive layout
+
+The homepage, project pages and About share `data/shared/layout/header.css`. Set the header height, edge spacing, logo width and About font size there. The map controls and About page use `--header-offset`, which includes the top safe area.
 
 The app reads `data/shared/layout/responsive.yaml` and `typography.yaml` at build time. Each size pair gives the CSS pixel values at the minimum and maximum short edge of the full map canvas. Sizes interpolate linearly between those limits and stay fixed beyond them. Opening or hiding a story changes the available space for labels without changing the type scale.
 

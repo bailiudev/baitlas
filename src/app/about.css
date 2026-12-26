@@ -1,5 +1,5 @@
-body[data-page="about"] .site-header,
-body[data-page="about"] .site-header .nav-link.active{border:0;color:var(--ink)}
+body[data-page="about"]{padding-top:var(--header-offset)}
+body[data-page="about"] .site-header{background:var(--paper)}
 body[data-page="about"] #main{width:100%;max-width:none;padding:0}
 
 .about-page{

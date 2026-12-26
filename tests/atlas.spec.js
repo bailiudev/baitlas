@@ -33,6 +33,28 @@ test('brand assets resolve on root and nested pages',async({page})=>{
   }
 });
 
+test('logo and About text keep identical bounds across page types',async({page},info)=>{
+  const sizes=info.project.name==='mobile'?[[390,844],[740,375]]:[[1440,900],[765,900]];
+  for(const [width,height] of sizes){
+    await page.setViewportSize({width,height});
+    let reference;
+    for(const route of [lewis,'/','/about/']){
+      await page.goto(route);
+      const geometry=await page.locator('.site-header').evaluate(async header=>{
+        const logo=header.querySelector('.brand img');
+        await logo.decode();
+        const link=header.querySelector('.nav-link');
+        const text=document.createRange();
+        text.selectNodeContents(link);
+        const bounds=node=>node.getBoundingClientRect().toJSON();
+        return {logo:bounds(logo),link:bounds(link),text:bounds(text),font:getComputedStyle(link).fontSize};
+      });
+      reference??=geometry;
+      expect(geometry,`${route} at ${width}×${height}`).toEqual(reference);
+    }
+  }
+});
+
 test('phone wordmark scales without crowding navigation',async({page},testInfo)=>{
   for(const route of ['/',lewis]){
     const widths=[];

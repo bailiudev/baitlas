@@ -1,5 +1,6 @@
 import {enablePhotos} from './photo-view.js';
 import './styles.css';
+import '../../data/shared/layout/header.css';
 import './about.css';
 import {fetchData,loadProject,escapeHTML as h} from './project-loader.js';
 import {renderProject} from './project-view.js';

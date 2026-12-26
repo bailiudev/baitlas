@@ -190,7 +190,6 @@ export function renderProject(container,data) {
       stack.render(layoutMode==='side'?entries:[]);
       updateSelection();
     }
-    root.style.setProperty('--story-header-offset',`${document.querySelector('.site-header').getBoundingClientRect().bottom}px`);
     map.map.invalidateSize({pan:false});
     updateNote();
     refreshMap();
