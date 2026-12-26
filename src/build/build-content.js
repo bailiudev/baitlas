@@ -33,8 +33,10 @@ async function writePage(relative,page,item,trail) {
   if(page==='about'){
     html=html.replace(loading,()=>`<article class="about-page">
       <img class="about-photo" src="resources/about.webp?v=${version}" width="1600" height="1200" alt="Bai Liu beside a trail map at Santa Elena Canyon">
-      <div class="about-intro">${markdown(aboutIntro)}</div>
-      <div class="about-sections">${aboutSections.map(section=>`<section>${markdown(section)}</section>`).join('')}</div>
+      <div class="about-bio">
+        <div class="about-intro">${markdown(aboutIntro)}</div>
+        <div class="about-sections">${aboutSections.map(section=>`<section>${markdown(section)}</section>`).join('')}</div>
+      </div>
       <section class="about-contact">${markdown(aboutContact)}</section>
     </article>`);
   }
