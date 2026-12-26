@@ -56,7 +56,14 @@ for(const entry of (await readdir(projectsDir,{withFileTypes:true})).sort((a,b)=
   validateContent(project,map,timeline,features,cards,sources);
   const basemap=await prepareBasemap(dir,map);
   const runtimeAssets=new Set();
+  if(project.home?.photo){
+    const photo='images/'+project.home.photo+'.jpg';
+    await access(path.join(dir,photo));
+    runtimeAssets.add(photo);
+  }
+  let washes=[];
   if(map.basemap==='atlas'){
+    if(terrain.overview?.washes)washes=JSON.parse(await read(path.join(dir,'base',terrain.overview.washes))).features;
     const {bounds,insets=[],legend=[]}=terrain;
     for(const {role,label,symbol} of legend){
       if(!Object.hasOwn(colors,role)||typeof label!=='string'||!label.trim()||
@@ -81,7 +88,7 @@ for(const entry of (await readdir(projectsDir,{withFileTypes:true})).sort((a,b)=
     runtimeAssets.add(relative);
   }
   timeline.events.sort((a,b)=>a.date.localeCompare(b.date));
-  output.push({id,project,sources:sources.sources,map,basemap,timeline:timeline.events,features:{type:'FeatureCollection',features},cards,notes,days,runtimeAssets,dir});
+  output.push({id,project,sources:sources.sources,map,basemap,timeline:timeline.events,features:{type:'FeatureCollection',features},cards,notes,days,runtimeAssets,dir,washes});
 }
 const published=output.filter(item=>!item.project.draft);
 validateDirectory(directory,published.map(item=>item.project));
@@ -105,6 +112,7 @@ else {
   await rm(path.join(dist,'about.html'),{force:true});
 }
 await mkdir(path.join(dist,'resources'),{recursive:true});
+await copyFile(path.join(root,'data/shared/maps/world.webp'),path.join(dist,'resources/world.webp'));
 await cp(path.join(root,'data/shared/icons'),path.join(dist,'resources/icons'),{recursive:true});
 await writeFile(path.join(dist,'resources/version.json'),JSON.stringify({version})+'\n');
 await writePage('index.html','home');
@@ -114,7 +122,7 @@ for(const item of published) {
   await preparePhotos(item,dest,version);
   const payload={project:item.project,sources:item.sources,map:item.map,features:item.features,timeline:item.timeline,cards:item.cards,notes:item.notes};
   await writeFile(path.join(dest,'project.json'),JSON.stringify(payload,null,2)+'\n');
-  await writeFile(path.join(dest,'thumbnail.svg'),mapThumbnail(item.map,item.features.features));
+  await writeFile(path.join(dest,'thumbnail.svg'),mapThumbnail(item.map,item.features.features,item.basemap.features,item.washes));
   await mkdir(path.join(dest,'maps'),{recursive:true});
   await writeFile(path.join(dest,'maps/basemap.geojson'),serializeBasemap(item.basemap));
   for(const relative of item.runtimeAssets) {
@@ -144,6 +152,6 @@ for(const item of published) {
   }
   console.log(`Built ${item.id}: ${item.timeline.length} events, ${item.features.features.length} features, ${Object.keys(item.cards).length} cards`);
 }
-const catalog=published.map(({project:p})=>({id:p.id,title:p.title,description:p.description,period:p.period,category:p.category,region:p.region,featured:p.featured,published:p.published,home:p.home,url:`${p.id}/`,thumbnail:`resources/projects/${p.id}/thumbnail.svg`}));
+const catalog=published.map(({project:p,cover})=>({id:p.id,title:p.title,description:p.description,period:p.period,category:p.category,region:p.region,featured:p.featured,published:p.published,home:p.home,cover,url:`${p.id}/`,thumbnail:`resources/projects/${p.id}/thumbnail.svg`}));
 await writeFile(path.join(dist,'resources/projects.json'),JSON.stringify(catalog,null,2)+'\n');
 await writeFile(path.join(dist,'resources/directory.json'),JSON.stringify(directory,null,2)+'\n');

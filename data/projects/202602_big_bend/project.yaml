@@ -8,6 +8,9 @@ region: Big Bend National Park, Texas
 published: 2026-02-22
 featured: true
 home:
+  title: "#20 Big Bend"
+  subtitle: Feb 2026
+  photo: day1_emory_06
   anchor: [-103.31, 29.33]
   bounds: [[-103.782242, 28.9718876], [-102.839989, 29.6950912]]
 

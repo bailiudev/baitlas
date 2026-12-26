@@ -7,6 +7,7 @@ category: Read
 region: Western North America
 featured: true
 home:
+  photo: fort-clatsop
   anchor: [-107, 44]
   bounds: [[-125, 37], [-89, 50]]
 

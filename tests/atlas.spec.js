@@ -1181,3 +1181,29 @@ test('info cards share title typography and keep trail times in the body',async(
   expect(await typography(isMobile?'.story-place h2':'.chapter-event[open] strong')).toEqual(standard);
   if(!isMobile)expect(await typography('.chapter-note h2')).toEqual(standard);
 });
+
+test('world markers open projects and cover insets stay at a quarter width',async({page},testInfo)=>{
+  await page.goto('/');
+  await expect(page.locator('.world-point')).toHaveCount(2);
+  const card=page.locator('.directory-card[data-project-id="202602_big_bend"]');
+  await expect(card.locator('.directory-card-title')).toHaveText('#20 Big Bend');
+  await expect(card.locator('.directory-card-meta')).toHaveText('Feb 2026');
+  await expect(card.locator('.directory-cover')).toHaveAttribute('src',/day1_emory_06/);
+  await card.focus();
+  await expect(card).toHaveCSS('outline-color','rgb(56, 94, 89)');
+  const inset=card.locator('.directory-inset');
+  await expect(inset).toBeVisible();
+  await card.blur();
+  await inset.hover({force:true});
+  await expect(card).toHaveCSS('outline-style','solid');
+  await expect.poll(()=>page.locator('.directory-image img,.world-map img').evaluateAll(images=>
+    images.every(img=>img.naturalWidth>0))).toBe(true);
+  expect((await inset.boundingBox()).width).toBeCloseTo((await card.boundingBox()).width/4,1);
+  await page.mouse.move(0,0);
+  await page.screenshot({path:testInfo.outputPath('directory.png'),fullPage:true});
+  for(const [id,url] of [['202602_big_bend',bigBend],['lewis_and_clark_expedition',lewis]]){
+    await page.locator(`.world-point[href="${id}/"]`).click();
+    await expect(page).toHaveURL(url);
+    await page.goto('/');
+  }
+});

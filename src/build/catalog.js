@@ -1,3 +1,4 @@
+import {simplify} from '@turf/simplify';
 import {coordinate} from './validate.js';
 
 export function validateDirectory(config, projects) {
@@ -21,17 +22,36 @@ export function validateDirectory(config, projects) {
   return config;
 }
 
-// A static preview of actual authored routes, regions and markers, projected into each project's map bounds.
-export function mapThumbnail(map,features) {
-  const [sw,ne]=map.bounds;
-  const width=640,height=360,pad=24;
-  const px=([lon,lat])=>[pad+(lon-sw[0])/(ne[0]-sw[0])*(width-2*pad),height-pad-(lat-sw[1])/(ne[1]-sw[1])*(height-2*pad)];
-  const safe=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const xy=c=>px(c).map(n=>n.toFixed(2)).join(',');
-  const grid=[];
-  for(let i=1;i<6;i++)grid.push(`<path d="M ${i*width/6} 0 V ${height} M 0 ${i*height/6} H ${width}"/>`);
-  const regions=features.filter(f=>f.properties.kind==='region').map(f=>`<polygon points="${f.geometry.coordinates[0].map(xy).join(' ')}" fill="${safe(f.properties.color)}" fill-opacity=".12" stroke="${safe(f.properties.color)}" stroke-opacity=".52" stroke-width="1.5"/>`).join('');
-  const routes=features.filter(f=>f.properties.kind==='route').map(f=>`<polyline points="${f.geometry.coordinates.map(xy).join(' ')}" fill="none" stroke="${safe(f.properties.color)}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`).join('');
-  const markers=features.filter(f=>f.properties.kind==='marker'&&!f.properties.photo).map(f=>`<circle cx="${px(f.geometry.coordinates)[0].toFixed(2)}" cy="${px(f.geometry.coordinates)[1].toFixed(2)}" r="4" fill="#344e40" stroke="#fff" stroke-width="2"/>`).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" role="img"><rect width="640" height="360" fill="#e6eee9"/><g stroke="#a9bcb4" stroke-opacity=".46" stroke-width=".7">${grid.join('')}</g><g>${regions}${routes}${markers}</g></svg>`;
+// Fit geographic features into a square without stretching the park or route.
+export function mapThumbnail(map,features,base=[],washes=[]) {
+  const [[west,south],[east,north]]=map.bounds;
+  const aspect=Math.cos((north+south)*Math.PI/360);
+  const scale=88/Math.max((east-west)*aspect,north-south);
+  const xy=([lon,lat])=>[(50+(lon-(east+west)/2)*scale*aspect).toFixed(1),
+    (50-(lat-(north+south)/2)*scale).toFixed(1)].join(',');
+  const safe=color=>/^#[a-f0-9]{6}$/i.test(color)?color:'#385e59';
+  function shape({geometry}){
+    const rings=geometry.type==='MultiPolygon'?geometry.coordinates.flat():geometry.coordinates;
+    // Simplify as lines so tiny islands can collapse without preserving a polygon.
+    return rings.map(ring=>{
+      const line=simplify({type:'LineString',coordinates:ring},{tolerance:.45/scale});
+      return line.coordinates.length<4?'':'M'+line.coordinates.map(xy).join(' ')+'Z';
+    }).join('');
+  }
+  const regions=features.filter(f=>f.properties.kind==='region');
+  let layers;
+  if(map.atlas && regions.length){
+    const colors=map.atlas.colors;
+    const park=regions.map(shape).join('');
+    layers=`<clipPath id="park"><path d="${park}"/></clipPath>
+      <path d="${park}" fill="${safe(colors.plain)}" stroke="#b6a787"/>
+      <g clip-path="url(#park)">${washes.map(f=>`<path d="${shape(f)}" fill="${safe(colors[f.properties.role])}"/>`).join('')}</g>`;
+  }else{
+    const land=base.filter(f=>f.properties.kind==='land').map(shape).join('');
+    const routes=features.filter(f=>f.properties.kind==='route');
+    layers=(land?`<rect width="100" height="100" fill="#bcd2d8"/><path d="${land}" fill="#e6dfbe" fill-rule="evenodd"/>`:'')
+      +regions.map(f=>`<path d="${shape(f)}" fill="${safe(f.properties.color)}" opacity=".4"/>`).join('')
+      +routes.map(f=>`<polyline points="${f.geometry.coordinates.map(xy).join(' ')}" fill="none" stroke="${safe(f.properties.color)}" stroke-width="3" stroke-linejoin="round"/>`).join('');
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#f7f5ee"/>${layers}</svg>`;
 }

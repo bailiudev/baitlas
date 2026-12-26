@@ -19,6 +19,7 @@ export async function preparePhotos(item,dest,version) {
       if(info.width<width)break;
     }
     photos.set(prefix+file,variants);
+    if(file===`images/${item.project.home?.photo}.jpg`) item.cover=variants.at(-1).url.split('?')[0];
   }
   function previews(html) {
     let first=true;
