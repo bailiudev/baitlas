@@ -11,10 +11,10 @@ export function projectPage({project,map,notes,cards},trail){
   const title=trail?.title??project.title;
   const storyTitle=(trail??map).storyTitle||title;
   if(trail)notes=cards[trail.places[0]];
-  let heading=`<h1 id="note-title" class="note-title">${h(storyTitle)}</h1>`;
   if(trail?.profile){
-    heading=`<header class="trail-heading">${heading}<time datetime="${h(trail.date)}">${h(trail.period)} · <span></span></time></header>`;
-    notes=`<div class="trail-profile" data-samples="${h(JSON.stringify(trail.profile))}" data-stats="${h(trail.trailStats)}"></div>`+notes;
+    notes=`<div class="trail-profile" data-samples="${h(JSON.stringify(trail.profile))}" data-stats="${h(trail.trailStats)}">
+      <time datetime="${h(trail.date)}">${h(trail.date.replaceAll('-','.'))}<span></span></time>
+    </div>`+notes;
   }
   return `<section class="project-canvas" data-pending data-note="default" aria-label="${h(title)} project canvas">
     <div id="map" class="canvas-map" role="region" tabindex="0" aria-label="Interactive map of ${h(title)}"></div>
@@ -23,7 +23,7 @@ export function projectPage({project,map,notes,cards},trail){
     <section id="map-notes" class="notes-section" aria-labelledby="note-title">
       <div class="note-toolbar">
         <a class="story-overview" href="${project.id+'/'}" aria-label="Back to overview" title="Back to overview" hidden>${toolbarIcon('M17 10H3m6-6-6 6 6 6')}</a>
-        ${heading}
+        <h1 id="note-title" class="note-title">${h(storyTitle)}</h1>
         <div>
           <button type="button" class="note-close" data-close-card aria-label="Close place card" hidden>${closeIcon}</button>
           <button type="button" class="note-expand" aria-controls="story-content" aria-label="Expand story">${toolbarIcon('M4 10h12M10 4v12')}</button>

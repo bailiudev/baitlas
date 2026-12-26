@@ -1099,13 +1099,15 @@ test('trail elevation follows distance on the map and returns to the start',asyn
   const marker=page.locator('.profile-marker');
   const tip=page.locator('.profile-tip');
   for(const [slug,range,duration,startTime,endTime] of [
-    ['emory_peak','7:58 AM–2:58 PM','7h 00m','7:58 AM','2:58 PM'],
-    ['lost_mine','3:51–5:58 PM','2h 07m','3:51 PM','5:58 PM'],
-    ['santa_elena_canyon','12:56–2:06 PM','1h 10m','12:56 PM','2:06 PM']
+    ['emory_peak','2026.02.21 07:58~14:58','7h 00m','07:58','14:58'],
+    ['lost_mine','2026.02.21 15:51~17:58','2h 07m','15:51','17:58'],
+    ['santa_elena_canyon','2026.02.22 12:56~14:06','1h 10m','12:56','14:06']
   ]){
     await page.goto(bigBend+slug+'/');
     await expect(plot).toBeVisible();
-    await expect(page.locator('.trail-heading time')).toContainText(range);
+    await expect(page.locator('.note-content .trail-profile time')).toHaveText(range);
+    await expect(page.locator('.profile-stats')).toHaveCSS('margin-top','12px');
+    await expect(page.locator('.trail-profile')).toHaveCSS('border-bottom-width','0px');
     await expect(page.locator('.profile-stats b').last()).toHaveText(duration);
     await expect(marker).toBeInViewport();
     await expect(tip).toBeHidden();
@@ -1132,7 +1134,7 @@ test('trail elevation follows distance on the map and returns to the start',asyn
     expect(await marker.boundingBox()).not.toEqual(first);
     await expect(plot).toHaveAttribute('aria-valuetext',/mi · [\d,]+ ft · Grade [+-]?\d+%/);
     await expect(tip).toBeVisible();
-    await expect(tip.locator('b').last()).toHaveText(/^[0-9]+:[0-9]{2} [AP]M$/);
+    await expect(tip.locator('b').last()).toHaveText(/^[0-9]{2}:[0-9]{2}$/);
     if(isMobile)await page.touchscreen.tap(end,y+40);
     else await page.keyboard.press('Escape');
     await expect(tip).toBeHidden();
@@ -1148,4 +1150,34 @@ test('trail elevation follows distance on the map and returns to the start',asyn
     await expect(page.locator('.project-canvas:not([data-pending])')).toBeVisible();
     await expect(plot).toHaveCount(0);
   }
+});
+
+test('info cards share title typography and keep trail times in the body',async({page,isMobile})=>{
+  const typography=selector=>page.locator(selector).first().evaluate(el=>{
+    const style=getComputedStyle(el);
+    return [style.fontFamily,style.fontSize,style.fontWeight,style.lineHeight];
+  });
+  const title='.note-toolbar > .note-title';
+  await openCanvas(page,bigBend);
+  const standard=await typography(title);
+  for(const path of ['day1/','lost_mine/']){
+    await page.goto(bigBend+path);
+    await expect(page.locator('.project-canvas:not([data-pending])')).toBeVisible();
+    expect(await typography(title)).toEqual(standard);
+  }
+  const time=page.locator('.note-content .trail-profile time');
+  await expect(time).toHaveText('2026.02.21 15:51~17:58');
+  await expect(page.locator('.note-toolbar time')).toHaveCount(0);
+  await page.locator('.note-collapse').click();
+  await expect(time).toBeHidden();
+  await page.locator('.note-expand').click();
+  await page.locator('.drive-dot').first().click();
+  await expect(time).toBeHidden();
+  expect(await typography(title)).toEqual(standard);
+  await page.locator('[data-close-card]').click();
+  await expect(time).toBeVisible();
+  await openCanvas(page,lewis+'#event=leave-clatsop');
+  expect(await typography(title)).toEqual(standard);
+  expect(await typography(isMobile?'.story-place h2':'.chapter-event[open] strong')).toEqual(standard);
+  if(!isMobile)expect(await typography('.chapter-note h2')).toEqual(standard);
 });

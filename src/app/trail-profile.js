@@ -7,13 +7,11 @@ const miles=m=>(m/1609.344).toFixed(1)+' mi';
 const pad=n=>String(n).padStart(2,'0');
 function clock(seconds){
   const minutes=Math.floor(seconds/60);
-  return `${Math.floor(minutes/60)%12||12}:${pad(minutes%60)} ${minutes<720?'AM':'PM'}`;
+  return `${pad(Math.floor(minutes/60))}:${pad(minutes%60)}`;
 }
 
 function summary(chart,start,end){
-  const from=clock(start),to=clock(end);
-  chart.closest('.notes-section').querySelector('.trail-heading time span').textContent=
-    (from.endsWith(to.slice(-2))?from.slice(0,-3):from)+'–'+to;
+  chart.querySelector('time span').textContent=` ${clock(start)}~${clock(end)}`;
   const [length,gain]=chart.dataset.stats.split(' · ');
   const elapsed=Math.round((end-start)/60);
   const value=s=>h(s).replace(/ (mi|ft)$/,' <small>$1</small>');

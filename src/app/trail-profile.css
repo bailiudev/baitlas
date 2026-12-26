@@ -1,25 +1,17 @@
-.trail-heading{flex:1;min-width:0}
-.trail-heading time{display:block;font:400 12px/1.5 var(--sans);color:#55665a}
-.trail-heading time span{white-space:nowrap}
-.notes-section:has(.trip-note[hidden]) .trail-heading time{display:none}
-.notes-section:has(.trip-note:not([hidden])) .trail-heading{padding:7px 0}
-.notes-section:has(.trip-note:not([hidden])) .trail-heading .note-title{
-  font:bold 20px/1.2 Georgia,serif;letter-spacing:-.4px;padding:0
-}
 .note-content:has(.trail-profile):not(:has(.trip-note[hidden])){padding-top:2px}
 .trail-profile{
   container-type:inline-size;
   --curve:color-mix(in srgb,var(--trail) 74%,#33261f);
   font:12px/1.4 var(--sans);font-variant-numeric:tabular-nums;
-  border-bottom:1px solid #554e3a29;margin-bottom:15px;
 }
-.profile-stats{display:flex;align-items:center;gap:clamp(12px,5vw,26px);margin:4px 0 16px;white-space:nowrap}
+.trail-profile time{display:block;color:var(--canvas-muted)}
+.profile-stats{display:flex;align-items:center;gap:clamp(12px,5vw,26px);margin:12px 0 16px;white-space:nowrap}
 .profile-stats span{display:flex;align-items:center;gap:6px}
 .profile-stats b{font-size:17px;letter-spacing:-.35px;font-weight:650}
 .profile-stats small{font-size:12px;font-weight:500}
 .profile-stats svg{width:18px;height:18px;fill:none;stroke:var(--curve);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .profile-plot{
-  position:relative;margin:0 10px 40px 52px;height:clamp(132px,22vh,205px);
+  position:relative;margin:0 10px 46px 52px;height:clamp(132px,22vh,205px);
   color:#4a564d;font-size:11px;cursor:crosshair;touch-action:pan-y pinch-zoom;
   user-select:none;-webkit-user-select:none;
 }
@@ -40,10 +32,6 @@
   box-shadow:0 2px 7px #3926191e;line-height:1.47;color:#596159;white-space:nowrap;
 }
 .profile-tip b{text-align:right;font-weight:650;color:#243730}
-@media(max-width:389px){
-  .notes-section:has(.trip-note:not([hidden])) .trail-heading .note-title{font-size:17px}
-  .trail-heading time{font-size:11px}
-}
 @media(max-width:360px){
   .profile-stats{gap:12px}
   .profile-stats span{gap:4px}
