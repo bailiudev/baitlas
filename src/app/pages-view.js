@@ -48,14 +48,3 @@ export function renderCollection(container,catalog,config={}) {
   const y=Number(sessionStorage.getItem('baitlas-content-y'));if(Number.isFinite(y))requestAnimationFrame(()=>scrollTo(0,y));
   addEventListener('pagehide',()=>sessionStorage.setItem('baitlas-content-y',String(scrollY)),{once:true});
 }
-export function renderAbout(container) {
-  const section=container.querySelector('.about-page');
-  const title=section.querySelector('h1');
-  const eyebrow=section.firstElementChild;
-  if(eyebrow?.tagName==='P')eyebrow.classList.add('eyebrow');
-  const body=document.createElement('div');body.className='about-copy prose';
-  if(title)while(title.nextSibling)body.append(title.nextSibling);
-  body.querySelector('p')?.classList.add('about-lead');
-  body.querySelector('p:last-child > a:only-child')?.classList.add('underlined-link');
-  section.append(body);
-}

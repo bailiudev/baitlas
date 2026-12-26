@@ -1,8 +1,9 @@
 import {enablePhotos} from './photo-view.js';
 import './styles.css';
+import './about.css';
 import {fetchData,loadProject,escapeHTML as h} from './project-loader.js';
 import {renderProject} from './project-view.js';
-import {renderCollection,renderAbout,projectURL} from './pages-view.js';
+import {renderCollection,projectURL} from './pages-view.js';
 
 const main=document.querySelector('#main');
 const params=new URLSearchParams(location.search);
@@ -13,7 +14,7 @@ for(const link of document.querySelectorAll('[data-page-link]'))if(link.dataset.
 try {
   if(location.protocol==='file:')throw new Error('Serve this atlas over HTTP: npm run serve.');
   if(page==='about'){
-    renderAbout(main);document.title='About · Baitlas';
+    document.title='About · Baitlas';
   }else if(page==='project'&&projectId){
     enablePhotos(main);
     const data=await loadProject(projectId);

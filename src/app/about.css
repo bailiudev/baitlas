@@ -1,0 +1,62 @@
+body[data-page="about"] .site-header,
+body[data-page="about"] .site-header .nav-link.active{border:0;color:var(--ink)}
+body[data-page="about"] #main{width:100%;max-width:none;padding:0}
+
+.about-page{
+  display:grid;
+  grid-template-columns:1.1fr 1fr;
+  align-items:center;
+  gap:58px 6%;
+  width:84%;
+  max-width:1170px;
+  margin:54px auto 85px;
+}
+.about-photo{
+  display:block;
+  width:100%;
+  height:100%;
+  min-height:432px;
+  max-height:490px;
+  object-fit:cover;
+  object-position:36% 48%;
+}
+.about-page h1,.about-page h2{
+  font:400 40px/1.18 "Source Serif 4",serif;
+  letter-spacing:-1.3px;
+  margin:0 0 26px;
+  text-wrap:balance;
+}
+.about-page h1 strong{font-weight:400;color:#a25231}
+.about-page p{font:400 15px/1.76 Inter,sans-serif;color:#485b53;margin:0;text-wrap:pretty}
+.about-page p strong{color:var(--ink);font-weight:600}
+.about-page h2{font-size:26px;letter-spacing:-.6px;margin-bottom:13px}
+.about-sections,.about-contact{grid-column:1/-1;display:grid;grid-template-columns:.92fr 1.08fr 1fr;gap:4%}
+.about-sections p,.about-contact p{font-size:14px}
+.about-contact{row-gap:0;grid-template-columns:1fr minmax(270px,30.67%)}
+.about-contact h2,.about-contact p{grid-column:1}
+.about-contact p{max-width:68ch}
+.about-contact ul{grid-area:1/2/3/3;list-style:none;padding:0;margin:0;align-self:center}
+.about-contact li{display:flex;align-items:center;gap:6px;min-height:44px;font:14px Inter,sans-serif;color:#485b53}
+.about-contact a{color:var(--ink);text-underline-offset:4px;text-decoration-color:#9ca89c}
+.about-contact a:hover,.about-contact a:focus-visible{color:var(--accent);text-decoration-color:currentColor}
+.about-contact li::before{content:"";width:19px;height:19px;flex:none;margin-right:4px;background:center/contain no-repeat}
+.about-contact li:has(a[href^="https://www.instagram.com/"])::before{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23253d36' stroke-width='2'%3E%3Crect x='2' y='2' width='20' height='20' rx='6'/%3E%3Ccircle cx='12' cy='12' r='4.6'/%3E%3Ccircle cx='18' cy='6' r='1.3' fill='%23253d36' stroke='none'/%3E%3C/svg%3E");
+}
+.about-contact li:has(a[href^="https://github.com/"])::before{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23253d36'%3E%3Cpath d='M12 .3a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58v-2.23c-3.34.72-4.04-1.42-4.04-1.42-.55-1.39-1.34-1.76-1.34-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.84 2.81 1.31 3.5 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.29-1.23 3.29-1.23.67 1.66.25 2.88.13 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.81 5.62-5.48 5.92.43.37.81 1.1.81 2.22v3.3c0 .32.22.69.83.58A12 12 0 0 0 12 .3Z'/%3E%3C/svg%3E");
+}
+
+@media(max-width:1100px){
+  .about-page h1{font-size:34px}
+  .about-page{width:90%}
+}
+@media(max-width:850px){
+  .about-page{display:block;width:87%;margin:32px auto 56px}
+  .about-photo{min-height:0;height:auto;margin-bottom:25px}
+  .about-page h1{font-size:30px;margin-bottom:24px;letter-spacing:-.8px}
+  .about-page p{font-size:14px}
+  .about-sections,.about-contact{display:block}
+  .about-contact ul{margin-top:12px}
+  .about-page h2{margin:30px 0 10px;font-size:23px}
+}

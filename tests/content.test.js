@@ -174,11 +174,18 @@ test('directory configuration keeps the requested project rows',async()=>{
  const thumbnail=mapThumbnail({bounds:[[-2,-2],[2,2]]},[{properties:{kind:'route',color:'#a35d3d'},geometry:{type:'LineString',coordinates:[[-1,-1],[1,1]]}}]);
  assert.doesNotMatch(thumbnail,/polyline|#a35d3d/);
 });
-test('About is embedded in its page from sanitized Markdown with site-relative links',async()=>{
+test('About is embedded in its page from sanitized Markdown with its portrait',async()=>{
  const source=await readFile(new URL('data/pages/about.md',root),'utf8');
  const result=await readFile(new URL('dist/about/index.html',root),'utf8');
- assert.ok(result.includes(markdown(source)));
- assert.match(result,/<h1>/);assert.match(result,/<a href="\.\/"[^>]*>Find a project/);
+ const blocks=source.split(/(?=^## )/m);
+ assert.equal(blocks.length,5);
+ assert.match(result,/href="https:\/\/www\.instagram\.com\/bailiubailiu\/"/);
+ assert.match(result,/href="https:\/\/github\.com\/bailiudev\/baitlas"/);
+ for(const block of blocks) assert.ok(result.includes(markdown(block)));
+ assert.match(result,/<h1>I’m <strong>Bai Liu<\/strong>/);
+ assert.match(result,/src="resources\/about\.webp/);
+ assert.doesNotMatch(result,/<footer/);
+ await readFile(new URL('dist/resources/about.webp',root));
  assert.ok(!markdown('<script>alert(1)</script>\n[bad](javascript:alert(1))').includes('javascript:'));
  assert.throws(()=>markdown('![Photo](images/photo.jpg)'),/project directory/);
 });

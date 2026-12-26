@@ -19,7 +19,8 @@ const legacyRootIcons=['apple-touch-icon.png','favicon.ico','favicon.svg','icon-
 const projectIdPattern=/^[a-z0-9_-]+$/;
 const reservedProjectIds=new Set([...sitePages,...legacyDirs,'resources']);
 const read=p=>readFile(p,'utf8');
-const about=markdown(await read(path.join(root,'data/pages/about.md')));
+const [aboutBody,aboutContact]=(await read(path.join(root,'data/pages/about.md'))).split(/(?=^## Contact$)/m);
+const [aboutIntro,...aboutSections]=aboutBody.split(/(?=^## )/m);
 const shell=await read(path.join(root,'src/app/page-template.html'));
 const directory=yaml(await read(path.join(root,'data/pages/directory.yaml')));
 const version=randomUUID();
@@ -29,7 +30,14 @@ async function writePage(relative,page,item,trail) {
   const depth=relative.split('/').length-1;
   const base='../'.repeat(depth)||'./';
   let html=shell.replaceAll('__VERSION__',version).replace('__BASE__',base).replace('__PAGE__',page).replace('__PROJECT__',project);
-  if(page==='about') html=html.replace(loading,`<section class="about-page">${about}</section>`);
+  if(page==='about'){
+    html=html.replace(loading,()=>`<article class="about-page">
+      <img class="about-photo" src="resources/about.webp?v=${version}" width="1600" height="1200" alt="Bai Liu beside a trail map at Santa Elena Canyon">
+      <div class="about-intro">${markdown(aboutIntro)}</div>
+      <div class="about-sections">${aboutSections.map(section=>`<section>${markdown(section)}</section>`).join('')}</div>
+      <section class="about-contact">${markdown(aboutContact)}</section>
+    </article>`);
+  }
   if(item){
     const basePath=`resources/projects/${project}/`;
     const hints=['project.json','maps/basemap.geojson'].map(file=>
@@ -110,6 +118,7 @@ else {
   await rm(path.join(dist,'about.html'),{force:true});
 }
 await mkdir(path.join(dist,'resources'),{recursive:true});
+await copyFile(path.join(root,'data/pages/about.webp'),path.join(dist,'resources/about.webp'));
 await copyFile(path.join(root,'data/shared/maps/world.webp'),path.join(dist,'resources/world.webp'));
 await cp(path.join(root,'data/shared/icons'),path.join(dist,'resources/icons'),{recursive:true});
 await writeFile(path.join(dist,'resources/version.json'),JSON.stringify({version})+'\n');

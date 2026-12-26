@@ -131,9 +131,15 @@ test('Home opens the project directory and the shared navigation links to Home a
   await page.locator('.directory-card[href="202602_big_bend/"]').click();
   await expect(page).toHaveURL(bigBend);
   await expect(page.locator('.note-title')).toHaveText('Big Bend National Park (Feb 2026)');
+  const logo=page.locator('.brand img');
+  const projectWidth=await logo.evaluate(img=>img.getBoundingClientRect().width);
   await page.getByRole('link',{name:'About',exact:true}).click();
-  await expect(page.locator('.about-page h1')).toBeVisible();
-  await page.getByRole('link',{name:'Find a project ↗'}).click();
+  await expect(page.locator('.about-page h1')).toContainText('Bai Liu');
+  await expect(page.locator('.about-photo')).toBeVisible();
+  await expect(page.locator('.about-sections h2')).toHaveText(['Background','On the Trail','How I Think & Live']);
+  await expect(page.locator('footer')).toHaveCount(0);
+  expect(await logo.evaluate(img=>img.getBoundingClientRect().width)).toBe(projectWidth);
+  await page.getByRole('link',{name:'BAItlas home'}).click();
   await expect(page).toHaveURL('/');
   await expect(page.locator('.directory-card')).toHaveCount(2);
 });
