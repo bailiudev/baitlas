@@ -1,53 +1,70 @@
 // Optional offline asset generation. Unzip Natural Earth's HYP_50M_SR_W.zip
 // https://naturalearth.s3.amazonaws.com/50m_raster/HYP_50M_SR_W.zip
-// node src/build/world.js /path/to/HYP_50M_SR_W.tif
+// https://naturalearth.s3.amazonaws.com/10m_physical/ne_10m_glaciated_areas.zip
+// node src/build/world.js HYP_50M_SR_W.tif ne_10m_glaciated_areas.shp
 import sharp from 'sharp';
 import {read} from 'shapefile';
-import {worldPosition,worldWidth} from '../app/world.js';
+import {world,worldPosition,worldOffset} from '../app/world.js';
 
-const width=2880,height=1320;
-const land=await read('data/shared/maps/ne_10m_land.shp');
-const rings=land.features.flatMap(({geometry:g})=>g.type==='Polygon'?g.coordinates:g.coordinates.flat());
-const paths=rings.map(ring=>{
-  let last='',path='';
-  for(const point of ring){
-    const [x,y]=worldPosition(point);
-    const next=Math.round(x*width)+','+Math.round(y*height);
-    if(next!==last)path+=(last?' L':'M')+next;
-    last=next;
+const density=10,width=world.width*density,height=world.height*density;
+const svg=body=>Buffer.from(`<svg width="${width}" height="${height}">${body}</svg>`);
+async function paths(layer,rank=Infinity){
+  const {features}=await read(layer);
+  const paths=[];
+  for(const {geometry,properties} of features){
+    if(!geometry||properties.scalerank>rank)continue;
+    const lines=geometry.type==='LineString'?[geometry.coordinates]:
+      geometry.type==='MultiPolygon'?geometry.coordinates.flat():geometry.coordinates;
+    for(const line of lines){
+      // Move whole rings together so a polygon never spans the seam.
+      const offset=worldOffset(line[0]);
+      let last='',path='';
+      for(const point of line){
+        const [x,y]=worldPosition(point,offset);
+        const next=Math.round(x*width)+','+Math.round(y*height);
+        if(next!==last)path+=(last?' L':'M')+next;
+        last=next;
+      }
+      paths.push(path);
+    }
   }
-  return path+'Z';
-});
-const mask=await sharp(Buffer.from(`<svg width="${width}" height="${height}"><path fill-rule="evenodd" d="${paths.join('')}"/></svg>`)).ensureAlpha().extractChannel(3).raw().toBuffer();
-const relief=sharp(process.argv[2]).resize(3600,1800).removeAlpha();
-const pixels=await relief.clone().raw().toBuffer();
-const smooth=await relief.blur(3).raw().toBuffer();
+  return paths.join('');
+}
+const land=await paths('data/shared/maps/ne_10m_land.shp');
+const lakes=await paths('data/shared/maps/ne_10m_lakes.shp',2);
+const rivers=await paths('data/shared/maps/ne_10m_rivers_lake_centerlines.shp',2);
+const glaciers=await paths(process.argv[3]);
+const mask=await sharp(svg(`<path fill-rule="evenodd" d="${land}"/>`)).ensureAlpha().extractChannel(3).raw().toBuffer();
+const smooth=await sharp(process.argv[2]).resize(360*density,180*density).blur(6).removeAlpha().raw().toBuffer();
 const rgba=Buffer.alloc(width*height*4);
-const sage=[192,210,173],grass=[239,230,191],sand=[237,214,165],clay=[230,193,173];
-const ice=[194,215,223],snow=[255,253,245];
-// Quantize the source climate/elevation tints, retaining local relief contrast.
-function tint(r,g,b,lat){
-  if(b>g+5)return ice;
-  if(g-r>21)return sage;
-  if(r-g>16)return clay;
-  if(r-g>5)return sand;
-  if(r>182&&g>180&&b>175)return clay;
-  if(lat>59)return ice;
-  return grass;
+
+// Group the source relief tints into flat bands. The green/red difference
+// separates humid lowlands from dry terrain. Ice uses a dedicated overlay.
+function tint(r,g,b,lat,lon){
+  const dry=r-g;
+  if(lat>60&&lon< -15&&lon> -74&&b>g+4)return 0xfffefa;
+  if(lat>52&&lat+Math.min(8,(b-g+6)*.68)+3*Math.sin(lon*.12)>65&&dry<6)return 0xc8cdb4;
+  if(dry< -23)return 0xb9cb96;
+  if(dry< -12)return 0xc5d3a5;
+  if(dry>24)return 0xceaa8b;
+  if(dry>14||Math.min(r,g,b)>178)return 0xe9b99f;
+  return dry>6?0xefcd8e:0xf2e7aa;
 }
 for(let y=0;y<height;y++){
-  const lat=85-145*(y+.5)/height;
+  const lat=world.north-(y+.5)/density;
+  const row=(90-world.north)*density+y;
   for(let x=0;x<width;x++){
     const k=y*width+x;
     if(!mask[k])continue;
-    const lon=((x+.5)/width-.5)*360/worldWidth(lat);
-    const i=3*(Math.floor((90-lat)*10)*3600+Math.floor((lon+180)*10));
-    const r=smooth[i],g=smooth[i+1],b=smooth[i+2];
-    const base=tint(r,g,b,lat);
-    const white=Math.min(1,Math.max(0,(Math.min(r,g,b)-198+Math.max(0,pixels[i+1]-g)*1.6)/21));
-    const light=(pixels[i+1]-g)*.94;
-    for(let c=0;c<3;c++)rgba[4*k+c]=Math.max(0,Math.min(255,base[c]*(1-white)+snow[c]*white+light));
-    rgba[4*k+3]=mask[k];
+    const col=(x+(world.west+540)*density)%(360*density);
+    const i=3*(row*360*density+col);
+    const color=tint(smooth[i],smooth[i+1],smooth[i+2],lat,(col+.5)/density-180);
+    rgba.writeUInt32BE(color*256+mask[k],4*k);
   }
 }
-await sharp(rgba,{raw:{width,height,channels:4}}).webp({quality:90}).toFile('data/shared/maps/world.webp');
+const overlay=svg(`<path d="${glaciers}" fill="#fffefa" stroke="#fffefa" stroke-width="4" fill-rule="evenodd"/>
+  <path d="${land}" fill="none" stroke="#9aa99d" stroke-opacity=".48" stroke-width="1.4"/>
+  <path d="${lakes}" fill="#94b8c3" fill-rule="evenodd"/>
+  <path d="${rivers}" fill="none" stroke="#88a9af" stroke-width="2.1"/>`);
+await sharp(rgba,{raw:{width,height,channels:4}}).composite([{input:overlay}])
+  .webp({lossless:true}).toFile('data/shared/maps/world.webp');

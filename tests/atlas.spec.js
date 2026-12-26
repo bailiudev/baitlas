@@ -142,6 +142,7 @@ test('Home opens the project directory and the shared navigation links to Home a
   await page.getByRole('link',{name:'BAItlas home'}).click();
   await expect(page).toHaveURL('/');
   await expect(page.locator('.directory-card')).toHaveCount(2);
+  expect(await logo.evaluate(img=>img.getBoundingClientRect().width)).toBe(projectWidth);
 });
 
 test('legacy home links reach the new project routes while retired paths return 404',async({page,request})=>{
@@ -1196,22 +1197,50 @@ test('world markers open projects and cover insets stay at 18% width',async({pag
   await expect(card.locator('.directory-card-meta')).toHaveText('Feb 2026');
   await expect(card.locator('.directory-cover')).toHaveAttribute('src',/day1_emory_06/);
   await card.focus();
+  const active=page.locator('.world-point.highlighted');
+  await expect(active).toHaveAttribute('href','202602_big_bend/');
   await expect(card).toHaveCSS('outline-color','rgb(56, 94, 89)');
   const inset=card.locator('.directory-inset');
   await expect(inset).toBeVisible();
   await card.blur();
   await inset.hover({force:true});
   await expect(card).toHaveCSS('outline-style','solid');
+  await expect(card).toHaveCSS('outline-offset','4px');
+  await expect(active).toHaveAttribute('href','202602_big_bend/');
+  expect(await card.evaluate(link=>{
+    const row=link.closest('.directory-row').getBoundingClientRect();
+    const box=link.getBoundingClientRect();
+    return Math.min(box.left-row.left,box.top-row.top,row.right-box.right,row.bottom-box.bottom);
+  })).toBeGreaterThanOrEqual(6);
   await expect.poll(()=>page.locator('.directory-image img,.world-map img').evaluateAll(images=>
     images.every(img=>img.naturalWidth>0))).toBe(true);
   expect((await inset.boundingBox()).width).toBeCloseTo((await card.boundingBox()).width*.18,1);
   await expect(inset).toHaveCSS('border-radius','6px');
   await expect(inset).toHaveCSS('border','2px solid rgb(247, 245, 238)');
+  await page.screenshot({path:testInfo.outputPath('hover.png'),fullPage:true});
+  await page.locator('.directory-card').first().hover();
+  await expect(active).toHaveAttribute('href','lewis_and_clark_expedition/');
   await page.mouse.move(0,0);
+  await expect(active).toHaveCount(0);
   await page.screenshot({path:testInfo.outputPath('directory.png'),fullPage:true});
   for(const [id,url] of [['202602_big_bend',bigBend],['lewis_and_clark_expedition',lewis]]){
     await page.locator(`.world-point[href="${id}/"]`).click();
     await expect(page).toHaveURL(url);
     await page.goto('/');
+  }
+});
+
+test('world map keeps its proportions and reserves the second heading',async({page},testInfo)=>{
+  await page.goto('/');
+  const map=page.locator('.world-map');
+  for(const [width,height] of [[1600,900],[1920,1080],[1280,720],[390,844],[320,568],[667,375]]){
+    await page.setViewportSize({width,height});
+    await expect(page.locator('.directory-section h2').nth(1)).toBeInViewport({ratio:1});
+    const box=await map.boundingBox();
+    expect(box.width/box.height).toBeCloseTo(382/143,2);
+    if(width===1600){
+      expect(box.width).toBeGreaterThan(1300);
+      await page.screenshot({path:testInfo.outputPath('wide.png')});
+    }
   }
 });
