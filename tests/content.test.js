@@ -172,7 +172,7 @@ test('directory configuration keeps the requested project rows',async()=>{
  const invalid=structuredClone(catalog);invalid[0].home.anchor=[200,30];
  assert.throws(()=>validateDirectory(config,invalid),/Invalid coordinate/);
  const thumbnail=mapThumbnail({bounds:[[-2,-2],[2,2]]},[{properties:{kind:'route',color:'#a35d3d'},geometry:{type:'LineString',coordinates:[[-1,-1],[1,1]]}}]);
- assert.match(thumbnail,/polyline/);
+ assert.doesNotMatch(thumbnail,/polyline|#a35d3d/);
 });
 test('About is embedded in its page from sanitized Markdown with site-relative links',async()=>{
  const source=await readFile(new URL('data/pages/about.md',root),'utf8');
@@ -217,6 +217,9 @@ test('dist contains every runtime asset without source-directory paths',async()=
   const base=`dist/resources/projects/${id}/`;
   assert.deepEqual((await readdir(new URL(base,root))).sort(),['images','maps','project.json','thumbnail.svg']);
   const {map,cards,notes,features,timeline}=await json(base+'project.json');
+  const inset=await readFile(new URL(base+'thumbnail.svg',root),'utf8');
+  assert.doesNotMatch(inset,/<text|<circle/);
+  if(map.atlas)assert.match(inset,/data:image\/webp;base64,/);
   assert.equal(features.type,'FeatureCollection');
   assert.equal(timeline.length,metadata.category==='Read'?11:0);
   for(const asset of [map.basemap,...[...Object.values(cards),notes].flatMap(html=>[...html.matchAll(/src="([^"]+)"/g)].map(match=>match[1]))]){

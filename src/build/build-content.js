@@ -8,7 +8,7 @@ import {randomUUID} from 'node:crypto';
 import {yaml,markdown} from './content-utils.js';
 import {validateContent} from './validate.js';
 import {prepareBasemap,serializeBasemap} from './build-map.js';
-import {validateDirectory,mapThumbnail} from './catalog.js';
+import {validateDirectory,mapThumbnail,atlasThumbnail} from './catalog.js';
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const projectsDir=path.join(root,'data/projects');
 const dist=path.join(root,'dist');
@@ -61,9 +61,7 @@ for(const entry of (await readdir(projectsDir,{withFileTypes:true})).sort((a,b)=
     await access(path.join(dir,photo));
     runtimeAssets.add(photo);
   }
-  let washes=[];
   if(map.basemap==='atlas'){
-    if(terrain.overview?.washes)washes=JSON.parse(await read(path.join(dir,'base',terrain.overview.washes))).features;
     const {bounds,insets=[],legend=[]}=terrain;
     for(const {role,label,symbol} of legend){
       if(!Object.hasOwn(colors,role)||typeof label!=='string'||!label.trim()||
@@ -88,7 +86,7 @@ for(const entry of (await readdir(projectsDir,{withFileTypes:true})).sort((a,b)=
     runtimeAssets.add(relative);
   }
   timeline.events.sort((a,b)=>a.date.localeCompare(b.date));
-  output.push({id,project,sources:sources.sources,map,basemap,timeline:timeline.events,features:{type:'FeatureCollection',features},cards,notes,days,runtimeAssets,dir,washes});
+  output.push({id,project,sources:sources.sources,map,basemap,timeline:timeline.events,features:{type:'FeatureCollection',features},cards,notes,days,runtimeAssets,dir});
 }
 const published=output.filter(item=>!item.project.draft);
 validateDirectory(directory,published.map(item=>item.project));
@@ -122,7 +120,10 @@ for(const item of published) {
   await preparePhotos(item,dest,version);
   const payload={project:item.project,sources:item.sources,map:item.map,features:item.features,timeline:item.timeline,cards:item.cards,notes:item.notes};
   await writeFile(path.join(dest,'project.json'),JSON.stringify(payload,null,2)+'\n');
-  await writeFile(path.join(dest,'thumbnail.svg'),mapThumbnail(item.map,item.features.features,item.basemap.features,item.washes));
+  const thumbnail=item.map.atlas
+    ? await atlasThumbnail(item.map,item.features.features,item.basemap.features,path.join(item.dir,'base/atlas/overview.webp'))
+    : mapThumbnail(item.map,item.features.features,item.basemap.features);
+  await writeFile(path.join(dest,'thumbnail.svg'),thumbnail);
   await mkdir(path.join(dest,'maps'),{recursive:true});
   await writeFile(path.join(dest,'maps/basemap.geojson'),serializeBasemap(item.basemap));
   for(const relative of item.runtimeAssets) {

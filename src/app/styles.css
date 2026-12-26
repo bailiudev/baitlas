@@ -133,7 +133,7 @@ body[data-page="home"] .site-footer{display:none}
 .directory-image{position:relative;display:block;aspect-ratio:16/9;background:var(--paper)}
 .directory-image img{display:block;width:100%;height:100%;object-fit:contain}
 .directory-image .directory-cover{object-fit:cover}
-.directory-cover:not([hidden]) + .directory-inset{position:absolute;bottom:5%;right:3%;width:25%;height:auto;aspect-ratio:1;border:1px solid var(--paper);pointer-events:none}
+.directory-cover:not([hidden]) + .directory-inset{position:absolute;bottom:8px;right:8px;width:18%;height:auto;aspect-ratio:1;border:2px solid var(--paper);border-radius:6px;pointer-events:none}
 .directory-card-title{display:block;margin:10px 7px 3px;font:600 18px/1.25 var(--sans);color:var(--ink)}
 .directory-card-meta{display:block;margin-inline:7px;font-size:13px;line-height:1.5;color:var(--muted)}
 .directory-empty{padding:40px 0;color:var(--muted)}

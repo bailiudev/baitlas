@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import {simplify} from '@turf/simplify';
 import {coordinate} from './validate.js';
 
@@ -22,8 +23,8 @@ export function validateDirectory(config, projects) {
   return config;
 }
 
-// Fit geographic features into a square without stretching the park or route.
-export function mapThumbnail(map,features,base=[],washes=[]) {
+// Fit geographic features into a square without stretching the region.
+export function mapThumbnail(map,features,base=[]) {
   const [[west,south],[east,north]]=map.bounds;
   const aspect=Math.cos((north+south)*Math.PI/360);
   const scale=88/Math.max((east-west)*aspect,north-south);
@@ -39,19 +40,32 @@ export function mapThumbnail(map,features,base=[],washes=[]) {
     }).join('');
   }
   const regions=features.filter(f=>f.properties.kind==='region');
-  let layers;
-  if(map.atlas && regions.length){
-    const colors=map.atlas.colors;
-    const park=regions.map(shape).join('');
-    layers=`<clipPath id="park"><path d="${park}"/></clipPath>
-      <path d="${park}" fill="${safe(colors.plain)}" stroke="#b6a787"/>
-      <g clip-path="url(#park)">${washes.map(f=>`<path d="${shape(f)}" fill="${safe(colors[f.properties.role])}"/>`).join('')}</g>`;
-  }else{
-    const land=base.filter(f=>f.properties.kind==='land').map(shape).join('');
-    const routes=features.filter(f=>f.properties.kind==='route');
-    layers=(land?`<rect width="100" height="100" fill="#bcd2d8"/><path d="${land}" fill="#e6dfbe" fill-rule="evenodd"/>`:'')
-      +regions.map(f=>`<path d="${shape(f)}" fill="${safe(f.properties.color)}" opacity=".4"/>`).join('')
-      +routes.map(f=>`<polyline points="${f.geometry.coordinates.map(xy).join(' ')}" fill="none" stroke="${safe(f.properties.color)}" stroke-width="3" stroke-linejoin="round"/>`).join('');
-  }
+  const land=base.filter(f=>f.properties.kind==='land').map(shape).join('');
+  const layers=(land?`<rect width="100" height="100" fill="#bcd2d8"/><path d="${land}" fill="#e6dfbe" fill-rule="evenodd"/>`:'')
+    +regions.map(f=>`<path d="${shape(f)}" fill="${safe(f.properties.color)}" opacity=".4"/>`).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#f7f5ee"/>${layers}</svg>`;
+}
+
+// Reuse the shaded, unlabeled overview. Match the map's Mercator projection
+// so the park boundary and river stay aligned with the terrain at any size.
+export async function atlasThumbnail(map,features,base,overview){
+  const [west,south,east,north]=map.atlas.bounds;
+  const merc=lat=>Math.asinh(Math.tan(lat*Math.PI/180));
+  const x=lon=>(lon-west)/(east-west);
+  const y=lat=>(merc(north)-merc(lat))/(merc(north)-merc(south));
+  const [[left,bottom],[right,top]]=map.bounds;
+  const side=Math.min(1,Math.max(x(right)-x(left),y(bottom)-y(top))/.82);
+  const start=center=>Math.max(0,Math.min(1-side,center-side/2))*1000;
+  const view=[start((x(left)+x(right))/2),start((y(top)+y(bottom))/2),side*1000,side*1000];
+  const xy=([lon,lat])=>Math.round(x(lon)*1000)+','+Math.round(y(lat)*1000);
+  const outlines=features.filter(f=>f.properties.kind==='region').map(f=>
+    `<polygon points="${f.geometry.coordinates[0].map(xy).join(' ')}"/>`);
+  const rivers=base.filter(f=>f.properties.kind==='river').map(f=>
+    `<polyline points="${f.geometry.coordinates.map(xy).join(' ')}"/>`);
+  const terrain=await sharp(overview).resize(300,300,{fit:'fill'}).webp({quality:90}).toBuffer();
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view.join(' ')}" fill="none">
+    <image width="1000" height="1000" href="data:image/webp;base64,${terrain.toString('base64')}"/>
+    <g stroke="#b8aa8a" stroke-width="4">${outlines.join('')}</g>
+    <g stroke="#86abb5" stroke-width="8" stroke-linejoin="round">${rivers.join('')}</g>
+  </svg>`;
 }
