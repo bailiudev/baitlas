@@ -1211,16 +1211,18 @@ test('info cards share title typography and keep trail times in the body',async(
   if(!isMobile)expect(await typography('.chapter-note h2')).toEqual(standard);
 });
 
-test('world markers open projects and cover insets stay at 18% width',async({page},testInfo)=>{
+test('decorative world markers and responsive cover insets leave cards clickable',async({page},testInfo)=>{
   await page.goto('/');
-  await expect(page.locator('.world-point')).toHaveCount(2);
+  const map=page.locator('.world-map');
+  await expect(map).toHaveAttribute('aria-hidden','true');
+  await expect(map).toHaveCSS('pointer-events','none');
+  await expect(map.locator('a')).toHaveCount(0);
+  await expect(map.locator('.world-tile').first().locator('.world-point')).toHaveCount(2);
   const card=page.locator('.directory-card[data-project-id="202602_big_bend"]');
   await expect(card.locator('.directory-card-title')).toHaveText('#20 Big Bend');
   await expect(card.locator('.directory-card-meta')).toHaveText('Feb 2026');
   await expect(card.locator('.directory-cover')).toHaveAttribute('src',/day1_emory_06/);
   await card.focus();
-  const active=page.locator('.world-point.highlighted');
-  await expect(active).toHaveAttribute('href','202602_big_bend/');
   await expect(card).toHaveCSS('outline-color','rgb(56, 94, 89)');
   const inset=card.locator('.directory-inset');
   await expect(inset).toBeVisible();
@@ -1228,7 +1230,6 @@ test('world markers open projects and cover insets stay at 18% width',async({pag
   await inset.hover({force:true});
   await expect(card).toHaveCSS('outline-style','solid');
   await expect(card).toHaveCSS('outline-offset','4px');
-  await expect(active).toHaveAttribute('href','202602_big_bend/');
   expect(await card.evaluate(link=>{
     const row=link.closest('.directory-row').getBoundingClientRect();
     const box=link.getBoundingClientRect();
@@ -1236,33 +1237,48 @@ test('world markers open projects and cover insets stay at 18% width',async({pag
   })).toBeGreaterThanOrEqual(6);
   await expect.poll(()=>page.locator('.directory-image img,.world-map img').evaluateAll(images=>
     images.every(img=>img.naturalWidth>0))).toBe(true);
-  expect((await inset.boundingBox()).width).toBeCloseTo((await card.boundingBox()).width*.18,1);
+  expect((await inset.boundingBox()).width).toBeCloseTo(Math.max(36,Math.min(54,(await card.boundingBox()).width*.18)),1);
   await expect(inset).toHaveCSS('border-radius','6px');
   await expect(inset).toHaveCSS('border','2px solid rgb(247, 245, 238)');
   await page.screenshot({path:testInfo.outputPath('hover.png'),fullPage:true});
   await page.locator('.directory-card').first().hover();
-  await expect(active).toHaveAttribute('href','lewis_and_clark_expedition/');
   await page.mouse.move(0,0);
-  await expect(active).toHaveCount(0);
   await page.screenshot({path:testInfo.outputPath('directory.png'),fullPage:true});
   for(const [id,url] of [['202602_big_bend',bigBend],['lewis_and_clark_expedition',lewis]]){
-    await page.locator(`.world-point[href="${id}/"]`).click();
+    await page.locator(`.directory-card[href="${id}/"]`).click();
     await expect(page).toHaveURL(url);
     await page.goto('/');
   }
 });
 
-test('world map keeps its proportions and reserves the second heading',async({page},testInfo)=>{
+test('the map drifts at 10px/s and dates align across responsive rows',async({page})=>{
+  await page.route('**/resources/directory.json*',route=>route.fulfill({json:{}}));
+  await page.route('**/resources/projects.json*',async route=>{
+    const [park,history]=await (await route.fetch()).json();
+    const extra=Array.from({length:12},(_,i)=>({...park,id:'sample-'+i}));
+    await route.fulfill({json:[history,park,...extra]});
+  });
   await page.goto('/');
-  const map=page.locator('.world-map');
-  for(const [width,height] of [[1600,900],[1920,1080],[1280,720],[390,844],[320,568],[667,375]]){
+  const track=page.locator('.world-track');
+  await expect(track).toBeVisible();
+  await page.evaluate(()=>document.fonts.ready);
+  for(const [width,height,cardWidth] of [[390,844,160.91],[844,390,224.4],[768,1024,216.8],[1440,900,284],[3440,1440,340]]){
     await page.setViewportSize({width,height});
-    await expect(page.locator('.directory-section h2').nth(1)).toBeInViewport({ratio:1});
-    const box=await map.boundingBox();
-    expect(box.width/box.height).toBeCloseTo(382/143,2);
-    if(width===1600){
-      expect(box.width).toBeGreaterThan(1300);
-      await page.screenshot({path:testInfo.outputPath('wide.png')});
-    }
+    await expect(track).toHaveCSS('animation-duration',height/5+'s');
+    expect(await track.evaluate(el=>el.offsetWidth)).toBe(2*height);
+    const row=page.locator('.directory-row');
+    const boxes=await row.locator('.directory-card').evaluateAll(cards=>cards.map(card=>{
+      const {left,width}=card.getBoundingClientRect();
+      const title=card.querySelector('.directory-card-title');
+      const lines=title.getBoundingClientRect().height/parseFloat(getComputedStyle(title).lineHeight);
+      return {left,width,lines,date:card.querySelector('.directory-card-meta').getBoundingClientRect().top};
+    }));
+    expect(boxes[0].width).toBeCloseTo(cardWidth,1);
+    expect(boxes[0].lines).toBeCloseTo(2,2);
+    expect(boxes[0].date).toBe(boxes[1].date);
+    if(width===390)expect((width-boxes[2].left)/boxes[2].width).toBeCloseTo(.2,3);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
   }
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect(track).toHaveCSS('animation-name','none');
 });

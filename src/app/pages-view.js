@@ -7,33 +7,31 @@ export const inCollection=(project,collection)=>project.category.toLowerCase()==
 function worldMap(projects){
   const points=projects.filter(p=>p.home?.anchor).map(p=>{
     const [x,y]=worldPosition(p.home.anchor);
-    const name=h(p.home.title||p.title);
-    return `<a class="world-point" data-anchor-id="${h(p.id)}" href="${h(projectURL(p))}" aria-label="${name}" title="${name}"
-      style="left:${100*x}%;top:${100*y}%"></a>`;
+    return `<span class="world-point" style="left:${100*x}%;top:${100*y}%"></span>`;
   });
-  return points.length?`<nav class="world-map" aria-label="Projects by location">
-    <img src="${h(versionedAsset('resources/world.webp'))}" alt="" width="${world.width*10}" height="${world.height*10}">
-    ${points.join('')}
-  </nav>`:'';
+  return `<div class="world-map" aria-hidden="true"><div class="world-track">
+    <div class="world-tile">
+      <img src="${h(versionedAsset('resources/world.webp'))}" alt="">
+      ${points.join('')}
+    </div>
+  </div></div>`;
 }
 
-// Reserve the first row and the next heading, including wrapped captions.
-// Only change width: the map image always uses its intrinsic aspect ratio.
-function fitWorldMap(container){
-  const map=container.querySelector('.world-map');
-  const [first,second]=container.querySelectorAll('.directory-section');
-  if(!map||!first)return;
-  const end=second?.querySelector('.directory-row-head')??first;
+function fitWorldMap(map){
+  const track=map.firstElementChild;
+  const tile=track.firstElementChild;
   function fit(){
-    const reserved=end.getBoundingClientRect().bottom+scrollY-map.getBoundingClientRect().height;
-    const height=Math.max(90,innerHeight-reserved-11);
-    map.style.maxWidth=height*world.width/world.height+'px';
+    const width=map.clientHeight*world.width/world.height;
+    if(!width)return;
+    track.style.width=width+'px';
+    track.style.animationDuration=width/10+'s';
+    // Allow for the initial offset and a full tile of leftward travel.
+    const count=Math.ceil(map.clientWidth/width)+3;
+    while(track.childElementCount<count)track.append(tile.cloneNode(true));
+    while(track.childElementCount>count)track.lastElementChild.remove();
   }
   fit();
-  const observer=new ResizeObserver(fit);
-  observer.observe(first);
-  observer.observe(end);
-  addEventListener('resize',fit);
+  new ResizeObserver(fit).observe(map);
 }
 
 function card(project){
@@ -59,20 +57,8 @@ export function renderCollection(container,catalog,config={}) {
   let collections=Array.isArray(config.collections)?config.collections:[];
   if(!collections.length)collections=[{id:'all',title:'All projects',projects:catalog.map(p=>p.id)}];
   const rows=collections.map(collection=>({collection,projects:[...new Set(collection.projects||[])].map(id=>byId.get(id)).filter(Boolean)})).filter(item=>item.projects.length);
-  container.innerHTML=`<div class="directory-page">${worldMap(catalog)}${rows.map(({collection,projects})=>row(collection,projects)).join('')||'<p class="directory-empty">Projects are on their way.</p>'}</div>`;
-  fitWorldMap(container);
-  const points=new Map([...container.querySelectorAll('.world-point')].map(point=>[point.dataset.anchorId,point]));
-  let hovered,focused;
-  function highlight(){
-    const current=hovered??focused;
-    for(const [id,point] of points)point.classList.toggle('highlighted',id===current);
-  }
-  for(const link of container.querySelectorAll('.directory-card')){
-    link.addEventListener('pointerenter',()=>{hovered=link.dataset.projectId;highlight();});
-    link.addEventListener('pointerleave',()=>{hovered=undefined;highlight();});
-    link.addEventListener('focus',()=>{focused=link.dataset.projectId;highlight();});
-    link.addEventListener('blur',()=>{focused=undefined;highlight();});
-  }
+  container.innerHTML=`${worldMap(catalog)}<div class="directory-page">${rows.map(({collection,projects})=>row(collection,projects)).join('')||'<p class="directory-empty">Projects are on their way.</p>'}</div>`;
+  fitWorldMap(container.querySelector('.world-map'));
   for(const image of container.querySelectorAll('.directory-image img')){
     image.addEventListener('error',()=>{image.hidden=true;});
     if(image.complete&&!image.naturalWidth)image.hidden=true;
