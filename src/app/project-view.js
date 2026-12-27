@@ -449,6 +449,28 @@ export function renderProject(container,data) {
   map.map.on('dragstart',()=>{cameraMode='free';});
   element.addEventListener('wheel',()=>{cameraMode='free';},{passive:true});
   element.addEventListener('pointerdown',()=>{cameraMode='free';});
+  // History navigation can restore :hover without any pointer movement.
+  function enableHover(event){
+    root.classList.toggle('pointer-hover',event.pointerType!=='touch');
+  }
+  function clearHover(){
+    root.classList.remove('pointer-hover');
+    labels.clearHover();
+  }
+  function restoreMap(event){
+    if(!event.persisted)return;
+    clearHover();
+    // Photo cards are local to the visit and do not have a history entry.
+    if(trip&&overviewSelection.length&&!location.hash){
+      overviewSelection=[];
+      updateSelection();
+      refreshMap();
+    }
+  }
+  root.addEventListener('pointermove',enableHover);
+  root.addEventListener('pointerdown',enableHover);
+  window.addEventListener('pagehide',clearHover);
+  window.addEventListener('pageshow',restoreMap);
   const resize=new ResizeObserver(layout);
   resize.observe(root);
   const initialScroll=noteContent.scrollTop;
@@ -459,6 +481,10 @@ export function renderProject(container,data) {
   window.addEventListener('hashchange',readLocation);
   return {destroy(){
     window.removeEventListener('hashchange',readLocation);
+    root.removeEventListener('pointermove',enableHover);
+    root.removeEventListener('pointerdown',enableHover);
+    window.removeEventListener('pagehide',clearHover);
+    window.removeEventListener('pageshow',restoreMap);
     resize.disconnect();
     profile?.destroy();
     footer?.destroy();

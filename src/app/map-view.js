@@ -86,7 +86,7 @@ export function createMap(element,data,{onChapter,onPhoto}) {
       weight:active&&outline?feature.properties.style.width+2*hoverOutline:weight
     }));
     if(!outline){
-      layer.on('mouseover',()=>map.fire('trailhover',{id:owner.id,active:true}));
+      layer.on('mousemove',()=>map.fire('trailhover',{id:owner.id,active:true}));
       layer.on('mouseout',()=>map.fire('trailhover',{id:owner.id,active:false}));
     }
   }

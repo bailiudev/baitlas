@@ -296,16 +296,16 @@ body[data-page="home"] main{max-width:none;padding:0}
   padding:2px 6px;border:1px solid white;border-radius:5px;
 }
 a.day-label{pointer-events:auto;text-decoration:none;cursor:pointer}
-a.day-label:is(:hover,:active,:focus-visible){background:var(--atlas-interactiveHover);outline:none}
+a.day-label:is(.pointer-hover :hover,:active,:focus-visible){background:var(--atlas-interactiveHover);outline:none}
 .atlas-chapters circle{fill:rgb(var(--marker-rgb));stroke:var(--atlas-paper);stroke-width:1.5}
 .trail-anchor{pointer-events:visibleFill;cursor:pointer}
-.drive-dot:is(:hover,:focus-visible,.selected) svg{color:var(--atlas-interactiveHover,var(--canvas-ink))}
+.drive-dot:is(.pointer-hover :hover,:focus-visible,.selected) svg{color:var(--atlas-interactiveHover,var(--canvas-ink))}
 /* Separate pointer tolerance from the painted one-pixel line. */
 .leader-hit{fill:none;stroke:transparent;stroke-width:8;pointer-events:visibleStroke;cursor:pointer}
 .map-labels .map-leader,.drive-dot .map-leader{
   stroke:var(--leader-color,currentColor);stroke-width:var(--leader-width,1px);pointer-events:none
 }
-.map-labels .map-leader.highlighted,.drive-dot:is(:hover,:focus-visible,.selected) .map-leader{
+.map-labels .map-leader.highlighted,.drive-dot:is(.pointer-hover :hover,:focus-visible,.selected) .map-leader{
   stroke:var(--atlas-interactiveHover,var(--canvas-ink))
 }
 .atlas-chapters .map-label-button{

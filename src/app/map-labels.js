@@ -127,6 +127,9 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
     entry.line.classList.toggle('highlighted',active);
     view.highlightTrail(entry.id,active);
   }
+  function clearHover(){
+    for(const entry of entries)if(entry.active)highlight(entry,false);
+  }
   function trackHover({id,active}){
     highlight(entries.find(entry=>entry.trail&&entry.id===id),active);
   }
@@ -152,8 +155,9 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
   document.fonts.addEventListener('loadingdone',schedule);
   map.on('move zoom resize zoomend moveend', schedule);
   return {
+    clearHover,
     set(items,dayLabels=[]) {
-      for(const entry of entries)if(entry.active)highlight(entry,false);
+      clearHover();
       leaders.replaceChildren();
       container.replaceChildren(leaders);
       days=dayLabels.map(point=>{
@@ -217,10 +221,10 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
           dot.innerHTML=`<rect x="-${trailRadius}" y="-${trailRadius}" width="${2*trailRadius}" height="${2*trailRadius}" fill="transparent"/>`;
           for(const target of [dot,hit])target.addEventListener('click',()=>button.click());
           for(const target of [button,dot,hit]){
-            target.addEventListener('mouseenter',()=>highlight(entry,true));
-            target.addEventListener('mouseleave',()=>highlight(entry,false));
+            target.addEventListener('pointermove',event=>highlight(entry,event.pointerType!=='touch'));
+            target.addEventListener('pointerleave',()=>highlight(entry,false));
           }
-          button.addEventListener('focus',()=>highlight(entry,true));
+          button.addEventListener('focus',()=>highlight(entry,button.matches(':focus-visible')));
           button.addEventListener('blur',()=>highlight(entry,false));
         }
         return entry;

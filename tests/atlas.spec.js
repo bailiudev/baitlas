@@ -956,6 +956,35 @@ test('hiking map loads local typefaces and separates geographic and trip labels'
   expect(loaded).toEqual(expect.arrayContaining(['Source Serif 4 400','Inter 600','Inter 400']));
 });
 
+test('hiking Back clears trail and marker ink until the next interaction',async({page,isMobile})=>{
+  await openCanvas(page,bigBend);
+  const trail=page.locator('.trail-label[data-chapter="lost_mine"]');
+  const marker=page.locator('.drive-dot[aria-label="Open Chisos Mountains"]');
+  const day='rgb(191, 129, 114)',ink='rgb(53, 75, 64)';
+  const activate=target=>isMobile?target.tap():target.click();
+  await activate(marker);
+  await expect(marker).toHaveAttribute('aria-pressed','true');
+  await activate(trail);
+  await expect(page).toHaveURL(bigBend+'lost_mine/');
+  await page.goBack();
+  await expect(page).toHaveURL(bigBend);
+  await expect(trail.locator('strong')).toHaveCSS('color',day);
+  await expect(page.locator('.trail-leader').nth(1)).toHaveCSS('stroke',day);
+  await expect(marker.locator('path')).toHaveCSS('fill',day);
+  if(!isMobile){
+    await trail.hover();
+    await expect(trail.locator('strong')).toHaveCSS('color',ink);
+    await page.mouse.move(0,0);
+  }
+  await activate(marker);
+  await expect(marker.locator('path')).toHaveCSS('fill',ink);
+  // Exercise a cached return even when the test browser disables bfcache.
+  await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+  await expect(marker).toHaveAttribute('aria-pressed','false');
+  await expect(marker.locator('line')).toHaveCSS('stroke',day);
+  await expect(page.locator('.trip-note')).toBeVisible();
+});
+
 test('hiking leaders, icons and trail text share hover ink without changing geometry',async({page})=>{
   await openCanvas(page,bigBend);
   const trail=page.locator('.trail-label[data-chapter="lost_mine"]');
