@@ -152,7 +152,7 @@ export function createMap(element,data,{onChapter,onPhoto}) {
   }
   const photoMinZoom=config.photoMinZoom??14;
   const projectMax=coords=>map.project(latLng(coords),zoom.max);
-  const trails=(config.chapters||[]).filter(c=>config.subpages&&featureById.get(c.places[0])?.properties.icon);
+  const trails=(config.chapters||[]).filter(c=>config.subpages&&featureById.get(c.places[0])?.properties.category==='Trail');
   const anchors=trails.map(c=>projectMax(c.anchor));
   const stops=rankPhotoStops(
     photoFeatures.map(f=>({id:f.properties.id,...projectMax(f.geometry.coordinates)})),

@@ -1,5 +1,6 @@
 import {sharedAnchor} from './hiking-route.js';
 
+export const trailRadius=2;
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function crosses(a,b,c,d){
   const side=(p,q,r)=>(q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x);
@@ -32,6 +33,12 @@ const square=({x,y},r)=>({left:x-r,right:x+r,top:y-r,bottom:y+r});
 const padding=[6,0];
 const directions=[4,-4,0,8,2,-2,6,-6,3,-3,5,-5,1,-1,7,-7].map(i=>
   [Math.cos(i*Math.PI/8),Math.sin(i*Math.PI/8)]);
+
+// Intermediate bearings provide a second chance in a crowded cluster.
+const fineDirections=directions.map(([x,y])=>Math.atan2(y,x)+Math.PI/16)
+  .map(angle=>[Math.cos(angle),Math.sin(angle)]);
+
+const photoDirections=[...directions,...fineDirections];
 
 function intersects(r,a,b){
   if(Math.min(a.x,b.x)>r.right||Math.max(a.x,b.x)<r.left||
@@ -79,13 +86,14 @@ function iconPosition(point,space,reach=10){
   const nearby=nearbySegments(lane??point,routes,reach+38);
   const lengths=[...new Set([space.leader,16,20,24])];
   for(const gap of padding){
-    for(const length of lengths)for(const [dx,dy] of directions){
+    const angles=point.photo&&!gap?photoDirections:directions;
+    for(const length of lengths)for(const [dx,dy] of angles){
       const base=visualAnchor(point,lane,nearby,dx,dy,length,reach);
       if(!base||!inside(square(base,0),area))continue;
       const p={x:base.x+length*dx,y:base.y+length*dy};
       const box=square(p,11);
-      if(!inside(box,area)||occupied.some(r=>overlaps(box,r,gap)||intersects(r,base,p)))continue;
-      if(leaders.some(q=>distance(p,q)<25||clearance(p,q.base,q)<8||clearance(q,base,p)<8||
+      if(!inside(box,area)||occupied.some(r=>overlaps(box,r,gap||r.margin||0)||intersects(r,base,p)))continue;
+      if(leaders.some(q=>(!q.trail&&distance(p,q)<25)||clearance(p,q.base,q)<8||(!q.trail&&clearance(q,base,p)<8)||
         (gap&&crosses(base,p,q.base,q))))continue;
       if(nearby.some(([a,b,id])=>{
         if(clearance(p,a,b)<(gap?13:10))return true;
@@ -103,7 +111,43 @@ function iconPosition(point,space,reach=10){
   if(!point.photo&&point.route&&!lane&&reach===10)return iconPosition(point,space,32);
 }
 
+// A trail label owns its entire leader, from the mapped point to the
+// nearest side of the text. Try all directions before dropping the stats.
+function trailPosition(point,anchor,{area,occupied,leaders,routes,leader}){
+  const {x,y}=anchor;
+  const nearby=nearbySegments(anchor,routes,64);
+  // Fan out adjacent trails on opposite sides of their shared latitude.
+  const peer=occupied.find(r=>r!==anchor.box&&r.trail&&overlaps(r,square(anchor,point.variants[0].height),0));
+  const away=peer?Math.sign(y-(peer.top+peer.bottom)/2):0;
+  for(const variant of point.variants){
+    const {width:w,height:h}=variant;
+    if(w>area.right-area.left||h>area.bottom-area.top)continue;
+    for(const gap of padding){
+      const d=gap?leader*1.65:leader;
+      const sides=dy=>[[x+d,y+dy-h/2],[x-d-w,y+dy-h/2]];
+      const positions=away?sides(away*(h/2+6)):[];
+      positions.push(...sides(0),[x-w/2,y+d],[x-w/2,y-d-h]);
+      for(const dy of [h/2+5,-h/2-5,h,-h])positions.push(...sides(dy));
+      for(const dx of [-w*.25,-w*.75])positions.push([x+dx,y+d],[x+dx,y-d-h]);
+      for(const [cx,cy] of positions){
+        const left=clamp(cx,area.left,area.right-w),top=clamp(cy,area.top,area.bottom-h);
+        const box={left,top,right:left+w,bottom:top+h};
+        const side=x<=left||x>=box.right;
+        const end={base:anchor,trail:true,x:side?clamp(x,left,box.right):x,
+          y:side?top+h/2:clamp(y,top,box.bottom)};
+        if(distance(anchor,end)<(gap?leader:9)||distance(anchor,end)>64)continue;
+        if(occupied.some(r=>overlaps(box,r,gap)||r!==anchor.box&&!(r.trail&&inside(square(anchor,0),r))&&intersects(r,anchor,end)))continue;
+        if(leaders.some(q=>intersects(box,q.base,q)||crosses(anchor,end,q.base,q)))continue;
+        if(hitsRoute(box,routes))continue;
+        if(gap&&nearby.some(([a,b,id])=>id!==point.route&&crosses(anchor,end,a,b)&&clearance(anchor,a,b)>3))continue;
+        return {box,variant,end};
+      }
+    }
+  }
+}
+
 function labelPosition(point,anchor,space){
+  if(point.trail)return trailPosition(point,anchor,space);
   const {x,y}=anchor;
   const {area,occupied,leaders,routes}=space;
   const offset=point.icon?17:10;
@@ -244,6 +288,7 @@ export function layoutPoints({area,points,routes=new Map(),roads=[],leader=16}){
       }
       const anchor=point.icon?iconPosition(point,space):{x:point.x,y:point.y,box:square(point,4)};
       if(!anchor)continue;
+      if(point.trail)anchor.box={...square(point,trailRadius),trail:true};
       // Nearby fixed GPS dots may share space. Keep their labels independent.
       if(!point.icon){
         if(!inside(anchor.box,area)||area.obstacles?.some(r=>overlaps(anchor.box,r,0)))continue;
@@ -260,6 +305,7 @@ export function layoutPoints({area,points,routes=new Map(),roads=[],leader=16}){
       if(label){
         Object.assign(entry,label);
         occupied.push(label.box);
+        if(label.end)leaders.push(label.end);
       }
     }
     // Same-tier icons and names get first choice. Reserve badges before
@@ -280,7 +326,7 @@ export function layoutPoints({area,points,routes=new Map(),roads=[],leader=16}){
       const box=badgePosition(point,preview)??badgePosition(point,space);
       if(box){
         result.set(point.id,{box});
-        occupied.push(box);
+        occupied.push({...box,margin:0.6});
         preview.occupied.push(box);
       }
     }

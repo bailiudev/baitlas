@@ -127,3 +127,23 @@ test('river names can use unused footer space while clearing the legend',()=>{
   frame.obstacles=[{left:70,right:140,top:120,bottom:148}];
   assert.ok(!layoutPoints({area:frame,points:[river]}).has('river'));
 });
+
+test('trail leaders follow the selected text box and restore detail when space returns',()=>{
+  const point={id:'walk',x:10,y:15,trail:true,variants:[full,title,short]};
+  const fit=bottom=>layoutPoints({area:{...area,bottom},points:[point]}).get(point.id);
+  const compact=fit(30);
+  assert.equal(compact.variant,title);
+  assert.equal(compact.end.base,compact.anchor);
+  assert.equal(compact.end.x,compact.box.left);
+  assert.equal(compact.end.y,(compact.box.top+compact.box.bottom)/2);
+  assert.equal(fit(100).variant,full);
+});
+
+test('trail labels avoid tracks and leaders avoid intervening controls',()=>{
+  const point={id:'walk',x:35,y:68,trail:true,variants:[full,title]};
+  const routes=new Map([['road',[{x:50,y:64},{x:200,y:64}]]]);
+  const obstacle={left:40,right:51,top:48,bottom:90};
+  const {box,end}=layoutPoints({area:{...area,obstacles:[obstacle]},points:[point],routes}).get(point.id);
+  assert.ok(box.top>64||box.bottom<64);
+  assert.equal(end.x,point.x);
+});

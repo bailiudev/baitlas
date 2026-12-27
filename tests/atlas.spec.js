@@ -112,7 +112,7 @@ test('project navigation floats over map and canvas surfaces stay translucent',a
       await expect(page.locator('.leaflet-control-attribution,.leaflet-control-scale')).toHaveCount(0);
       await expect(page.getByRole('button',{name:'Map credits',exact:true})).toBeVisible();
       await expect(page.locator('img[src*="maps/atlas/"]').first()).toBeVisible();
-      await expect(page.locator('.atlas-chapters .trail-badge')).toHaveCount(3);
+      await expect(page.locator('.atlas-chapters .trail-anchor')).toHaveCount(3);
       await expect(page.locator('.atlas-chapters .map-label-button span')).toHaveText([
         '16.7 mi · 3,241 ft','5.1 mi · 1,150 ft','2.5 mi · 400 ft'
       ]);
@@ -383,7 +383,7 @@ test('mobile story defaults to one-third and the map refits to the available spa
 
   await page.setViewportSize({width:390,height:844});
   await openCanvas(page,bigBend);
-  await page.getByRole('button',{name:/Emory Peak loop/}).tap();
+  await page.getByRole('button',{name:/Emory Peak Loop/}).tap();
   expect(await heightRatio()).toBeCloseTo(1/3,2);
   await expect(page.locator('.trip-note')).toContainText('Overall a super nice trail!');
   const defaultScale=await reliefWidth(page);
@@ -470,7 +470,7 @@ test('Big Bend zoom keeps photo markers separated and restores the overview',asy
   page.on('pageerror',error=>errors.push(error.message));
   const names=()=>dots.evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-label')).sort());
   const overview=await names();
-  const geometry=()=>page.locator('.drive-dot,.trail-badge,.map-label-button,.day-label,.atlas-label span').evaluateAll(nodes=>
+  const geometry=()=>page.locator('.drive-dot,.trail-anchor,.map-label-button,.day-label,.atlas-label span').evaluateAll(nodes=>
     nodes.filter(n=>getComputedStyle(n).visibility==='visible').map(n=>{
       const {x,y,width,height}=n.getBoundingClientRect();
       return [n.getAttribute('aria-label')||n.innerText||n.dataset.chapterAnchor,x,y,width,height];
@@ -509,7 +509,7 @@ test('Big Bend zoom keeps photo markers separated and restores the overview',asy
   await expect(trails).toHaveCount(3);
   for(const length of await trails.evaluateAll(lines=>lines.map(l=>l.getTotalLength()))){
     expect(length).toBeGreaterThan(15.99);
-    expect(length).toBeLessThanOrEqual(24.01);
+    expect(length).toBeLessThanOrEqual(64.01);
   }
   expect(Math.max(...before.lengths)).toBeLessThanOrEqual(24.01);
   const scale=await reliefWidth(page);
@@ -553,9 +553,8 @@ test('Big Bend roadside photos replace the story in place',async({page},testInfo
   expect(initial).toBeGreaterThan(0);
   expect(initial).toBeLessThanOrEqual(15);
   await expect(dots.locator('svg [fill-rule="evenodd"]')).toHaveCount(initial);
-  for(const icon of [dots.first(),page.locator('.trail-badge').first()]){
-    await expect(icon.locator('path')).toHaveCount(1);
-    const glyph=icon.locator('path[fill-rule="evenodd"]');
+  await expect(page.locator('.trail-anchor path')).toHaveCount(0);
+  for(const glyph of [dots.first().locator('path[fill-rule="evenodd"]'),page.locator('.trail-anchor circle').first()]){
     await expect(glyph).toHaveCSS('fill',/rgb\(191, 129, 114\)|rgb\(114, 145, 170\)/);
     await expect(glyph).toHaveCSS('stroke','rgb(255, 255, 255)');
   }
@@ -628,7 +627,7 @@ test('Emory Peak Loop refits as the available map height changes',async({page})=
 
   await page.setViewportSize({width:1037,height:620});
   await openCanvas(page,bigBend);
-  await page.getByRole('button',{name:/Emory Peak loop/}).click();
+  await page.getByRole('button',{name:/Emory Peak Loop/}).click();
   await expect(page.locator('img[src*="atlas/inset-0.webp"]')).toBeVisible();
   const smallScale=await reliefWidth(page);
 
@@ -843,14 +842,29 @@ test('Big Bend keeps primary names and hit areas clear on compact screens',async
       const visible=selector=>[...document.querySelectorAll(selector)].filter(el=>
         el.getClientRects().length&&getComputedStyle(el).visibility==='visible');
       const buttons=visible('.map-label-button');
-      if(buttons.length!==3||visible('.trail-badge').length!==3)return false;
+      if(buttons.length!==3||visible('.trail-anchor').length!==3)return false;
       if(visible('.day-label').length!==2)return false;
-      const boxes=visible('.map-label-button,.trail-badge,.drive-dot,.day-label,.atlas-label span').map(el=>el.getBoundingClientRect());
+      const boxes=visible('.map-label-button,.trail-anchor,.drive-dot,.day-label,.atlas-label span').map(el=>el.getBoundingClientRect());
       const controls=visible('#map-notes,.leaflet-control-zoom,.legend-open,.terrain-item,.credits-toggle').map(el=>el.getBoundingClientRect());
       return boxes.every((a,i)=>a.left>=0&&a.top>=0&&a.right<=innerWidth&&a.bottom<=innerHeight&&
         [...boxes.slice(i+1),...controls].every(b=>a.right<=b.left||a.bottom<=b.top||a.left>=b.right||a.top>=b.bottom));
     })).toBe(true);
   }
+});
+
+test('a compact trail keeps its link and restores stats when space returns',async({page})=>{
+  await page.setViewportSize({width:320,height:568});
+  await openCanvas(page,bigBend);
+  const trail=page.locator('.trail-label[data-chapter="lost_mine"]');
+  await expect(trail).toBeVisible();
+  await expect(trail.locator('span')).toBeHidden();
+  await page.setViewportSize({width:820,height:1180});
+  await expect(trail.locator('span')).toBeVisible();
+  await expect(trail.locator('span')).toHaveText('5.1 mi · 1,150 ft');
+  await page.setViewportSize({width:320,height:568});
+  await expect(trail.locator('span')).toBeHidden();
+  await trail.click();
+  await expect(page).toHaveURL(new RegExp(bigBend+'lost_mine/'));
 });
 
 test('the story and preview work before the map, originals require activation',async({page})=>{
@@ -902,7 +916,7 @@ test('a failed original keeps the preview and the article scroll position',async
 test('selecting and clearing a roadside photo leaves every icon and leader in place',async({page})=>{
   await openCanvas(page,bigBend);
   const dots=page.locator('.drive-dot');
-  const geometry=()=>page.locator('.drive-dot,.trail-badge,.trail-leader,.drive-dot line,.map-label-button')
+  const geometry=()=>page.locator('.drive-dot,.trail-anchor,.trail-leader,.drive-dot line,.map-label-button')
     .evaluateAll(nodes=>nodes.map(n=>{
       const {x,y,width,height}=n.getBoundingClientRect();
       return [n.getAttribute('aria-label'),x,y,width,height];
@@ -930,8 +944,9 @@ test('hiking map loads local typefaces and separates geographic and trip labels'
   await expect(geographic).toHaveCSS('color','rgb(131, 121, 105)');
   for(const label of [title,stats]){
     await expect(label).toHaveCSS('font-family',/^Inter/);
-    await expect(label).toHaveCSS('color','rgb(73, 70, 62)');
   }
+  await expect(title).toHaveCSS('color','rgb(73, 70, 62)');
+  await expect(stats).toHaveCSS('color','rgb(104, 98, 88)');
   await expect(title).toHaveCSS('font-weight','600');
   await expect(stats).toHaveCSS('font-weight','400');
   const loaded=await page.evaluate(async()=>{
@@ -979,7 +994,7 @@ test('atlas typography follows the canvas short edge through rotation and sheet 
     await page.setViewportSize({width,height});
     await expect(root).toHaveAttribute('data-layout',mode);
     const t=Math.min(1,(Math.min(width,height)-360)/720);
-    await expect.poll(sizes).toEqual([14+4*t,12+3*t,10+2*t,12+2*t,10+2*t,11+t,11+t].map(n=>n.toFixed(2)));
+    await expect.poll(sizes).toEqual([14+4*t,12+3*t,10+2*t,12+2*t,10+1.5*t,11+t,11+t].map(n=>n.toFixed(2)));
     await expect(page.locator('.atlas-label.territory span').first()).toHaveCSS('text-transform','uppercase');
     await expect.poll(()=>page.locator('.atlas-label .locator').evaluateAll(nodes=>nodes.length>0&&nodes.every(n=>
       getComputedStyle(n).visibility===getComputedStyle(n.nextElementSibling).visibility))).toBe(true);
@@ -1060,7 +1075,7 @@ test('day links fit the daily journey and connect only its hikes',async({page},t
     await expect(images).toHaveCount(count);
     await expect(page.locator('.trip-note')).toContainText(caption);
     await expect(page.locator('.day-label')).toHaveCount(0);
-    await expect(page.locator('.trail-badge')).toHaveCount(trails.length);
+    await expect(page.locator('.trail-anchor')).toHaveCount(trails.length);
     await expect.poll(()=>reliefWidth(page)).toBeGreaterThan(fullWidth);
     const fitted=await reliefWidth(page);
     await page.screenshot({path:testInfo.outputPath('day'+day+'.png')});

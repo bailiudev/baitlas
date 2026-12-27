@@ -6,7 +6,6 @@ presets:
     priority: 0
     scope: overview
     label: {color: interactiveLabel}
-    icon: {symbol: trail, color: line, size: 14}
     connector: {color: line, width: 1}
     action: {type: subpage}
   day-label:

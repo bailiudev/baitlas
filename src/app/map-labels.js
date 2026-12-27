@@ -1,5 +1,4 @@
-import {layoutPoints} from './layout.js';
-import {tripSymbol} from './trip-symbol.js';
+import {layoutPoints,trailRadius} from './layout.js';
 import {escapeHTML as h} from './project-loader.js';
 
 const svgNS = 'http://www.w3.org/2000/svg';
@@ -16,7 +15,7 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
     const area=getArea();
     const {points,routes,roads}=view.layoutInput();
     for(const entry of entries){
-      const {button,title,period,point,badge,id,coordinates:[lon,lat]}=entry;
+      const {button,title,period,point,trail,id,coordinates:[lon,lat]}=entry;
       const name=button.querySelector('strong'),subtitle=button.querySelector('span');
       const variants=[];
       function measure(text,detail){
@@ -28,7 +27,7 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
       if(period)measure(title,false);
       if(point?.label?.short&&point.label.short!==title)measure(point.label.short,false);
       const {x,y}=map.latLngToContainerPoint([lat,lon]);
-      points.push({id,x,y,icon:badge,variants,route:point?.route,priority:point?.priority??entry.priority});
+      points.push({id,x,y,trail,variants,route:point?.route,priority:point?.priority??entry.priority});
     }
     const level=map.getZoom();
     for(const {point,node} of days){
@@ -90,25 +89,24 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
       if(placed?.dx||placed?.dy)node.style.translate=`${placed.dx}px ${placed.dy}px`;
       if(placed?.text)node.textContent=placed.text;
     }
-    for(const {id,button,line,dot,badge} of entries){
-      const {anchor,box,variant}=layout.get(id)||{};
+    for(const {id,button,line,dot,trail} of entries){
+      const {anchor,box,variant,end}=layout.get(id)||{};
       button.style.visibility=box?'':'hidden';
-      line.style.visibility=(badge?anchor:box)?'':'hidden';
+      line.style.visibility=box?'':'hidden';
       dot.style.visibility=anchor&&!anchor.hidden?'':'hidden';
       if(!anchor)continue;
-      const {x,y,base}=anchor;
-      if(badge)dot.setAttribute('transform',`translate(${x} ${y})`);
+      const {x,y}=anchor;
+      if(trail)dot.setAttribute('transform',`translate(${x} ${y})`);
       else{
         dot.setAttribute('cx',x);
         dot.setAttribute('cy',y);
       }
-      if(badge||box){
-        line.setAttribute('x1',base?.x??x);
-        line.setAttribute('y1',base?.y??y);
-        line.setAttribute('x2',badge?x:clamp(x,box.left,box.right));
-        line.setAttribute('y2',badge?y:clamp(y,box.top,box.bottom));
-      }
       if(!box)continue;
+      line.setAttribute('x1',x);
+      line.setAttribute('y1',y);
+      line.setAttribute('x2',end?.x??clamp(x,box.left,box.right));
+      line.setAttribute('y2',end?.y??clamp(y,box.top,box.bottom));
+      if(trail)button.classList.toggle('trail-left',box.right<=x);
       const name=button.querySelector('strong');
       if(name.textContent!==variant.text)name.textContent=variant.text;
       const subtitle=button.querySelector('span');
@@ -165,13 +163,14 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
         button.addEventListener('click', () => onSelect(kind, id));
         container.append(button);
         const line = document.createElementNS(svgNS, 'line');
-        const badge = !!item.point?.icon;
-        if(badge){
+        const trail = item.point?.category==='Trail';
+        if(trail){
+          button.classList.add('trail-label');
           button.style.color=item.point.label.color;
           button.style.fontSize=item.point.label.size?item.point.label.size+'px':'var(--map-title)';
         }
-        const dot = document.createElementNS(svgNS, badge ? 'g' : 'circle');
-        if (!badge) dot.setAttribute('r', kind === 'place' ? '3.5' : '2.5');
+        const dot = document.createElementNS(svgNS, trail ? 'g' : 'circle');
+        if (!trail) dot.setAttribute('r', kind === 'place' ? '3.5' : '2.5');
         if (kind === 'chapter') dot.dataset.chapterAnchor = id;
         else {
           dot.classList.add('place-anchor');
@@ -182,20 +181,19 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
           for (const node of [button, line, dot]) node.style.setProperty('--marker-rgb', rgb);
         }
         leaders.append(line, dot);
-        if(badge){
+        if(trail){
           line.classList.add('trail-leader');
-          const {icon,connector}=item.point;
-          dot.style.setProperty('--icon-color',icon.color);
-          if(!connector)line.style.display='none';
-          else {
+          const {connector}=item.point;
+          if(connector){
             line.style.stroke=connector.color;
             line.style.strokeWidth=connector.width;
+            dot.style.color=connector.color;
           }
-          dot.classList.add('trail-badge');
-          dot.innerHTML=`<rect x="-11" y="-11" width="22" height="22" fill="transparent"/><g transform="translate(-8 -8)">${tripSymbol(item.point.icon.symbol,item.point.icon.size)}</g>`;
+          dot.classList.add('trail-anchor');
+          dot.innerHTML=`<circle r="${trailRadius}"/>`;
           dot.addEventListener('click',()=>onSelect(kind,id));
         }
-        return {...item, button, line, dot, badge};
+        return {...item, button, line, dot, trail};
       });
       select(selected);
     },
