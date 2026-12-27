@@ -296,30 +296,36 @@ body[data-page="home"] main{max-width:none;padding:0}
   padding:2px 6px;border:1px solid white;border-radius:5px;
 }
 a.day-label{pointer-events:auto;text-decoration:none;cursor:pointer}
-a.day-label:is(:hover,:active,:focus-visible){background:var(--atlas-ink,#26352e);outline:none}
+a.day-label:is(:hover,:active,:focus-visible){background:var(--atlas-interactiveHover);outline:none}
 .atlas-chapters circle{fill:rgb(var(--marker-rgb));stroke:var(--atlas-paper);stroke-width:1.5}
-.trail-anchor{pointer-events:all;cursor:pointer}
-.atlas-chapters .trail-anchor circle{fill:currentColor;stroke:white;stroke-width:1}
-.atlas-chapters .trail-anchor:hover circle{fill:var(--atlas-ink)}
-.drive-dot:is(:hover,:focus-visible,.selected) svg{color:var(--atlas-ink,#26352e)}
-.map-labels .trail-leader{stroke:rgb(var(--marker-rgb))}
-.drive-dot line{opacity:.84}
+.trail-anchor{pointer-events:visibleFill;cursor:pointer}
+.drive-dot:is(:hover,:focus-visible,.selected) svg{color:var(--atlas-interactiveHover,var(--canvas-ink))}
+/* Separate pointer tolerance from the painted one-pixel line. */
+.leader-hit{fill:none;stroke:transparent;stroke-width:8;pointer-events:visibleStroke;cursor:pointer}
+.map-labels .map-leader,.drive-dot .map-leader{
+  stroke:var(--leader-color,currentColor);stroke-width:var(--leader-width,1px);pointer-events:none
+}
+.map-labels .map-leader.highlighted,.drive-dot:is(:hover,:focus-visible,.selected) .map-leader{
+  stroke:var(--atlas-interactiveHover,var(--canvas-ink))
+}
 .atlas-chapters .map-label-button{
   font-family:Inter,Arial,sans-serif;color:var(--atlas-interactiveLabel);background:transparent;border-color:transparent;border-radius:3px;
   padding:3px;box-shadow:none;text-shadow:0 0 2px var(--atlas-paper),0 0 4px var(--atlas-paper),0 0 7px var(--atlas-paper);
 }
 .atlas-chapters .map-label-button strong{font-weight:600}
-.atlas-chapters .trail-label{min-height:0;align-items:flex-start}
+.atlas-chapters .trail-label{min-height:0;align-items:flex-start;color:var(--trail-color);text-shadow:none}
 .atlas-chapters .trail-label.trail-left{align-items:flex-end;text-align:right}
-.atlas-chapters .trail-label span{
-  color:#686258;font-size:var(--map-stats);font-weight:400;
-  text-shadow:0 0 2px var(--atlas-paper),0 0 4px var(--atlas-paper)
+.atlas-chapters .trail-label :is(strong,span){
+  color:inherit;paint-order:stroke fill;-webkit-text-stroke:2px var(--atlas-routeCasing)
 }
-.atlas-chapters .map-label-button:is(:hover,:focus-visible){background:#f7f3e9e6;border-color:rgb(var(--marker-rgb))}
+.atlas-chapters .trail-label span{font-size:var(--map-stats);font-weight:400;-webkit-text-stroke-width:1.5px}
+.atlas-chapters .trail-label.highlighted{
+  color:var(--atlas-interactiveHover);text-shadow:0 0 2px white,0 0 4px #fffef5,0 0 6px #fffef5
+}
+.atlas-chapters .trail-label.highlighted :is(strong,span){-webkit-text-stroke-width:0}
 
 .leaflet-marker-icon.drive-dot{display:grid;place-items:center}
 .drive-dot svg{overflow:visible}
-.drive-dot line{pointer-events:none}
 .trip-note,.trip-photo{font-size:14px;line-height:1.65;color:var(--canvas-ink)}
 .trip-note img,.trip-photo img{display:block;width:100%;height:auto;border-radius:5px}
 .trip-note p,.trip-photo p{margin:0 0 14px}

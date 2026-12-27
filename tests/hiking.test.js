@@ -41,10 +41,10 @@ test('Big Bend uses wider solid hiking tracks with muted inactive layers',async(
   });
   for(const route of routes){
     const style=hikingRouteStyle(route,false);
-    assert.deepEqual(style,{color:route.color,weight:route.mode==='drive'?2.6:4.6,opacity:1,dashArray:null});
+    assert.deepEqual(style,{color:route.color,weight:route.mode==='drive'?2.6:3.5,opacity:1,dashArray:null});
     assert.equal(data.map.atlas.colors.routeCasing,'#FFFFFF');
     assert.deepEqual(hikingRouteStyle(route,false,data.map.atlas.colors.routeCasing),
-      {...style,color:'#FFFFFF',weight:route.mode==='drive'?4:6});
+      {...style,color:'#FFFFFF',weight:route.mode==='drive'?4:4.9});
     assert.deepEqual(hikingRouteStyle(route,true),{...style,opacity:route.mode==='drive'?0.22:0.26});
   }
 });

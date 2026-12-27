@@ -553,15 +553,14 @@ test('Big Bend roadside photos replace the story in place',async({page},testInfo
   expect(initial).toBeGreaterThan(0);
   expect(initial).toBeLessThanOrEqual(15);
   await expect(dots.locator('svg [fill-rule="evenodd"]')).toHaveCount(initial);
-  await expect(page.locator('.trail-anchor path')).toHaveCount(0);
-  for(const glyph of [dots.first().locator('path[fill-rule="evenodd"]'),page.locator('.trail-anchor circle').first()]){
-    await expect(glyph).toHaveCSS('fill',/rgb\(191, 129, 114\)|rgb\(114, 145, 170\)/);
-    await expect(glyph).toHaveCSS('stroke','rgb(255, 255, 255)');
-  }
+  await expect(page.locator('.trail-anchor circle,.drive-dot circle')).toHaveCount(0);
+  const glyph=dots.first().locator('path[fill-rule="evenodd"]');
+  await expect(glyph).toHaveCSS('fill',/rgb\(191, 129, 114\)|rgb\(114, 145, 170\)/);
+  await expect(glyph).toHaveCSS('stroke','rgb(255, 255, 255)');
   await expect(dots.first().locator('svg')).toHaveCSS('width','16px');
   const leader=dots.locator('line').first();
   await expect(leader).toHaveCSS('stroke-width','1px');
-  await expect(leader).toHaveCSS('opacity','0.84');
+  await expect(leader).toHaveCSS('opacity','1');
   await expect(page.locator('.drive-dot[title]')).toHaveCount(0);
   const colors=await dots.locator('svg').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('color').toLowerCase()));
   expect(colors).toEqual(expect.arrayContaining(['#bf8172','#7291aa']));
@@ -945,8 +944,8 @@ test('hiking map loads local typefaces and separates geographic and trip labels'
   for(const label of [title,stats]){
     await expect(label).toHaveCSS('font-family',/^Inter/);
   }
-  await expect(title).toHaveCSS('color','rgb(73, 70, 62)');
-  await expect(stats).toHaveCSS('color','rgb(104, 98, 88)');
+  await expect(title).toHaveCSS('color','rgb(191, 129, 114)');
+  await expect(stats).toHaveCSS('color','rgb(191, 129, 114)');
   await expect(title).toHaveCSS('font-weight','600');
   await expect(stats).toHaveCSS('font-weight','400');
   const loaded=await page.evaluate(async()=>{
@@ -957,6 +956,39 @@ test('hiking map loads local typefaces and separates geographic and trip labels'
   expect(loaded).toEqual(expect.arrayContaining(['Source Serif 4 400','Inter 600','Inter 400']));
 });
 
+test('hiking leaders, icons and trail text share hover ink without changing geometry',async({page})=>{
+  await openCanvas(page,bigBend);
+  const trail=page.locator('.trail-label[data-chapter="lost_mine"]');
+  const marker=page.locator('.drive-dot[aria-label="Open Chisos Mountains"]');
+  const line=page.locator('.trail-leader').nth(1);
+  const ink='rgb(53, 75, 64)',day='rgb(191, 129, 114)';
+  await expect(trail.locator('strong')).toHaveCSS('-webkit-text-stroke-width','2px');
+  await expect(trail.locator('span')).toHaveCSS('-webkit-text-stroke-width','1.5px');
+  await expect(trail.locator('strong')).toHaveCSS('-webkit-text-stroke-color','rgb(255, 255, 255)');
+  await expect(page.locator('.trail-label[data-chapter="santa_elena_canyon"] strong')).toHaveCSS('color','rgb(114, 145, 170)');
+  const before=await trail.boundingBox();
+  for(const target of [trail,page.locator('.map-labels .leader-hit').nth(1)]){
+    await target.hover();
+    await expect(trail.locator('strong')).toHaveCSS('color',ink);
+    await expect(trail.locator('span')).toHaveCSS('color',ink);
+    await expect(trail).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+    await expect(line).toHaveCSS('stroke',ink);
+    await expect(line).toHaveCSS('stroke-width','1px');
+    expect(await trail.boundingBox()).toEqual(before);
+    await page.mouse.move(0,0);
+    await expect(line).toHaveCSS('stroke',day);
+  }
+  for(const target of [marker,marker.locator('.leader-hit')]){
+    await target.hover();
+    await expect(marker.locator('path')).toHaveCSS('fill',ink);
+    await expect(marker.locator('line')).toHaveCSS('stroke',ink);
+    await expect(marker.locator('line')).toHaveCSS('stroke-width','1px');
+    await expect(trail.locator('strong')).toHaveCSS('color',day);
+    await page.mouse.move(0,0);
+    await expect(marker.locator('line')).toHaveCSS('stroke',day);
+  }
+});
+
 test('day labels use route colors, follow the overview and leave trail pages clear',async({page})=>{
   await openCanvas(page,bigBend);
   const labels=page.locator('.day-label:visible');
@@ -964,10 +996,10 @@ test('day labels use route colors, follow the overview and leave trail pages cle
   await expect(labels.first()).toHaveCSS('background-color','rgb(191, 129, 114)');
   await expect(labels.last()).toHaveCSS('background-color','rgb(114, 145, 170)');
   await labels.first().hover();
-  await expect(labels.first()).toHaveCSS('background-color','rgb(53, 56, 50)');
+  await expect(labels.first()).toHaveCSS('background-color','rgb(53, 75, 64)');
   await expect(labels.first()).toHaveCSS('outline-style','none');
   await page.mouse.down();
-  await expect(labels.first()).toHaveCSS('background-color','rgb(53, 56, 50)');
+  await expect(labels.first()).toHaveCSS('background-color','rgb(53, 75, 64)');
   await page.mouse.move(1,1);
   await page.mouse.up();
   await expect(labels.first()).toHaveCSS('background-color','rgb(191, 129, 114)');

@@ -5,7 +5,7 @@ presets:
   trail:
     priority: 0
     scope: overview
-    label: {color: interactiveLabel}
+    label: {color: line}
     connector: {color: line, width: 1}
     action: {type: subpage}
   day-label:

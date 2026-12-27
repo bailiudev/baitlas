@@ -32,7 +32,6 @@ export function createMap(element,data,{onChapter,onPhoto}) {
   const map=L.map(element,{zoomControl:false,attributionControl:!!(config.attribution||config.tileLayer),preferCanvas:true,minZoom:zoom.min,maxZoom:zoom.max,zoomSnap:0.25,maxBounds:extent,maxBoundsViscosity:coverage||config.tileLayer?1:0.8,scrollWheelZoom:!!config.photoMinZoom});
   if(atlas){
     element.style.setProperty('--atlas-exterior',atlas.colors.exteriorPaper);
-    element.style.setProperty('--atlas-routeCasing',atlas.colors.routeCasing);
   }
   element.style.background=atlas ? 'var(--atlas-exterior)' : style.ocean;
   L.control.zoom({position:'topright'}).addTo(map);
@@ -73,7 +72,29 @@ export function createMap(element,data,{onChapter,onPhoto}) {
     path,routes,lanes:driveLanes(routes,atlas.sharedRoad.gap)
   }));
   const areaRenderer=L.canvas({tolerance:7});
+  // A chapter may have several hiking tracks. Keep the existing canvas
+  // layers and their draw order when highlighting a label or a track.
+  const hoverOutline=1.5;
+  const trailLayers=new Map();
+  function registerTrail(feature,layer,outline=false){
+    const owner=chapterByFeature.get(feature.properties.id);
+    if(!owner||!atlas||feature.properties.mode!=='hike')return;
+    if(!trailLayers.has(owner.id))trailLayers.set(owner.id,[]);
+    const {color,weight}=layer.options;
+    trailLayers.get(owner.id).push(active=>layer.setStyle({
+      color:active&&!outline?atlas.colors.interactiveHover:color,
+      weight:active&&outline?feature.properties.style.width+2*hoverOutline:weight
+    }));
+    if(!outline){
+      layer.on('mouseover',()=>map.fire('trailhover',{id:owner.id,active:true}));
+      layer.on('mouseout',()=>map.fire('trailhover',{id:owner.id,active:false}));
+    }
+  }
+  function highlightTrail(id,active){
+    for(const paint of trailLayers.get(id)??[])paint(active);
+  }
   const renderAreas=()=>{
+    trailLayers.clear();
     areas.clearLayers();
     // Keep the selected trail above any overlapping approach roads.
     const active=f=>chapterByFeature.get(f.properties.id)===chapter;
@@ -100,7 +121,8 @@ export function createMap(element,data,{onChapter,onPhoto}) {
     }
     if(atlas) L.geoJSON(features,{
       filter:f=>!isDrive(f)&&f.properties.kind==='route'&&f.properties.style.outline,renderer:areaRenderer,interactive:false,
-      style:f=>areaStyle(f,f.properties.style.outline.color)
+      style:f=>areaStyle(f,f.properties.style.outline.color),
+      onEachFeature:(f,layer)=>registerTrail(f,layer,true)
     }).addTo(areas);
     for(const {path,lanes} of roads){
       for(const {route,offset} of lanes){
@@ -116,6 +138,7 @@ export function createMap(element,data,{onChapter,onPhoto}) {
         const p=feature.properties;
         const owner=chapterByFeature.get(p.id);
         if(owner&&!chapter){
+          registerTrail(feature,layer);
           const caveat=kind==='region'?config.regionNote:atlas&&p.mode==='drive'?p.description:config.routeNote;
           layer.bindTooltip(`${h(owner.title)}<br><small>${h(owner.trailStats||owner.period)}${caveat?` · ${h(caveat)}`:''}</small>`,{sticky:true});
           layer.on('click',()=>onChapter(owner.id));
@@ -143,7 +166,8 @@ export function createMap(element,data,{onChapter,onPhoto}) {
   function photoIcon(p,dx,dy){
     const color=p.icon.color||featureById.get(p.trail||p.route)?.properties.color||'#594b38';
     const leader=p.connector && (dx||dy)
-      ? `<line x1="8" y1="8" x2="${8+dx}" y2="${8+dy}" stroke="${h(p.connector.color||color)}" stroke-width="${p.connector.width}" stroke-linecap="round"/>`
+      ? `<polyline class="leader-hit" points="8,8 ${8+dx},${8+dy}"/>
+         <line class="map-leader" x1="8" y1="8" x2="${8+dx}" y2="${8+dy}" style="--leader-color:${h(p.connector.color||color)};--leader-width:${p.connector.width}px" stroke-linecap="round"/>`
       : '';
     return L.divIcon({
       className:'drive-dot',iconSize:[22,22],iconAnchor:[11,11],
@@ -273,7 +297,7 @@ export function createMap(element,data,{onChapter,onPhoto}) {
   map.on('zoomend',updateBounds);
   const observer=new ResizeObserver(()=>{map.invalidateSize({pan:false});});observer.observe(element);
   return {
-    map,layoutInput,renderPhotos,fit(){fitBounds(chapterBounds());},updateBounds,
+    map,layoutInput,renderPhotos,highlightTrail,fit(){fitBounds(chapterBounds());},updateBounds,
     setChapter(next){
       if(chapter===next)return;
       chapter=next;
