@@ -29,6 +29,12 @@ hiking:
     # Trail photo circles retain their separate 30–38 px curve and 44 px
     # target in trailThumbnail(). Their candidate offsets live in
     # thumbnailPosition() and deliberately do not use the leader row above.
+  # Trail subpages only. At the fitted view use the existing independent
+  # thumbnail positions. Above it, nearby photos may share a fan layout.
+  # These values depend on map zoom, not the three viewport sizes above.
+  photoFan:
+    clusterRadius: 30  # CSS px between GPS anchors measured at maximum zoom
+    maxLeader: 116     # Visible line beyond the circle. Grow from 62 px at fit.
   routes:
     # Widths describe the colored stroke, excluding white edges. They replace
     # the static Hike preset widths from lines.yaml at display time only.

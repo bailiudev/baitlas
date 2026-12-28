@@ -3,7 +3,8 @@ import {hikingRouteStyle,driveSections,driveLanes,driveWidth,offsetLane,rankPhot
 import L from 'leaflet';
 import {addAtlas} from './atlas.js';
 import 'leaflet/dist/leaflet.css';
-import {trailThumbnail} from './responsive.js';
+import {trailThumbnail,thumbnailFan} from './responsive.js';
+import responsive from '../../data/shared/layout/responsive.yaml';
 import {escapeHTML as h,versionedAsset} from './project-loader.js';
 const latLng=c=>[c[1],c[0]];
 // Leaflet normally rounds projected points to whole pixels. Keep fractional
@@ -221,6 +222,7 @@ export function createMap(element,data,{onChapter,onPhoto}) {
   const photoGroups=new Map(stops.map(stop=>[stop.id,stop.ids]));
   const routes=new Map(features.features.filter(f=>f.properties.kind==='route'&&(photoFeatures.length||anchors.length||atlas?.dayLabels?.length))
     .map(f=>[f.properties.id,f.geometry.coordinates.map(projectMax)]));
+  let fittedZoom;
   function layoutInput(){
     const level=map.getZoom();
     const scale=map.getZoomScale(level,zoom.max);
@@ -228,6 +230,7 @@ export function createMap(element,data,{onChapter,onPhoto}) {
     const scaled=({x,y})=>({x:x*scale-origin.x,y:y*scale-origin.y});
     const size=map.getSize();
     const thumbnail=data.trail?trailThumbnail(size.x,size.y):null;
+    if(thumbnail)Object.assign(thumbnail,thumbnailFan(level,fittedZoom,zoom.max,responsive.hiking.photoFan));
     const candidates=stops.filter(stop=>{
       const p=featureById.get(stop.id).properties;
       if(level<(p.zoom?.min??0)||level>(p.zoom?.max??Infinity))return false;
@@ -316,6 +319,7 @@ export function createMap(element,data,{onChapter,onPhoto}) {
     map.setMaxBounds([]);
     map.stop();
     map.fitBounds(bounds,{...fitOptions(),maxZoom});
+    if(data.trail&&maxZoom===zoom.max)fittedZoom=map.getZoom();
     updateBounds();
   }
   const chapterBounds=()=>{

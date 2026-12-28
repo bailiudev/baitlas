@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {yaml} from '../src/build/content-utils.js';
-import {mapMetrics,panelLayout,trailThumbnail} from '../src/app/responsive.js';
+import {mapMetrics,panelLayout,trailThumbnail,thumbnailFan} from '../src/app/responsive.js';
 
 const settings=async name=>yaml(await readFile(new URL('../data/shared/layout/'+name+'.yaml',import.meta.url),'utf8'));
 const {shortEdge,panel,hiking}=await settings('responsive');
@@ -50,4 +50,16 @@ test('hiking labels and strokes use the same three reference sizes',()=>{
       assert.ok(Math.abs(metrics[key]-value)<1e-8,key+' at '+edge);
     }
   }
+});
+
+test('trail fans interpolate between each fitted zoom and the project maximum',()=>{
+  const settings=hiking.photoFan;
+  for(const [fit,max] of [[13.25,16],[10,18]]){
+    for(const level of [fit-1,fit])assert.equal(thumbnailFan(level,fit,max,settings),null);
+    const mid=(fit+max)/2;
+    assert.deepEqual(thumbnailFan(mid,fit,max,settings),{progress:.5,clusterRadius:30*2**(mid-max),limit:89});
+    assert.deepEqual(thumbnailFan(max,fit,max,settings),{progress:1,clusterRadius:30,limit:116});
+  }
+  assert.equal(thumbnailFan(16,16,16,settings),null);
+  assert.equal(thumbnailFan(16,undefined,16,settings),null);
 });

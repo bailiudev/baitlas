@@ -35,3 +35,12 @@ export function trailThumbnail(width,height){
     +2*clamp((edge-390)/378,[0,1])+4*clamp((edge-768)/312,[0,1]);
   return {diameter,target:44};
 }
+
+// Measure proximity in maximum-zoom pixels so the same photos stay together.
+// Each trail and viewport has its own fitted zoom. Before fit, or if the
+// entire trail already fits at maximum zoom, use the ordinary placement.
+export function thumbnailFan(level,fit,max,{clusterRadius,maxLeader}){
+  if(!(fit<max&&level>fit))return null;
+  const progress=Math.min(1,(level-fit)/(max-fit));
+  return {progress,clusterRadius:clusterRadius*2**(level-max),limit:62+(maxLeader-62)*progress};
+}

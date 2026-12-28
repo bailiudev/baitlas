@@ -105,6 +105,119 @@ function thumbnailPosition(point,{area,occupied,leaders,routes}){
   }
 }
 
+// Refine the ordinary placement only for close photos on a zoomed trail.
+// Candidate scores favor the original positions near the fitted zoom and
+// short, evenly spaced spokes near maximum zoom. GPS endpoints never move.
+function fanCandidates(point,original,{area,occupied,leaders,routes},limit){
+  const {diameter,target,progress}=point.thumbnail;
+  const radius=diameter/2;
+  const nearby=nearbySegments(point,routes,limit+diameter+10);
+  const choices=[];
+  const lengths=[18,26,36,48,56,62,74,86,98].filter(n=>n<limit);
+  for(const length of [...lengths,limit])for(const [dx,dy] of photoDirections){
+    const p={x:point.x+(radius+length)*dx,y:point.y+(radius+length)*dy};
+    // Gradually release the fitted distribution. At full zoom the fan can
+    // use either side of the track, even for a previously visible photo.
+    const movement=original?distance(p,original):0;
+    if(movement>2*(limit+radius)*progress**2)continue;
+    const box=square(p,target/2);
+    if(!inside(box,area)||occupied.some(r=>overlaps(box,r,1)||intersects(r,point,p)))continue;
+    if(leaders.some(q=>intersects(box,q.base,q)||crosses(point,p,q.base,q)))continue;
+    const reach=radius+11;
+    let penalty=0;
+    for(const [a,b] of nearby){
+      // Skip track segments outside both the circle and leader bounds.
+      if(Math.min(a.x,b.x)>Math.max(point.x,p.x+reach)||Math.max(a.x,b.x)<Math.min(point.x,p.x-reach)||
+         Math.min(a.y,b.y)>Math.max(point.y,p.y+reach)||Math.max(a.y,b.y)<Math.min(point.y,p.y-reach))continue;
+      const gap=clearance(p,a,b)-radius;
+      if(gap<4){penalty=Infinity;break;}
+      penalty=Math.max(penalty,3*(11-gap));
+      if(crosses(point,p,a,b)&&clearance(point,a,b)>5)penalty+=18;
+    }
+    if(!Number.isFinite(penalty))continue;
+    const cost=length/2+penalty+movement*2*(1-progress)**2;
+    choices.push({...p,box,base:point,length,angle:Math.atan2(dy,dx),cost});
+  }
+  return choices.sort((a,b)=>a.cost-b.cost);
+}
+
+function fanCost(p,placed,spacing){
+  let cost=p.cost;
+  for(const q of placed){
+    if(overlaps(q.box,p.box,2)||intersects(q.box,p.base,p)||
+       intersects(p.box,q.base,q)||crosses(p.base,p,q.base,q))return Infinity;
+    const angle=Math.abs(p.angle-q.angle);
+    const separation=Math.min(angle,2*Math.PI-angle);
+    cost+=p.base.thumbnail.progress*(1.25*Math.abs(q.length-p.length)+40*Math.max(0,spacing-separation));
+  }
+  const last=placed.at(-1);
+  if(last)cost+=3*Math.abs((p.angle-last.angle+2*Math.PI)%(2*Math.PI)-spacing);
+  return cost;
+}
+
+// Bounded beam search avoids enumerating every combination on each map move.
+// Prefer more visible photos first, then the lowest total cost.
+function photoFan(group,result,space,limit){
+  const spacing=2*Math.PI/group.length;
+  const width=24;
+  let beam=[{placed:[],cost:0}];
+  for(const point of group){
+    const choices=fanCandidates(point,result.get(point.id)?.anchor,space,limit);
+    const next=[];
+    let ceiling=Infinity;
+    for(const state of beam){
+      for(const p of choices){
+        if(state.cost+p.cost>=ceiling)break;
+        const cost=state.cost+fanCost(p,state.placed,spacing);
+        if(cost>=ceiling)continue;
+        next.push({placed:[...state.placed,p],cost});
+        if(next.length>=width*2){
+          next.sort((a,b)=>a.cost-b.cost);
+          next.length=width;
+          ceiling=next.at(-1).cost;
+        }
+      }
+    }
+    if(next.length)beam=next.sort((a,b)=>a.cost-b.cost).slice(0,width);
+  }
+  return beam[0].placed;
+}
+
+function refineThumbnails(photos,result,space){
+  const groups=[];
+  for(const p of photos){
+    const group=groups.find(g=>distance(g[0],p)<p.thumbnail.clusterRadius);
+    if(group)group.push(p);
+    else groups.push([p]);
+  }
+  for(const group of groups){
+    if(group.length<2)continue;
+    const previous=group.map(p=>result.get(p.id)?.anchor).filter(Boolean);
+    // Lock every other stop, including other groups and higher priorities.
+    const occupied=space.occupied.filter(box=>!previous.some(q=>q.box===box));
+    const leaders=space.leaders.filter(q=>!previous.includes(q));
+    group.sort((a,b)=>a.id.localeCompare(b.id));
+    // Try the normal reach first. Only search farther if a photo is missing.
+    const free={...space,occupied,leaders};
+    let fan=photoFan(group,result,free,62);
+    if(fan.length<group.length&&previous.length<group.length){
+      const extended=photoFan(group,result,free,group[0].thumbnail.limit);
+      if(extended.length>fan.length)fan=extended;
+    }
+    if(fan.length<previous.length)continue;
+    for(const p of previous){
+      space.occupied.splice(space.occupied.indexOf(p.box),1);
+      space.leaders.splice(space.leaders.indexOf(p),1);
+      result.delete(p.base.id);
+    }
+    for(const anchor of fan){
+      space.occupied.push(anchor.box);
+      space.leaders.push(anchor);
+      result.set(anchor.base.id,{anchor});
+    }
+  }
+}
+
 function iconPosition(point,space,reach=10){
   const {area,occupied,leaders,routes,roads}=space;
   if(point.thumbnail)return thumbnailPosition(point,space);
@@ -291,7 +404,7 @@ export function layoutPoints({area,points,routes=new Map(),roads=[],leader=16}){
   const result=new Map();
   const sorted=[...points].sort(order);
   for(let i=0;i<sorted.length;){
-    const start=i,badges=[];
+    const start=i,badges=[],photos=[];
     while(i<sorted.length&&tier(sorted[i])===tier(sorted[start])){
       const point=sorted[i++];
       if(point.fixed){
@@ -312,6 +425,7 @@ export function layoutPoints({area,points,routes=new Map(),roads=[],leader=16}){
         badges.push(point);
         continue;
       }
+      if(point.thumbnail?.progress>0)photos.push(point);
       const anchor=point.icon?iconPosition(point,space):{x:point.x,y:point.y,box:square(point,4)};
       if(!anchor)continue;
       if(point.trail)anchor.box={...square(point,trailRadius),trail:true};
@@ -324,6 +438,7 @@ export function layoutPoints({area,points,routes=new Map(),roads=[],leader=16}){
       occupied.push(anchor.box);
       result.set(point.id,{anchor});
     }
+    if(photos.length>1)refineThumbnails(photos,result,space);
     for(const point of sorted.slice(start,i)){
       const entry=result.get(point.id);
       if(!entry?.anchor)continue;

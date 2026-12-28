@@ -218,3 +218,36 @@ test('coincident trail photos fan out independently and only hide when space run
     assert.deepEqual([anchor.base.x,anchor.base.y],[150,150]);
   }
 });
+
+test('trail fans recover nearby photos without moving distant stops or GPS anchors',()=>{
+  const area={left:0,top:0,right:600,bottom:400};
+  const routes=new Map([['trail',[{x:0,y:0},{x:400,y:400}]]]);
+  const points=[0,1,2,3,4,5].map(i=>({
+    id:String(i),x:i===5?500:200,y:200,icon:true,photo:true,thumbnail:{diameter:32,target:44}
+  }));
+  const original=layoutPoints({area,routes,points});
+  const zoomed=points.map(p=>({...p,thumbnail:{...p.thumbnail,progress:1,clusterRadius:30,limit:116}}));
+  const layout=layoutPoints({area,routes,points:zoomed});
+  assert.equal(layout.size,6);
+  assert.ok(layout.size>original.size);
+  assert.deepEqual(layout.get('5').anchor.box,original.get('5').anchor.box);
+  const placed=[];
+  for(const [id,{anchor}] of layout){
+    assert.equal(anchor.base,zoomed[Number(id)]);
+    assert.ok(Math.hypot(anchor.x-anchor.base.x,anchor.y-anchor.base.y)<=132.001);
+    for(const q of placed)assert.ok(Math.max(Math.abs(q.x-anchor.x),Math.abs(q.y-anchor.y))>=44);
+    placed.push(anchor);
+  }
+});
+
+test('a longer leader is used only when the ordinary radius cannot fit the group',()=>{
+  const area={left:0,top:0,right:400,bottom:46};
+  const routes=new Map([['bend',[{x:259,y:0},{x:259,y:46}]]]);
+  const place=limit=>layoutPoints({area,routes,points:['a','b'].map(id=>({
+    id,x:200,y:23,icon:true,photo:true,thumbnail:{diameter:38,target:44,progress:1,clusterRadius:30,limit}
+  }))});
+  assert.equal(place(62).size,1);
+  const full=place(116);
+  assert.equal(full.size,2);
+  assert.ok([...full.values()].some(({anchor})=>anchor.x>281&&anchor.x<=335));
+});
