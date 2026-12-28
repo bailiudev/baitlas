@@ -520,6 +520,7 @@ test('Big Bend zoom keeps photo markers separated and restores the overview',asy
     await expect(village).toHaveCSS('font-family',/Source Serif 4/);
     await checkLocalLabelClearance(page);
   }
+  await page.evaluate(()=>document.fonts.ready);
   const original=await geometry();
   const layout=()=>dots.evaluateAll(nodes=>{
     const boxes=nodes.map(n=>n.getBoundingClientRect());
@@ -550,7 +551,13 @@ test('Big Bend zoom keeps photo markers separated and restores the overview',asy
   if(testInfo.project.name==='desktop'){
     await expect(dots).toHaveCount(8);
     await expect(page.locator('.atlas-label.peak .triangle').first()).toHaveCSS('color','rgb(131, 121, 105)');
-    await expect(page.locator('.atlas-label.peak span[data-priority="3"]:visible small').first()).toHaveText(/≈ [\d,]+ ft/);
+    const summit=page.locator('.atlas-label.peak span[data-priority="3"]').filter({hasText:'Emory Peak'});
+    const loop=page.locator('.trail-label[data-chapter="emory_peak"]');
+    await expect(summit).toBeVisible();
+    await expect(summit.locator('small')).toHaveText(/^[\d,]+ ft$/);
+    await expect(loop).toBeVisible();
+    const a=await summit.boundingBox(),b=await loop.boundingBox();
+    expect(a.x+a.width<=b.x||b.x+b.width<=a.x||a.y+a.height<=b.y||b.y+b.height<=a.y).toBe(true);
     await checkLocalLabelClearance(page,{requireVisible:true});
     const ranch=page.locator('[data-id="sam-nail-ranch-label"]');
     await expect(ranch).toHaveAttribute('data-priority','2');

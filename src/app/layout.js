@@ -371,7 +371,7 @@ const order=(a,b)=>tier(a)-tier(b)||(a.tolerance??0)-(b.tolerance??0)||
 // follows its own axis. Stop at the first fit before trying alternate text.
 const vector=angle=>[Math.cos(angle),Math.sin(angle)];
 const bearings=Array.from({length:16},(_,i)=>vector((i-4)*Math.PI/8));
-function geographicPosition({fixed,tolerance=0,direction},{area,occupied,leaders}){
+function geographicPosition({fixed,tolerance=0,direction,summit},{area,occupied,leaders}){
   let directions=bearings;
   if(direction!==undefined){
     // Preserve subpixel alignment with the curved SVG baseline.
@@ -382,9 +382,13 @@ function geographicPosition({fixed,tolerance=0,direction},{area,occupied,leaders
     return inside(box,area)&&!occupied.some(r=>overlaps(r,box,r.gap&&box.gap?r.gap+box.gap:5))&&
       !leaders.some(q=>intersects(box,q.base,q));
   }
+  // The summit and a leader can share their geographic anchor. The
+  // caption still has to clear every label, symbol and leader.
+  const shared=summit&&leaders.some(q=>distance(summit,q.base)<=4)&&
+    inside(square(summit,4),area)&&!occupied.some(r=>!r.trail&&inside(square(summit,0),r));
   for(const candidate of fixed){
     const {box}=candidate;
-    if(fits(box))return candidate;
+    if(fits(box)||shared&&fits(candidate.caption))return candidate;
     for(let d=4;d<=tolerance;d+=4){
       for(const [x,y] of directions){
         const dx=direction===undefined?Math.round(d*x):d*x;

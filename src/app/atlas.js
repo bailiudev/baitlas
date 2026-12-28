@@ -113,7 +113,7 @@ export function addAtlas(map,data,renderer){
   const names=labels.map((label,index)=>{
     const {id,elevationFt,priority=2,point:[lon,lat],text,short,kind,angle=0,color,icon,tolerance=0,compact}=label;
     const locator=icon?`<i class="locator ${escapeHTML(icon.symbol)}" style="color:${color||colors.baseLabel}"></i>`:'';
-    const height=elevationFt===undefined?'':`<small>≈ ${elevationFt.toLocaleString('en-US')} ft</small>`;
+    const height=elevationFt===undefined?'':`<small>${elevationFt.toLocaleString('en-US')} ft</small>`;
     const variant=short?`data-full="${escapeHTML(text)}" data-short="${escapeHTML(short)}"`:'';
     function nameIcon(rotation,curve,direction){
       const axis=kind==='river'?`data-direction="${direction??rotation}"`:'';

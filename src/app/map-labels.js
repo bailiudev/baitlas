@@ -47,6 +47,7 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
       const style=getComputedStyle(node);
       const gap=parseFloat(style.getPropertyValue('--label-gap'))*parseFloat(style.fontSize)||0;
       const locator=node.previousElementSibling?.matches('.locator');
+      let summit;
       const fixed=[];
       for(const text of short?[full,short]:[null]){
         if(text)node.textContent=text;
@@ -55,19 +56,23 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
         const x=r.left-origin.left+r.width/2,y=r.top-origin.top+r.height/2;
         const w=r.width/2,h=r.height/2;
         // Only the name moves. Reserve both the ink and the geographic anchor.
-        const offsets=locator?[[0,-h-6],[w+6,0],[-w-6,0],[0,h+6]]:[[0,0]];
+        if(node.previousElementSibling?.matches('.triangle'))summit={x,y};
+        const pad=summit?9:6;
+        const offsets=locator?[[0,-h-pad],[w+pad,0],[-w-pad,0],[0,h+pad]]:[[0,0]];
+        if(summit)for(const dx of [-w-pad,w+pad])offsets.push([dx,-h-pad],[dx,h+pad]);
         for(const [dx,dy] of offsets){
           const box={gap,left:x+dx-w,top:y+dy-h,right:x+dx+w,bottom:y+dy+h};
+          const caption=summit?{...box}:undefined;
           if(locator){
             box.left=Math.min(box.left,x-4);
             box.right=Math.max(box.right,x+4);
             box.top=Math.min(box.top,y-4);
             box.bottom=Math.max(box.bottom,y+4);
           }
-          fixed.push({text,dx,dy,box});
+          fixed.push({text,dx,dy,box,caption});
         }
       }
-      points.push({id:'geo:'+id,priority:Number(priority),rank:Number(node.dataset.rank||0),fixed,
+      points.push({id:'geo:'+id,priority:Number(priority),rank:Number(node.dataset.rank||0),fixed,summit,
         tolerance:locator?0:Number(node.dataset.tolerance||0),
         direction:direction===undefined?undefined:Number(direction)});
     }
