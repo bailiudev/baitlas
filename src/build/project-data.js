@@ -179,6 +179,11 @@ export async function readProject(dir){
     if(preset==='photo'||preset==='poi'){
       const image=cards[id]?.match(/<img[^>]*src="[^"]*\/(images\/[^"]+)"/)?.[1];
       if(!image||!icon?.symbol)throw Error('Missing photo or icon for '+id);
+      if(p.capturedAt!==undefined){
+        if(typeof p.capturedAt!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(p.capturedAt)||!Number.isFinite(Date.parse(p.capturedAt)))
+          throw Error('Invalid photo timestamp for '+id);
+        properties.capturedAt=p.capturedAt;
+      }
       Object.assign(properties,{photo:true,image,thumbnail:image.replace('images/','images/thumb_'),
         category:preset==='photo'?'Trail photograph':icon.symbol[0].toUpperCase()+icon.symbol.slice(1)});
     }

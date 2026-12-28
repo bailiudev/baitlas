@@ -237,6 +237,7 @@ export function createMap(element,data,{onChapter,onPhoto}) {
       photoMarkers.delete(id);
     }
     updatePhotoSelection();
+    map.fire('photosplaced');
   }
   const labelLayer=L.layerGroup().addTo(map);
   for(const feature of features.features.filter(f=>f.properties.kind==='label')) {
@@ -314,6 +315,7 @@ export function createMap(element,data,{onChapter,onPhoto}) {
       const step=map.options.zoomSnap;
       map.setMinZoom(Math.max(zoom.min,Math.ceil(Math.log2(scale)/step)*step));
     },
+    photoElement(id){return photoMarkers.get(id)?.getElement();},
     photoGroup(id){return photoGroups.get(id)||[id];},
     highlightPhotos(ids){
       selectedPhotos=ids;

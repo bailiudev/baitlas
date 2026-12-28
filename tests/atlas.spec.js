@@ -545,7 +545,7 @@ test('Big Bend zoom keeps photo markers separated and restores the overview',asy
   await expect.poll(geometry).toEqual(original);
 });
 
-test('Big Bend roadside photos replace the story in place',async({page},testInfo)=>{
+test('Big Bend marker popups preserve the story on overview and trail pages',async({page},testInfo)=>{
   await openCanvas(page,bigBend);
   await expect(page.locator('.map-label-button')).toHaveCount(3);
   const dots=page.locator('.drive-dot');
@@ -589,24 +589,25 @@ test('Big Bend roadside photos replace the story in place',async({page},testInfo
   if(testInfo.project.name==='mobile')await entrance.tap();
   else await entrance.click();
   await expect(page.locator('.leaflet-tooltip:visible')).toHaveCount(0);
-  await expect(title).toHaveText('Maverick Junction');
-  await expect(page.locator('.story-place img')).toHaveAttribute('src',/day1_morning_drive_01/);
-  await expect(page.locator('.story-place')).toContainText('entrance sign');
-  await expect(page.locator('.trip-note')).toBeHidden();
-  await expect(page).toHaveURL(bigBend);
-  await page.getByRole('button',{name:'Close place card'}).click();
+  const popup=page.locator('.marker-popup');
+  const close=popup.getByRole('button',{name:'Close marker'});
+  await expect(popup.locator('h2')).toHaveText('Maverick Junction');
+  await expect(popup.locator('img')).toHaveAttribute('src',/day1_morning_drive_01/);
+  await expect(popup).toContainText('entrance sign');
   await expect(page.locator('.trip-note')).toBeVisible();
+  await expect(title).toHaveText('Big Bend National Park (Feb 2026)');
+  await expect(page).toHaveURL(bigBend);
+  await close.click();
   await page.locator('[data-chapter="emory_peak"]').first().click();
   await expect(title).toHaveText('Emory Peak');
-  const close=page.getByRole('button',{name:'Close place card'});
   await expect(close).toBeHidden();
   for(const index of [0,1]){
     const dot=dots.nth(index);
-    await dot.click();
-    await expect(title).toHaveText((await dot.getAttribute('aria-label')).slice(5));
-    await expect(page.locator('.story-place img')).toHaveAttribute('alt',await title.innerText());
+    await dot.evaluate(el=>el.click());
+    await expect(popup.locator('h2')).toHaveText((await dot.getAttribute('aria-label')).slice(5));
+    await expect(popup.locator('img')).toHaveAttribute('alt',await popup.locator('h2').innerText());
     await expect(page.locator('.drive-dot.selected')).toHaveCount(1);
-    await expect(page.locator('.trip-note')).toBeHidden();
+    await expect(page.locator('.trip-note')).toBeVisible();
   }
   await checkLayout();
   await page.screenshot({path:testInfo.outputPath('trail.png')});
@@ -1147,8 +1148,8 @@ test('day links fit the daily journey and connect only its hikes',async({page},t
     const dots=page.locator('.drive-dot');
     await expect(dots.first()).toBeVisible();
     await dots.first().click();
-    await expect(page.locator('.story-place img').first()).toHaveAttribute('src',new RegExp('day'+day+'_'));
-    await page.locator('[data-close-card]').click();
+    await expect(page.locator('.marker-popup img').first()).toHaveAttribute('src',new RegExp('day'+day+'_'));
+    await page.getByRole('button',{name:'Close marker'}).click();
     await expect(page.locator('.note-title')).toHaveText('Day '+day+': '+title);
     for(const trail of trails){
       await tapChapterGeometry(page,trail);
@@ -1161,36 +1162,66 @@ test('day links fit the daily journey and connect only its hikes',async({page},t
   }
 });
 
-test('bottom stories grow only for a leading image and show the complete photo',async({page})=>{
-  await page.setViewportSize({width:390,height:844});
+test('compact marker popups leave their trigger clear and the hidden story closed',async({page})=>{
+  await page.setViewportSize({width:320,height:568});
   await openCanvas(page,bigBend);
-  const panel=page.locator('#map-notes');
-  const close=panel.locator('[data-close-card]');
-  async function checkPhoto(){
-    const cover=panel.locator('.sheet-cover');
-    await expect(cover).toBeVisible();
-    await expect.poll(()=>cover.evaluate(img=>{
-      const r=img.getBoundingClientRect();
-      const content=img.closest('.note-content').getBoundingClientRect();
-      return img.naturalWidth>0&&r.height>0&&r.top>=content.top&&r.bottom<=content.bottom&&
-        r.left>=content.left&&r.right<=content.right&&getComputedStyle(img).objectFit==='contain';
-    })).toBe(true);
+  const popup=page.locator('.marker-popup');
+  const dots=page.locator('.drive-dot');
+  await expect(dots.first()).toBeVisible();
+  for(const dot of await dots.all()){
+    await dot.click();
+    await expect(popup).toBeVisible();
+    const m=await dot.boundingBox(),p=await popup.boundingBox();
+    expect(p.y>=m.y+m.height||p.y+p.height<=m.y||p.x>=m.x+m.width||p.x+p.width<=m.x).toBe(true);
+    await dot.click();
+    await expect(popup).toBeHidden();
   }
-  const initial=(await panel.boundingBox()).height;
-  expect(initial).toBeCloseTo(844/3,0);
-  await page.locator('.drive-dot').first().click();
-  await checkPhoto();
-  expect((await panel.boundingBox()).height).toBeGreaterThan(initial);
-  await close.click();
-  expect((await panel.boundingBox()).height).toBeCloseTo(initial,0);
+  await page.locator('.note-collapse').click();
+  await dots.first().click();
+  await expect(popup).toBeVisible();
+  await expect(page.locator('.note-content')).toBeHidden();
+  await page.locator('#map').click({position:{x:5,y:90}});
+  await expect(popup).toBeHidden();
+  await expect(page.locator('.note-content')).toBeHidden();
+});
+
+test('photo overlays keep the story height and scroll position across screen sizes',async({page,isMobile})=>{
+  const panel=page.locator('#map-notes'),popup=page.locator('.marker-popup');
+  const dot=page.locator('.drive-dot[aria-label="Open Chisos Mountains"]');
+  for(const [width,height] of [[1440,960],[820,1180],[390,844]]){
+    await page.setViewportSize({width,height});
+    await openCanvas(page,bigBend);
+    await expect(dot).toBeVisible();
+    const content=panel.locator('.note-content');
+    const scroll=await content.evaluate(el=>{el.scrollTop=110;return el.scrollTop;});
+    expect(scroll).toBeGreaterThan(0);
+    const before=await panel.boundingBox();
+    if(width===390)expect(before.height).toBeCloseTo(height/3,0);
+    if(isMobile)await dot.tap();
+    else await dot.click();
+    await expect(popup.locator('time')).toHaveText('2026.02.21 07:34');
+    await expect(popup.locator('time')).toHaveAttribute('datetime','2026-02-21T07:34:41.836-06:00');
+    const box=await popup.boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x+box.width).toBeLessThanOrEqual(width);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y+box.height).toBeLessThanOrEqual(height);
+    expect(await panel.boundingBox()).toEqual(before);
+    await popup.locator('.photo-open').click();
+    await expect(page.locator('.photo-view')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.photo-view')).toHaveCount(0);
+    await expect(popup).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(popup).toBeHidden();
+    expect(await content.evaluate(el=>el.scrollTop)).toBe(scroll);
+  }
   await page.goto(bigBend+'emory_peak/');
   await expect(panel.locator('.profile-plot')).toBeVisible();
   await page.locator('.drive-dot').first().click();
-  await expect(close).toBeVisible();
-  await expect(panel.locator('.note-toolbar svg:visible')).toHaveCount(4);
-  await checkPhoto();
-  await close.click();
+  await expect(popup).toBeVisible();
   await expect(panel.locator('.note-title')).toHaveText('Emory Peak');
+  await page.getByRole('button',{name:'Close marker'}).click();
   for(const [width,height] of [[320,568],[667,375],[390,844]]){
     await page.setViewportSize({width,height});
     await expect.poll(()=>panel.evaluate(el=>el.clientWidth)).toBe(width-20);
@@ -1277,9 +1308,10 @@ test('info cards share title typography and keep trail times in the body',async(
   await expect(time).toBeHidden();
   await page.locator('.note-expand').click();
   await page.locator('.drive-dot').first().click();
-  await expect(time).toBeHidden();
+  await expect(time).toBeVisible();
+  expect(await typography('.marker-popup h2')).toEqual(standard);
   expect(await typography(title)).toEqual(standard);
-  await page.locator('[data-close-card]').click();
+  await page.getByRole('button',{name:'Close marker'}).click();
   await expect(time).toBeVisible();
   await openCanvas(page,lewis+'#event=leave-clatsop');
   expect(await typography(title)).toEqual(standard);

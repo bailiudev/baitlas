@@ -6,7 +6,8 @@ import {createAtlasFooter} from './atlas-footer.js';
 import {dateLabel} from './project-loader.js';
 import {createMap} from './map-view.js';
 import {createMapLabels} from './map-labels.js';
-import {createCard,fitStoryPhoto} from './card-view.js';
+import {createMarkerPopup} from './marker-popup.js';
+import {createCard} from './card-view.js';
 import {chapterEntries,createChapterEvents} from './chapter-events.js';
 import {renderNotes} from './notes-view.js';
 import {renderKeyDates} from './timeline-view.js';
@@ -66,7 +67,7 @@ export function renderProject(container,data) {
   let cameraMode='fit';
 
   const stack=createChapterEvents(root.querySelector('.chapter-events'),byId,cards,id=>toggleEntries([id]));
-  const card=createCard(notePanel,()=>{
+  const card=trip?null:createCard(notePanel,()=>{
     const keepFocusInNote=layoutMode==='stack';
     const previous=shownCard.ids[0];
     const isPhoto=byId.get(previous)?.properties.photo;
@@ -79,14 +80,13 @@ export function renderProject(container,data) {
       activeEvent=null;
     }
     updateSelection();
-    if(!trip&&!chapter&&chapters.size) {
+    if(!chapter&&chapters.size) {
       cameraMode='fit';
       showLabels();
     }
-    if(!trip)writeLocation(true);
+    writeLocation(true);
     refreshMap();
-    if(trip)element.focus({preventScroll:true});
-    else if(keepFocusInNote) {
+    if(keepFocusInNote) {
       const nextControl=shownCard.ids.length?card.close:collapse;
       nextControl.focus({preventScroll:true});
     }
@@ -94,11 +94,11 @@ export function renderProject(container,data) {
     else if(isPhoto) element.focus({preventScroll:true});
     else labels.focus('place',previous);
   });
-  if(trip)placePanel.classList.add('trip-photo','prose');
   const map=createMap(element,data,{
     onChapter:selectChapter,
     onPhoto:showPhoto
   });
+  const popup=trip?createMarkerPopup(root,map,byId,cards):null;
   const chart=projectNote.querySelector('.trail-profile');
   const profile=chart&&createProfile(chart,map.map,features.features.find(f=>f.properties.id===data.trail.features[0]));
   const footer=createAtlasFooter(root,data,refreshMap,()=>labels.place());
@@ -129,9 +129,6 @@ export function renderProject(container,data) {
 
   function refreshMap(){
     if(layoutMode==='stack'&&sheetMode==='full')return;
-    if(layoutMode==='stack'&&sheetMode==='default'){
-      fitStoryPhoto(notePanel,noteContent,root.clientHeight,responsive.panel);
-    }
     const area=focusRect(0),width=root.clientWidth,height=root.clientHeight;
     // Anchor controls to the visible panel independently of camera padding.
     const canvas=root.getBoundingClientRect(),panel=notePanel.getBoundingClientRect();
@@ -158,6 +155,7 @@ export function renderProject(container,data) {
     root.dataset.layout=layoutMode;
     root.dataset.note=sheetMode;
     if(hidden)profile?.clear();
+    if(full)popup?.close();
     noteContent.hidden=hidden;
     footer?.hide(full);
     element.inert=full;
@@ -229,9 +227,7 @@ export function renderProject(container,data) {
   }
 
   function renderCard(ids,event){
-    if(trip&&ids.length){
-      card.show({html:map.photoGroup(ids[0]).map(id=>cards[id]).join('')});
-    } else if(ids.length) {
+    if(ids.length) {
       const feature=byId.get(ids[0]);
       const p=feature.properties;
       const first=firstEventByPlace.get(p.id);
@@ -240,6 +236,11 @@ export function renderProject(container,data) {
   }
 
   function updateSelection(reopen=false){
+    if(trip){
+      overviewLink.hidden=!subpage;
+      noteTitle.textContent=defaultTitle;
+      return;
+    }
     const mobileChapter=!!chapter&&layoutMode==='stack';
     const selections=[...chapterSelections.values()];
     const photos=photoSelections();
@@ -251,7 +252,6 @@ export function renderProject(container,data) {
     if(reopen||event!==shownCard.event||ids.length!==shownCard.ids.length||ids.some((id,index)=>id!==shownCard.ids[index])){
       shownCard={ids,event};
       renderCard(ids,event);
-      if(trip)noteContent.scrollTop=0;
       if(mobileChapter) {
         noteContent.scrollTop=0;
         status.textContent=byId.get(ids[0])?.properties.title||chapter.title;
@@ -263,9 +263,8 @@ export function renderProject(container,data) {
     const highlighted=mobileChapter?photos.flatMap(([,photo])=>photo.ids):ids.slice(0,1);
     map.highlightPhotos(highlighted);
     if(ids.length)profile?.clear();
-    if(trip) projectNote.hidden=ids.length>0;
-    overviewLink.hidden=trip?!subpage:!chapter&&!ids.length;
-    noteTitle.textContent=trip?(byId.get(ids[0])?.properties.title||defaultTitle):project.title;
+    overviewLink.hidden=!chapter&&!ids.length;
+    noteTitle.textContent=project.title;
   }
 
   function restoreChapterSelections(params){
@@ -369,8 +368,8 @@ export function renderProject(container,data) {
   }
 
   function showPhoto(id){
+    if(popup){popup.toggle(id);return;}
     cameraMode='free';
-    if(trip&&sheetMode==='hidden')setSheet('default');
     if(chapter){
       const selected=chapterSelections.has(id);
       for(const [key] of photoSelections())chapterSelections.delete(key);
@@ -381,8 +380,8 @@ export function renderProject(container,data) {
     }
     updateSelection();
     refreshMap();
-    if(!trip)writeLocation();
-    if(!trip&&sheetMode!=='hidden') placePanel.scrollIntoView({block:'nearest'});
+    writeLocation();
+    if(sheetMode!=='hidden') placePanel.scrollIntoView({block:'nearest'});
   }
 
   function selectEvent(id,{write=true}={}){
@@ -448,7 +447,9 @@ export function renderProject(container,data) {
   };
   map.map.on('dragstart',()=>{cameraMode='free';});
   element.addEventListener('wheel',()=>{cameraMode='free';},{passive:true});
-  element.addEventListener('pointerdown',()=>{cameraMode='free';});
+  element.addEventListener('pointerdown',event=>{
+    if(!popup||!event.target.closest('.drive-dot'))cameraMode='free';
+  });
   // History navigation can restore :hover without any pointer movement.
   function enableHover(event){
     root.classList.toggle('pointer-hover',event.pointerType!=='touch');
@@ -460,12 +461,7 @@ export function renderProject(container,data) {
   function restoreMap(event){
     if(!event.persisted)return;
     clearHover();
-    // Photo cards are local to the visit and do not have a history entry.
-    if(trip&&overviewSelection.length&&!location.hash){
-      overviewSelection=[];
-      updateSelection();
-      refreshMap();
-    }
+    popup?.close();
   }
   root.addEventListener('pointermove',enableHover);
   root.addEventListener('pointerdown',enableHover);
@@ -486,6 +482,7 @@ export function renderProject(container,data) {
     window.removeEventListener('pagehide',clearHover);
     window.removeEventListener('pageshow',restoreMap);
     resize.disconnect();
+    popup?.destroy();
     profile?.destroy();
     footer?.destroy();
     labels.destroy();

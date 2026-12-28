@@ -221,9 +221,8 @@ body[data-page="home"] main{max-width:none;padding:0}
 .note-toolbar svg,.note-close svg{display:block;pointer-events:none}
 .note-toolbar .note-title{flex:1;min-width:0;margin:0;padding:7px 0;overflow-wrap:anywhere}
 .note-toolbar .story-overview{margin-left:-14px}
-.story-place.trip-photo{margin:0;padding:0;border:0;background:transparent}
 /* Shared typography for the panel header and its inline info cards. */
-.project-canvas :is(.note-title,.chapter-note h2,.card-topline h2,.chapter-event summary strong,.info-compact strong,.card-body h1){
+.project-canvas :is(.note-title,.marker-popup h2,.chapter-note h2,.card-topline h2,.chapter-event summary strong,.info-compact strong,.card-body h1){
   font:700 clamp(13px,12.5px + .14vmin,14px)/1.3 var(--sans);
   letter-spacing:normal
 }
@@ -237,14 +236,7 @@ body[data-page="home"] main{max-width:none;padding:0}
   top:auto;left:max(9px,env(safe-area-inset-left));right:max(9px,env(safe-area-inset-right));
   bottom:calc(9px + var(--safe-bottom));width:auto;border-radius:var(--card-radius)
 }
-.project-canvas[data-layout="stack"][data-note="default"] .notes-section{height:max(var(--sheet-height),var(--cover-height,0px));max-height:none}
-.project-canvas[data-layout="stack"][data-note="default"] .note-content img.sheet-cover{
-  max-height:var(--photo-height);object-fit:contain
-}
-@media(max-height:420px){
-  .project-canvas[data-layout="stack"][data-note="default"] .note-content:has(.sheet-cover){padding-top:4px}
-  .project-canvas[data-layout="stack"][data-note="default"] .notes-section:has(.sheet-cover) .note-toolbar{min-height:44px}
-}
+.project-canvas[data-layout="stack"][data-note="default"] .notes-section{height:var(--sheet-height);max-height:none}
 .project-canvas[data-layout="stack"] .story-place{
   position:relative;display:flex;flex-direction:column;margin:0;padding:0;border:0;border-radius:0;background:transparent
 }
@@ -355,3 +347,32 @@ a.day-label:is(.pointer-hover :hover,:active,:focus-visible){background:var(--at
 .photo-view::backdrop{background:rgba(12,15,14,.94)}
 .photo-view img{width:min(100%,calc(100dvh * var(--photo-ratio)));height:auto;max-height:100dvh;object-fit:contain;touch-action:pinch-zoom}
 .photo-view button{position:absolute;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));z-index:1;width:44px;height:44px;border:0;border-radius:50%;background:#161916b0;color:white;font:28px/1 sans-serif;cursor:pointer}
+
+/* Marker photographs float independently of the map's label layout and story. */
+.marker-overlay{
+  position:absolute;z-index:1000;pointer-events:none;
+  inset:var(--header-offset) max(10px,var(--safe-right)) max(10px,var(--safe-bottom)) max(10px,var(--safe-left))
+}
+.marker-popup{
+  --inset:clamp(8px,1.25vmin,10px);
+  --pad:clamp(14px,2.2vmin,18px);
+  position:absolute;pointer-events:auto;display:flex;flex-direction:column;
+  width:min(100%,clamp(272px,42vmin,356px));max-height:100%;overflow:hidden;
+  background:var(--canvas-glass);color:var(--canvas-ink);box-shadow:var(--card-shadow);
+  border:1px solid #ffffff8c;border-radius:var(--card-radius);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)
+}
+.marker-popup header,.marker-navigation{display:flex;align-items:center;justify-content:space-between;flex:none}
+.marker-popup header{padding:1px 5px 0 var(--pad)}
+.marker-popup h2{margin:0;overflow-wrap:anywhere}
+.marker-popup button:not(.photo-open){
+  display:grid;place-items:center;flex:none;width:42px;height:42px;
+  padding:0;border:none;background:transparent;color:inherit
+}
+.marker-navigation{font:12px var(--sans);justify-content:center}
+.marker-body{overflow:auto;overscroll-behavior:contain;padding:0 var(--inset) var(--pad)}
+.marker-body time{display:block;color:var(--canvas-muted);font:12px/17px var(--sans);margin:0 0 10px calc(var(--pad) - var(--inset))}
+.marker-body .trip-photo{font:clamp(13px,12px + .25vmin,14px)/1.56 var(--sans);overflow-wrap:anywhere}
+.marker-body p{margin:10px calc(var(--pad) - var(--inset)) 0}
+.marker-body p:has(.photo-open){margin:0}
+.marker-body img{max-height:55dvh;object-fit:contain}
+@media(max-height:480px){.marker-body img{max-height:40dvh}}
