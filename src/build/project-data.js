@@ -18,8 +18,7 @@ function merge(a,b){
 function resolve(config,item){
   if(!Object.hasOwn(config.presets,item.preset))throw Error('Unknown preset for '+item.id);
   const value=structuredClone(merge(merge(config.defaults,config.presets[item.preset]),item));
-  const geographic=config===pointStyles&&!value.action&&!['drive-label','day-label'].includes(item.preset);
-  if(![0,1,2].includes(value.priority)&&!(geographic&&value.priority===3))throw Error('Invalid priority for '+item.id);
+  if(![0,1,2].includes(value.priority))throw Error('Invalid priority for '+item.id);
   return value;
 }
 function color(key,line){
@@ -117,6 +116,38 @@ export function compilePoint(raw,lines){
   return p;
 }
 
+const placeKey=text=>text.trim().replace(/\s+/g,' ').toLowerCase();
+
+export function compilePlaces(places,collection){
+  const lines=new Map();
+  const manual=places.map(item=>{
+    const point=compilePoint(item,lines);
+    if(point.action||![1,2].includes(point.priority)||!point.label?.full)throw Error('Invalid manual place '+point.id);
+    return point;
+  });
+  if(collection.type!=='FeatureCollection'||!Array.isArray(collection.features))throw Error('Invalid generated places');
+  const generated=[];
+  for(const {id,geometry,properties} of collection.features){
+    const {name,preset,elevationFt}=properties;
+    if(geometry.type!=='Point'||typeof name!=='string'||!['peak','terrain','landmark'].includes(preset)||
+       (preset==='peak'?!Number.isInteger(elevationFt):elevationFt!==undefined))throw Error('Invalid generated place '+id);
+    const position=geometry.coordinates;
+    coordinate(position);
+    // A range caption may be centered far from the gazetteer's anchor.
+    // An explicit source ID also matches a renamed or translated label.
+    if(manual.some(p=>{
+      if(p.id===id)return true;
+      if(![p.label.full,p.label.short].some(t=>t&&placeKey(t)===placeKey(name)))return false;
+      const [x,y]=position,[lon,lat]=p.position;
+      const km=111*Math.hypot((x-lon)*Math.cos(lat*Math.PI/180),y-lat);
+      return km<=(p.preset==='range'?40:5);
+    }))continue;
+    const point=compilePoint({id,preset,position,label:name,zoom:{min:preset==='peak'?11:12}},lines);
+    generated.push({...point,priority:3,elevationFt});
+  }
+  return [...manual,...generated];
+}
+
 export async function readProject(dir){
   const load=name=>read(path.join(dir,name+'.yaml'));
   const [{view,chapters,subpages,sources,...project},{terrain,...base},pointFile,lineFile,content,regions]=await Promise.all([
@@ -142,6 +173,12 @@ export async function readProject(dir){
     if(![r.scope].flat().every(s=>scopes.has(s)))throw Error('Unknown line scope for '+r.id);
   }
   const points=pointFile.points.map(p=>compilePoint(p,lines));
+  if(colors){
+    if(points.some(p=>!p.action&&p.preset!=='day-label'))throw Error('Move geographic labels to base/places.yaml');
+    const {places}=await load('base/places');
+    const generated=terrain?.gnis?await json(path.join(dir,'base/atlas/places.geojson')):{type:'FeatureCollection',features:[]};
+    points.push(...compilePlaces(places,generated));
+  }
   const ids=new Set([...lines.keys(),...areas.map(f=>f.properties.id)]);
   const labels=[],dayLabels=[],features=[],anchors=new Map();
   for(const p of points){
@@ -164,7 +201,7 @@ export async function readProject(dir){
     const common={id,priority,scope,zoom};
     if(!action){
       if(!label?.full)throw Error('Missing map label '+id);
-      if(colors)labels.push({...common,point:position,text:label.full,short:label.short,kind:preset,angle:label.rotation,
+      if(colors)labels.push({...common,point:position,text:label.full,elevationFt:p.elevationFt,short:label.short,kind:preset,angle:label.rotation,
         curve:label.curve,compact:label.compact,tolerance:p.tolerance,placement:p.placement,color:label.color,size:label.size,icon,...zoom});
       else features.push({type:'Feature',properties:{...common,kind:'label',text:label.full,style:preset},geometry});
       continue;

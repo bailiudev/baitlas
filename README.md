@@ -55,6 +55,8 @@ data/
     lines.yaml                      Routes and track references
     tracks/                         GeoJSON LineStrings
     base/                           config.yaml, regions.geojson and terrain assets
+      places.yaml                   Curated atlas names (P1 and P2)
+      atlas/places.geojson          Generated GNIS candidates
     images/                         Local article and card images
 dist/                               Complete deployable site; built locally and ignored by Git
   index.html
@@ -137,9 +139,13 @@ Use `basemap: atlas` and a nested `terrain` section in `base/config.yaml`. The p
 
 Atlas geographic names use Source Serif 4 and the `baseLabel` color. Trail labels use Inter and the route color for both title and statistics, with a white outline. The `interactiveHover` role in `data/shared/colors/hiking.json` links the hover states of trail labels, tracks, markers, leaders and day badges. The point presets in `data/shared/layout/points.yaml` select these palette roles. The WOFF2 files in `data/shared/fonts/` are Latin subsets of Source Serif 4 Regular and Inter Regular and SemiBold from Google Fonts. The app build publishes them with their SIL Open Font Licenses. For other scripts the browser uses the CSS fallback fonts.
 
-Geographic names are uppercase on the atlas. Use P1 for the park, territories and any defining river, P2 for ranges and P3 for local features. The shared `major`, `area` and `local` sizes span 14–18, 12–15 and 10–12 CSS pixels. Geographic names reserve 1.5, 1.8 and 1.2 times their font size respectively on each side when competing with other names. Set the preferred line breaks in `label.full` and an optional single-line alternative in `label.short`. The atlas tries each layout at the original coordinate and within its `tolerance` before trying the next layout.
+Geographic names are uppercase on the atlas. For atlas projects, put geographic names in the `places` list in `base/places.yaml` using point syntax. Keep trip markers and day labels in `points.yaml`. Use P1 for the park, territories and defining rivers and P2 for ranges and selected landmarks. Only generated places receive P3. Both YAML files reject priority 3.
 
-The shared `park`, `territory`, `river` and `range` presets allow 80, 100, 120 and 32 CSS pixels of movement. For a defining river set `priority: 1` in the project. At equal priority the least movable points go first. Set `tolerance: 0` for a fixed name. Peaks, terrain, landmarks and vistas default to a minimum zoom of 11. Villages and towns can appear earlier. Set `zoom.min` per feature to adjust this threshold.
+Set `terrain.gnis` to a USGS Domestic Names state text ZIP URL. Run `npm run prepare-maps -- --places-only 202602_big_bend` in the map environment to refresh just the candidates. Full map preparation also generates them. Commit the GeoJSON for offline builds. The generator selects named landforms within the terrain bounds. Summit heights approximate the highest cell within about 50 m along each axis of the GNIS point using 3DEP where available and GLO-30 elsewhere. The ≈ symbol identifies estimated elevations.
+
+At build time a manual name replaces a candidate with the same ID or matching name within 5 km (40 km for ranges). Use the GNIS ID such as `gnis-1349475` as the manual ID when renaming a feature. Rebuild after editing YAML. Peaks enter at zoom 11, higher elevations first, and other generated names at 12. All yield to the manual labels. The shared `major`, `area` and `local` sizes span 14–18, 12–15 and 10–12 CSS pixels. Geographic names reserve 1.5, 1.8 and 1.2 times their font size respectively on each side when competing with other names. Set the preferred line breaks in `label.full` and an optional single-line alternative in `label.short`. The atlas tries each layout at the original coordinate and within its `tolerance` before trying the next layout.
+
+The shared `park`, `territory`, `river` and `range` presets allow 80, 100, 120 and 32 CSS pixels of movement. For a defining river set `priority: 1` in the project. At equal priority the least movable points go first. Set `tolerance: 0` for a fixed name. Manual peaks, terrain, landmarks and vistas default to a minimum zoom of 11. Villages and towns can appear earlier. Set `zoom.min` per feature to adjust this threshold.
 
  The `terrain` preset has no location symbol. Use `village` for a dot, `town` or `vista` for a diamond, `peak` for a triangle and `landmark` for a square. The symbol stays at the coordinate. The name can move to any of its four sides. The pair hides together when space is tight.
 

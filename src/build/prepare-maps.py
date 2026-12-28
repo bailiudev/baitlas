@@ -2,6 +2,7 @@
 import hashlib
 import json
 import math
+from itertools import chain
 from pathlib import Path
 import subprocess
 import sys
@@ -14,6 +15,8 @@ from rasterio.warp import transform_bounds, reproject, Resampling
 import shapefile
 from shapely.geometry import Polygon, box, shape, mapping
 import yaml
+
+from places import write_places
 from relief import pencil_relief
 from atlas_coverage import coverage_bounds, regional_relief
 
@@ -161,7 +164,7 @@ def regional_vectors(spec, bounds):
 
 
 for config in sorted((ROOT/'data').glob('projects/*/base/config.yaml')):
-    projects = [arg for arg in sys.argv[1:] if arg != '--region-only']
+    projects = [arg for arg in sys.argv[1:] if arg not in ('--region-only', '--places-only')]
     if projects and config.parents[1].name not in projects:
         continue
     spec = yaml.safe_load(config.read_text()).get('terrain')
@@ -169,6 +172,12 @@ for config in sorted((ROOT/'data').glob('projects/*/base/config.yaml')):
         continue
     out = config.parent/'atlas'
     out.mkdir(exist_ok=True)
+    if spec.get('gnis') and '--region-only' not in sys.argv:
+        dems = dict.fromkeys(item['dem'] for item in spec.get('insets', []))
+        paths = chain(map(download, dems), tiles(spec['bounds'], 1))
+        write_places(download(spec['gnis']), spec['bounds'], paths, out/'places.geojson')
+    if '--places-only' in sys.argv:
+        continue
     if spec.get('mask'):
         regions = json.loads((config.parent/'regions.geojson').read_text())['features']
         spec['boundary'] = next(r['geometry']['coordinates'][0] for r in regions if r['properties']['id'] == spec['mask'])

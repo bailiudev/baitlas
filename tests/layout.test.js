@@ -147,3 +147,12 @@ test('trail labels avoid tracks and leaders avoid intervening controls',()=>{
   assert.ok(box.top>64||box.bottom<64);
   assert.equal(end.x,point.x);
 });
+
+test('generated peaks yield to curated places and higher peaks win within P3',()=>{
+  const fixed=[{box:{left:60,right:100,top:60,bottom:80}}];
+  const low={id:'a',priority:3,rank:-3000,fixed};
+  const high={id:'b',priority:3,rank:-7000,fixed};
+  const manual={id:'c',priority:2,fixed};
+  assert.deepEqual([...layoutPoints({area,points:[low,high]}).keys()],['b']);
+  assert.deepEqual([...layoutPoints({area,points:[low,high,manual]}).keys()],['c']);
+});

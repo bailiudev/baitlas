@@ -7,6 +7,7 @@ source:
     - GLO-30
     - GLO-90
     - USGS-3DEP
+    - USGS-GNIS
     - NHD
     - TIGER-2025
     - NPS-Trails
@@ -29,6 +30,7 @@ style:
     weight: 0.85
     opacity: 0.8
 terrain:
+  gnis: https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames/DomesticNames/DomesticNames_TX_Text.zip
   bounds:
     - -103.999
     - 28.775

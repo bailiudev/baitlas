@@ -67,7 +67,7 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
           fixed.push({text,dx,dy,box});
         }
       }
-      points.push({id:'geo:'+id,priority:Number(priority),fixed,
+      points.push({id:'geo:'+id,priority:Number(priority),rank:Number(node.dataset.rank||0),fixed,
         tolerance:locator?0:Number(node.dataset.tolerance||0),
         direction:direction===undefined?undefined:Number(direction)});
     }

@@ -266,7 +266,8 @@ body[data-page="home"] main{max-width:none;padding:0}
 }
 .atlas-label span{--label-gap:1.8}
 .atlas-label span[data-priority="1"]{font-size:var(--map-major);letter-spacing:.16em;--label-gap:1.5}
-.atlas-label span[data-priority="3"]{font-size:var(--map-local);letter-spacing:.04em;--label-gap:1.2}
+.atlas-label small{display:block;font-size:.9em;letter-spacing:0;text-transform:none;opacity:.85}
+.atlas-label.village span,.atlas-label.town span,.atlas-label span[data-priority="3"]{font-size:var(--map-local);letter-spacing:.04em;--label-gap:1.2}
 .atlas-label span[data-priority="1"] text{letter-spacing:.16em}
 .atlas-label svg{display:block;overflow:visible;fill:currentColor}
 .atlas-label text{font-size:10px;letter-spacing:.14em}

@@ -82,14 +82,15 @@ export function addAtlas(map,data,renderer){
   const wash=data.basemap.riverWash;
   const river=wash && riverOverlay(map,wash,[[south,west],[north,east]],colors);
   const names=labels.map((label,index)=>{
-    const {id,priority=2,point:[lon,lat],text,short,kind,angle=0,color,icon,tolerance=0,compact}=label;
+    const {id,elevationFt,priority=2,point:[lon,lat],text,short,kind,angle=0,color,icon,tolerance=0,compact}=label;
     const locator=icon?`<i class="locator ${escapeHTML(icon.symbol)}" style="color:${color||colors.baseLabel}"></i>`:'';
+    const height=elevationFt===undefined?'':`<small>≈ ${elevationFt.toLocaleString('en-US')} ft</small>`;
     const variant=short?`data-full="${escapeHTML(text)}" data-short="${escapeHTML(short)}"`:'';
     function nameIcon(rotation,curve,direction){
       const axis=kind==='river'?`data-direction="${direction??rotation}"`:'';
       return L.divIcon({className:'atlas-label '+kind,iconSize:[170,32],
-        html:`${locator}<span data-id="${escapeHTML(id??text)}" data-priority="${priority}" data-tolerance="${tolerance}"
-          ${variant} ${axis} style="transform:rotate(${rotation}deg);color:${color||colors.baseLabel}">${labelMarkup({text,curve},index)}</span>`});
+        html:`${locator}<span data-id="${escapeHTML(id??text)}" data-priority="${priority}" data-rank="${-(elevationFt??0)}" data-tolerance="${tolerance}"
+          ${variant} ${axis} style="transform:rotate(${rotation}deg);color:${color||colors.baseLabel}">${labelMarkup({text,curve},index)}${height}</span>`});
     }
     const regular=nameIcon(angle,label.curve);
     const small=compact&&nameIcon(compact.rotation,compact.curve,compact.direction);
@@ -111,11 +112,16 @@ export function addAtlas(map,data,renderer){
     linework.regionalRiver.setStyle({color:colors.riverEdge,weight:Math.min(10,Math.max(1.4,2.65*2**(zoom-10.5))),opacity:.95});
     linework.river.setStyle({color:river?colors.riverEdge:colors.river,
       weight:Math.min(10,Math.max(2.5,zoom-6)),opacity:.92*(1-overview)});
+    drawNames();
+  }
+  function drawNames(){
+    // Keep offscreen local names out of the DOM and collision measurements.
+    const zoom=map.getZoom(),bounds=map.getBounds().pad(.25);
     names.forEach(({marker,regular,small},i)=>{
       const {min=0,max=18,compact}=labels[i];
       const icon=small&&zoom<compact.belowZoom?small:regular;
       if(marker.options.icon!==icon)marker.setIcon(icon);
-      if(zoom>=min&&zoom<=max) marker.addTo(map);
+      if(zoom>=min&&zoom<=max&&(labels[i].priority!==3||bounds.contains(marker.getLatLng())))marker.addTo(map);
       else marker.remove();
     });
   }
@@ -130,6 +136,7 @@ export function addAtlas(map,data,renderer){
     map.whenReady(scheduleRelief);
     map.on('unload',()=>cancelAnimationFrame(reliefFrame));
   }
+  map.on('moveend resize',drawNames);
   map.on('zoomend',draw);
   map.whenReady(draw);
 }

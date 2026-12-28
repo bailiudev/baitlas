@@ -45,11 +45,9 @@ presets:
     tolerance: 100
     label: {color: baseLabel}
   village:
-    priority: 3
     label: {color: baseLabel}
     icon: {symbol: dot}
   town:
-    priority: 3
     label: {color: baseLabel}
     icon: {symbol: diamond}
   river:
@@ -62,20 +60,16 @@ presets:
   mountain: {}
   terrain:
     zoom: {min: 11}
-    priority: 3
     label: {color: baseLabel}
   peak:
     zoom: {min: 11}
-    priority: 3
     label: {color: baseLabel}
     icon: {symbol: triangle}
   landmark:
     zoom: {min: 11}
-    priority: 3
     label: {color: baseLabel}
     icon: {symbol: square}
   vista:
     zoom: {min: 11}
-    priority: 3
     label: {color: baseLabel}
     icon: {symbol: diamond}

@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {validateContent} from '../src/build/validate.js';
 import {fileURLToPath} from 'node:url';
-import {readProject,compilePoint,compileLine,alongLine} from '../src/build/project-data.js';
+import {readProject,compilePlaces,compilePoint,compileLine,alongLine} from '../src/build/project-data.js';
 import {markdown,yaml} from '../src/build/content-utils.js';
 import {prepareBasemap} from '../src/build/build-map.js';
 import {validateDirectory,mapThumbnail} from '../src/build/catalog.js';
@@ -34,12 +34,18 @@ test('both collections use the same project files and independent tracks',async(
   assert.ok(notes.length&&sources.sources.length);
   assert.equal(map.chapters.length,3);
   assert.equal(timeline.events.length,map.subpages?0:11);
-  assert.equal(labels.length,map.subpages?43:0);
+  if(!map.subpages)assert.equal(labels.length,0);
   assert.ok(labels.every(label=>[1,2,3].includes(label.priority)));
   if(map.subpages){
     assert.deepEqual(labels.filter(l=>l.priority===1).map(l=>l.kind).sort(),['park','river','territory','territory']);
     assert.ok(labels.filter(l=>l.priority===1).every(l=>!l.min&&l.tolerance>=80));
-    assert.ok(labels.filter(l=>l.priority===3&&!['town','village'].includes(l.kind)).every(l=>l.min>=11));
+    const local=labels.filter(l=>l.priority===3);
+    assert.ok(local.length>200&&local.every(l=>l.min>=11&&l.id.startsWith('gnis-')));
+    for(const name of ['Ward Mountain','Kit Mountain','Carousel Mountain','Tule Mountain','Elephant Tusk']){
+      const peaks=local.filter(l=>l.kind==='peak'&&l.text===name);
+      assert.equal(peaks.length,1,name);
+      assert.ok(peaks[0].elevationFt>2000&&peaks[0].elevationFt<8000);
+    }
     for(const title of ['Sam Nail Ranch','Sotol Vista','Tuff Canyon']){
       assert.ok(labels.some(label=>label.text===title));
       assert.ok(features.some(f=>f.properties.photo&&f.properties.title===title));
@@ -267,7 +273,8 @@ test('day label uses its own track position, day number and resolved palette col
 test('geographic presets preserve locators and validate river curvature',()=>{
   const point={id:'sample',position:[0,0],label:'Summit',preset:'peak'};
   const lines=new Map();
-  assert.equal(compilePoint(point,lines).priority,3);
+  assert.equal(compilePoint(point,lines).priority,2);
+  assert.throws(()=>compilePoint({...point,priority:3},lines),/Invalid priority/);
   assert.equal(compilePoint({...point,priority:2},lines).icon.symbol,'triangle');
   assert.throws(()=>compilePoint({...point,priority:4},lines),/Invalid priority/);
   assert.throws(()=>compilePoint({...point,preset:'river',label:{full:'River',curve:9}},lines),/Invalid river curve/);
@@ -295,4 +302,16 @@ test('day stories publish in document order with local previews and matching map
     assert.match(html,/<div class="project-note trip-note prose"><p>[^<]+<\/p>/);
     assert.doesNotMatch(html,/\[day\w+\]|Caption:|<p>Markers/);
   }
+});
+
+test('manual atlas names supersede nearby matches and renamed IDs while distant names survive',()=>{
+  const manual={id:'ridge',position:[-103,29],label:'BLUE\nRIDGE',preset:'terrain'};
+  const candidate=(id,x,name='Blue Ridge')=>({type:'Feature',id,
+    geometry:{type:'Point',coordinates:[x,29]},properties:{preset:'terrain',name}});
+  const collection={type:'FeatureCollection',features:[
+    candidate('near',-103.001),candidate('far',-103.5),candidate('ridge',-103.3,'Old name')
+  ]};
+  assert.deepEqual(compilePlaces([manual],collection).map(p=>[p.id,p.priority]),[['ridge',2],['far',3]]);
+  for(const priority of [0,3])assert.throws(()=>compilePlaces([{...manual,priority}],collection),/Invalid/);
+  assert.equal(compilePlaces([],collection).length,3);
 });

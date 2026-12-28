@@ -465,7 +465,7 @@ test('Big Bend keeps context in the overview and loads trail relief on demand',a
 
 // Local names yield to photos, and font metrics can change which ones fit.
 async function checkLocalLabelClearance(page,{requireVisible=false}={}){
-  const labels=page.locator('.atlas-label span[data-priority="3"]:visible');
+  const labels=page.locator('.atlas-label.village span:visible,.atlas-label.town span:visible,.atlas-label span[data-priority="3"]:visible');
   if(requireVisible)await expect(labels.first()).toBeVisible();
   await expect.poll(()=>labels.evaluateAll(nodes=>{
     const boxes=[...document.querySelectorAll('.drive-dot')].map(dot=>dot.getBoundingClientRect());
@@ -492,7 +492,7 @@ test('Big Bend zoom keeps photo markers separated and restores the overview',asy
     await expect(page.locator('.atlas-label .triangle')).toHaveCount(0);
     await expect(page.locator('[data-id="christmas-mountains-label"]')).toHaveJSProperty('textContent','CHRISTMAS\nMOUNTAINS');
     const village=page.locator('.atlas-label [data-id="terlingua-label"]');
-    await expect(village).toHaveAttribute('data-priority','3');
+    await expect(village).toHaveAttribute('data-priority','2');
     await expect(village).toHaveCSS('font-family',/Source Serif 4/);
     await checkLocalLabelClearance(page);
   }
@@ -526,8 +526,10 @@ test('Big Bend zoom keeps photo markers separated and restores the overview',asy
   if(testInfo.project.name==='desktop'){
     await expect(dots).toHaveCount(8);
     await expect(page.locator('.atlas-label.peak .triangle').first()).toHaveCSS('color','rgb(131, 121, 105)');
+    await expect(page.locator('.atlas-label.peak span[data-priority="3"]:visible small').first()).toHaveText(/≈ [\d,]+ ft/);
+    await checkLocalLabelClearance(page,{requireVisible:true});
     const ranch=page.locator('[data-id="sam-nail-ranch-label"]');
-    await expect(ranch).toHaveAttribute('data-priority','3');
+    await expect(ranch).toHaveAttribute('data-priority','2');
     expect(await ranch.evaluate(n=>getComputedStyle(n).visibility===getComputedStyle(n.previousElementSibling).visibility)).toBe(true);
   }
   else await expect.poll(()=>dots.count()).toBeGreaterThan(overview.length);
@@ -813,12 +815,12 @@ test('atlas footer fits the map, keeps swatches outlined and opens source credit
     await expect(credits).toHaveCSS(property,value);
   }
   await expect(credits.locator('h2')).toHaveText(['Data sources','Copyright']);
-  await expect(credits.locator('dt')).toHaveText(['Park boundary','Trails','Roads','River','Relief']);
+  await expect(credits.locator('dt')).toHaveText(['Park boundary','Trails','Roads','River','Place names','Relief']);
   await expect(credits.locator('dd').last().locator('a')).toHaveText(['USGS 3DEP','Copernicus DEM GLO-30','Copernicus DEM GLO-90']);
   await expect(credits.locator('small')).toHaveCount(2);
   await expect(credits).toContainText('produced using Copernicus WorldDEM-90');
   await expect(credits).toContainText('produced using Copernicus WorldDEM-30');
-  await expect(credits.locator('a')).toHaveCount(7);
+  await expect(credits.locator('a')).toHaveCount(8);
   await page.keyboard.press('Escape');
   await expect(credits).toBeHidden();
   await expect(toggle).toBeFocused();
