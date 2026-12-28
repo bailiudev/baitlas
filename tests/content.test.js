@@ -316,17 +316,25 @@ test('manual atlas names supersede nearby matches and renamed IDs while distant 
   assert.equal(compilePlaces([],collection).length,3);
 });
 
-test('trail polygons and non-scaling contours align with each relief inset',async()=>{
- const dir='dist/resources/projects/202602_big_bend/maps/atlas/';
+test('the close-up grid covers the whole park with matching bases, facets and contours',async()=>{
+ const dir='dist/resources/projects/202602_big_bend/';
+ const {map}=await json(dir+'project.json');
+ const {cols,rows,bounds:[w,s,e,n]}=map.atlas.grid;
+ const regions=await json('data/projects/202602_big_bend/base/regions.geojson');
+ const park=regions.features.find(f=>f.properties.id==='big-bend-national-park');
+ for(const [x,y] of park.geometry.coordinates[0]){
+   assert.ok(x>w && x<e && y>s && y<n);
+ }
  const {default:sharp}=await import('sharp');
- for(const i of [0,1]){
-  const {width,height}=await sharp(fileURLToPath(new URL(dir+`inset-${i}.webp`,root))).metadata();
-  const facets=await readFile(new URL(dir+`facets-inset-${i}.svg`,root),'utf8');
-  assert.ok(facets.includes(`viewBox="0 0 ${width} ${height}"`));
+ for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+  const prefix=dir+`maps/atlas/tiles/${x}-${y}`;
+  const {width,height}=await sharp(fileURLToPath(new URL(prefix+'.webp',root))).metadata();
+  const facets=await readFile(new URL(prefix+'-facets.svg',root),'utf8');
+  const viewBox=`viewBox="8 8 ${width} ${height}"`;
+  assert.ok(facets.includes(viewBox));
   assert.equal(facets.match(/<g fill=/g).length,4);
-  assert.match(facets,/<path d="M/);
-  const svg=await readFile(new URL(dir+`contours-inset-${i}.svg`,root),'utf8');
-  assert.ok(svg.includes(`viewBox="0 0 ${width} ${height}"`));
+  const svg=await readFile(new URL(prefix+'-contours.svg',root),'utf8');
+  assert.ok(svg.includes(viewBox));
   const paths=svg.match(/<path [^>]*>/g);
   assert.ok(paths?.length && paths.every(p=>p.includes('vector-effect="non-scaling-stroke"')));
  }

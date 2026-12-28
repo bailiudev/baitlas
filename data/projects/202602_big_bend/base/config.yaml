@@ -70,16 +70,7 @@ terrain:
     road: https://www2.census.gov/geo/tiger/TIGER2025/ROADS/tl_2025_48043_roads.zip
     river: https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/6/query?geometry=-103.99,28.87,-102.6,29.82&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&where=gnis_name%3D%27Rio%20Grande%27&outFields=gnis_name&outSR=4326&geometryPrecision=5&f=geojson
     trail: https://mapservices.nps.gov/arcgis/rest/services/NationalDatasets/NPS_Public_Trails_Geographic/MapServer/0/query?geometry=-103.99,28.87,-102.6,29.82&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=*&outSR=4326&geometryPrecision=5&f=geojson
-  insets:
-    - bounds:
-        - -103.39
-        - 29.18
-        - -103.18
-        - 29.34
-      dem: https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/current/n30w104/USGS_13_n30w104.tif
-    - bounds:
-        - -103.69
-        - 29.12
-        - -103.55
-        - 29.21
-      dem: https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/current/n30w104/USGS_13_n30w104.tif
+  elevationSources:
+    - https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/current/n30w104/USGS_13_n30w104.tif
+    - https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/current/n30w103/USGS_13_n30w103.tif
+    - https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/current/n29w104/USGS_13_n29w104.tif

@@ -36,7 +36,7 @@ function riverOverlay(map, wash, bounds, colors){
 }
 
 export function addAtlas(map,data,renderer){
-  const {bounds:[west,south,east,north],colors,labels,insets}=data.map.atlas;
+  const {bounds:[west,south,east,north],colors,labels,grid}=data.map.atlas;
   const pane=map.createPane('atlas-relief');
   pane.style.zIndex='190';
   pane.style.pointerEvents='none';
@@ -56,46 +56,79 @@ export function addAtlas(map,data,renderer){
     frame=requestAnimationFrame(updateBackground);
   });
   map.on('unload',()=>cancelAnimationFrame(frame));
+  const tiles=map.createPane('atlas-tiles');
+  tiles.style.zIndex='191';
+  tiles.style.pointerEvents='none';
   const images={};
   function terrainLayer(file,bounds,className){
     return L.imageOverlay(
       versionedAsset(`resources/projects/${data.project.id}/maps/atlas/${file}`),
-      bounds,{pane:'atlas-relief',alt:'',className});
+      bounds,{pane:file.startsWith('tiles/')?'atlas-tiles':'atlas-relief',alt:'',className});
   }
   const contours=terrainLayer('contours-detail.webp',[[south,west],[north,east]],'atlas-contours');
-  const closeups=insets.map(([w,s,e,n],i)=>{
-    const bounds=[[s,w],[n,e]];
-    return {
-      image:terrainLayer(`inset-${i}.webp`,bounds,'atlas-inset'),
-      facets:terrainLayer(`facets-inset-${i}.svg`,bounds,'atlas-facets'),
-      lines:terrainLayer(`contours-inset-${i}.svg`,bounds,'atlas-contours')
-    };
-  });
-  function updateInsets(){
+  const active=new Map();
+  const cells=[];
+  let coverage;
+  if(grid){
+    const {bounds:[left,bottom,right,top],cols,rows}=grid;
+    coverage=L.latLngBounds([bottom,left],[top,right]);
+    // Interpolate in projected space so neighbours share exactly the same edges.
+    const origin=map.project(coverage.getNorthWest(),0);
+    const delta=map.project(coverage.getSouthEast(),0).subtract(origin);
+    const corner=(x,y)=>map.unproject(origin.add([delta.x*x/cols,delta.y*y/rows]),0);
+    for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+      const bounds=L.latLngBounds(corner(x,y),corner(x+1,y+1));
+      const edges=[x===0,x===cols-1,y===0,y===rows-1];
+      cells.push({bounds,id:`tiles/${x}-${y}`,edges});
+    }
+  }
+  function loadTile({id,bounds,edges}){
+    const layers=[
+      terrainLayer(id+'.webp',bounds,'atlas-tile'),
+      terrainLayer(id+'-facets.svg',bounds,'atlas-facets'),
+      terrainLayer(id+'-contours.svg',bounds,'atlas-contours')
+    ];
+    // Leave the overview visible until the entire tile can be revealed together.
+    let pending=layers.length;
+    for(const layer of layers){
+      layer.once('load',()=>{
+        if(--pending===0)for(const item of layers)item.getElement().style.visibility='';
+      }).addTo(map);
+      const style=layer.getElement().style;
+      style.visibility='hidden';
+      if(edges.some(Boolean)){
+        const [l,r,t,b]=edges.map(edge=>edge?'15%':'0%');
+        style.maskImage=`linear-gradient(to right,transparent,black ${l},black calc(100% - ${r}),transparent),
+          linear-gradient(to bottom,transparent,black ${t},black calc(100% - ${b}),transparent)`;
+        style.maskComposite='intersect';
+      }
+    }
+    active.set(id,layers);
+    return layers;
+  }
+  function updateTerrain(){
     const zoom=map.getZoom();
     // Interpolate between half-zoom stops, including quarter steps and pinch zoom.
     const stops=[0,.15,.4,.7,1];
     const position=Math.max(0,Math.min(4,(zoom-11.5)*2));
     const i=Math.min(3,Math.floor(position));
     const opacity=stops[i]+(position-i)*(stops[i+1]-stops[i]);
-    // Skip the park-wide contour download when a single opaque inset fills the view.
     const view=map.getBounds();
-    const covered=zoom>=12 && closeups.some(({image})=>image.getBounds().pad(-.065).contains(view));
+    const covered=zoom>=12 && coverage?.pad(-.02).contains(view);
     if(opacity && !covered)contours.setOpacity(opacity).addTo(map).bringToFront();
     else contours.remove();
-    for(const {image,facets,lines} of closeups){
-      if(zoom>=12 && image.getBounds().intersects(view)){
-        image.addTo(map).bringToFront();
-        facets.addTo(map).bringToFront();
-        lines.setOpacity(opacity).addTo(map).bringToFront();
-      }else{
-        lines.remove();
-        facets.remove();
-        image.remove();
+    for(const cell of cells){
+      const layers=active.get(cell.id);
+      if(zoom>=12 && cell.bounds.overlaps(view)){
+        const [,,lines]=layers??loadTile(cell);
+        lines.setOpacity(opacity);
+      }else if(layers){
+        for(const layer of layers)layer.remove();
+        active.delete(cell.id);
       }
     }
   }
-  map.on('moveend',updateInsets);
+  map.on('moveend',updateTerrain);
   function relief(){
     const level=map.getZoom()>=11?'detail':'overview';
     images[level]??=L.imageOverlay(versionedAsset(`resources/projects/${data.project.id}/maps/atlas/${level}.webp`),
@@ -128,7 +161,7 @@ export function addAtlas(map,data,renderer){
   });
   function draw(){
     if(!data.trail)relief();
-    updateInsets();
+    updateTerrain();
     const zoom=map.getZoom();
     linework.context.setStyle({color:colors.road,weight:zoom < 11 ? .65:1.3,opacity:zoom < 11 ? 0:.32});
     linework.road.setStyle({color:colors.road,weight:zoom < 11 ? .85:1.6,opacity:zoom < 11 ? .44:.65});
@@ -159,7 +192,7 @@ export function addAtlas(map,data,renderer){
     let reliefFrame;
     function scheduleRelief(){
       cancelAnimationFrame(reliefFrame);
-      reliefFrame=requestAnimationFrame(()=>{relief();updateInsets();});
+      reliefFrame=requestAnimationFrame(()=>{relief();updateTerrain();});
     }
     map.on('zoomend',scheduleRelief);
     map.whenReady(scheduleRelief);

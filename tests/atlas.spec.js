@@ -461,28 +461,34 @@ test('Big Bend keeps context in the overview and loads trail relief on demand',a
   const wash=page.locator('.leaflet-atlas-river-pane svg');
   await expect(wash).toBeVisible();
   await expect(wash.locator('path').first()).toHaveAttribute('fill','#BCD2D8');
-  const insets=page.locator('img[src*="atlas/inset-"]');
-  await expect(insets).toHaveCount(0);
+  const tiles=page.locator('.atlas-tile');
+  await expect(tiles).toHaveCount(0);
   await expect(page.locator('.atlas-label.village [data-id="terlingua-label"]')).toContainText('Terlingua');
-  for(const [chapter,index] of [['emory_peak',0],['lost_mine',0],['santa_elena_canyon',1]]){
+  for(const chapter of ['emory_peak','lost_mine','santa_elena_canyon']){
     await tapChapterGeometry(page,chapter);
     await expect(page).toHaveURL(bigBend+chapter+'/');
     await page.reload();
     await expect(page.locator('.trip-note img')).toHaveCount(0);
-    await expect.poll(()=>page.locator(`img[src*="atlas/inset-${index}.webp"]`).evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
-    const facets=page.locator(`img[src*="atlas/facets-inset-${index}.svg"]`);
-    await expect.poll(()=>facets.evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
-    const contour=page.locator(`img[src*="atlas/contours-inset-${index}.svg"]`);
-    await expect.poll(()=>contour.evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
-    await expect(contour).toBeVisible();
-    expect(await facets.boundingBox()).toEqual(await contour.boundingBox());
+    await expect(tiles.first()).toBeVisible();
+    const count=await tiles.count();
+    expect(count).toBeLessThan(20);
+    const terrain=page.locator('.leaflet-atlas-tiles-pane img');
+    await expect(terrain).toHaveCount(count*3);
+    await expect.poll(()=>terrain.evaluateAll(images=>images.every(img=>
+      img.naturalWidth && getComputedStyle(img).visibility==='visible'
+    ))).toBe(true);
+    for(let i=0;i<count;i++){
+      const box=await tiles.nth(i).boundingBox();
+      expect(await page.locator('.atlas-facets').nth(i).boundingBox()).toEqual(box);
+      expect(await page.locator('.leaflet-atlas-tiles-pane .atlas-contours').nth(i).boundingBox()).toEqual(box);
+    }
     await expect(wash).toHaveCount(0);
     await expect(page.locator('.drive-dot').first()).toBeVisible();
     await expect(page.locator('.photo-marker,.photo-gallery')).toHaveCount(0);
     await expect(page.locator('[data-close-card]')).toBeHidden();
     await page.getByRole('link',{name:'Back to overview'}).click();
     await expect(page).toHaveURL(bigBend);
-    await expect(insets).toHaveCount(0);
+    await expect(tiles).toHaveCount(0);
     await expect(wash).toBeVisible();
   }
 });
@@ -717,7 +723,7 @@ test('Emory Peak Loop refits as the available map height changes',async({page})=
   await page.setViewportSize({width:1037,height:620});
   await openCanvas(page,bigBend);
   await page.getByRole('button',{name:/Emory Peak Loop/}).click();
-  await expect(page.locator('img[src*="atlas/inset-0.webp"]')).toBeVisible();
+  await expect(page.locator('.atlas-tile').first()).toBeVisible();
   const smallScale=await reliefWidth(page);
 
   await page.setViewportSize({width:1037,height:1160});

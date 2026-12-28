@@ -84,11 +84,11 @@ def svg_points(points):
     return ' '.join(f'{x+.5:.1f},{y+.5:.1f}' for x, y in points)
 
 
-def write_inset_facets(bands, path, strength):
+def write_tile_facets(bands, path, strength, bleed):
     """Draw nested P bands over the original landscape colors at display resolution."""
     h, w = bands.shape
     with path.open('w') as svg:
-        svg.write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" '
+        svg.write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{bleed} {bleed} {w-2*bleed} {h-2*bleed}" '
                   'preserveAspectRatio="none" fill-rule="evenodd">\n')
         for cut, color, opacity in [(-5, 'black', .046), (-16, 'black', .058),
                                     (-27, 'black', .056), (4, 'white', .16)]:
@@ -111,14 +111,14 @@ def write_inset_facets(bands, path, strength):
         svg.write('</svg>\n')
 
 
-def write_inset_contours(elevation, path):
+def write_tile_contours(elevation, path, bleed):
     """Trace the same elevations as the park overlay, keeping strokes in screen pixels."""
     h, w = elevation.shape
     height = smooth(elevation, 2.5)
     generator = contour_generator(z=height)
     first = np.ceil(height.min()/CONTOUR_INTERVAL)*CONTOUR_INTERVAL
     with path.open('w') as svg:
-        svg.write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" '
+        svg.write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{bleed} {bleed} {w-2*bleed} {h-2*bleed}" '
                   'preserveAspectRatio="none" fill="none" stroke="black" '
                   'stroke-opacity=".16" stroke-width="1" stroke-linejoin="round">\n')
         for level in np.arange(first, height.max(), CONTOUR_INTERVAL):
@@ -146,18 +146,19 @@ def contours(elevation, metres):
     return image
 
 
-def stepped_relief(elevation, metres, transform, mask, cover, tints, color, spec, *, inset=False):
+def stepped_relief(elevation, metres, transform, mask, cover, tints, color, spec, *, vector=False):
     h, w = elevation.shape
-    # Insets draw the same bands as SVG over the unshaded base colors.
-    shade = 0 if inset else shading(elevation, metres)
+    # Tiles draw the same bands as SVG over the unshaded base colors.
+    shade = 0 if vector else shading(elevation, metres)
     paper = color('exteriorPaper')
     exterior = spec.get('exteriorStrength', .65)
     if mask is None:
         rgb = paper + (exterior*shade)[:, :, None]
         return Image.fromarray(np.clip(rgb+.5, 0, 255).astype('uint8'))
-    fade = feather(mask.shape)
+    if not vector:
+        fade = feather(mask.shape)
     focus = smooth(mask.astype('float32'), .9)
-    if not inset:
+    if not vector:
         shade *= exterior + focus*(spec.get('shadowStrength', .8)/.8 - exterior)
     washes = spec.get('washes')
     if washes:
@@ -174,10 +175,7 @@ def stepped_relief(elevation, metres, transform, mask, cover, tints, color, spec
         else:
             base = .54*color('paper')[i] + .46*smooth(tints[:, i][cover], 10)
         inside = background + focus*(base-background) + shade
-        # Blend inset edges into the underlying map, never into a white frame.
-        value = inside if inset else background + fade*(inside-background)
+        # Only feather the overview. Tile interiors must be fully opaque.
+        value = inside if vector else background + fade*(inside-background)
         rgb[:, :, i] = np.clip(value+.5, 0, 255)
-    image = Image.fromarray(rgb)
-    if inset:
-        image.putalpha(Image.fromarray((fade*255).astype('uint8')))
-    return image
+    return Image.fromarray(rgb)

@@ -72,16 +72,21 @@ for(const entry of (await readdir(projectsDir,{withFileTypes:true})).sort((a,b)=
     runtimeAssets.add(photo);
   }
   if(map.basemap==='atlas'){
-    const {bounds,insets=[],legend=[]}=terrain;
+    const {bounds,elevationSources,legend=[]}=terrain;
     for(const {role,label,symbol} of legend){
       if(!Object.hasOwn(colors,role)||typeof label!=='string'||!label.trim()||
          (symbol!==undefined && symbol!=='river'))throw new Error('Invalid atlas legend for '+id);
     }
     const region=JSON.parse(await read(path.join(dir,'base/atlas/region.json')));
     basemap.features.push(...region.features);
-    map.atlas={colors,sharedRoad,bounds,region:region.bounds,labels,dayLabels,legend,insets:insets.map(item=>item.bounds)};
+    const grid=elevationSources?.length
+      ?JSON.parse(await read(path.join(dir,'base/atlas/tiles/grid.json'))):null;
+    map.atlas={colors,sharedRoad,bounds,region:region.bounds,labels,dayLabels,legend,grid};
     const layers=['region.webp','overview.webp','detail.webp','contours-detail.webp',
-      ...insets.flatMap((_,i)=>[`inset-${i}.webp`,`facets-inset-${i}.svg`,`contours-inset-${i}.svg`])];
+      ...Array.from({length:grid?grid.rows*grid.cols:0},(_,i)=>{
+        const tile=`tiles/${i%grid.cols}-${Math.floor(i/grid.cols)}`;
+        return [tile+'.webp',tile+'-facets.svg',tile+'-contours.svg'];
+      }).flat()];
     for(const layer of layers){
       await access(path.join(dir,'base/atlas',layer));
       runtimeAssets.add('maps/atlas/'+layer);

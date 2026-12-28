@@ -17,7 +17,8 @@ from shapely.geometry import Polygon, box, shape, mapping
 import yaml
 
 from places import write_places
-from relief import contours, shading, stepped_relief, write_inset_contours, write_inset_facets
+from relief import contours, stepped_relief
+from terrain_tiles import build_tiles
 from atlas_coverage import coverage_bounds, regional_relief
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -56,10 +57,10 @@ def tiles(bounds, step, regional=False):
                 yield download(f'https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_{y}{x}_Map.tif')
 
 
-def terrain(spec, out, inset=None, wide=False):
+def terrain(spec, out, wide=False):
     bounds = spec['bounds']
     projected = transform_bounds('EPSG:4326', 'EPSG:3857', *bounds)
-    w = 4096 if inset is None else round((projected[2]-projected[0])/6)
+    w = 4096
     if wide:
         w = 2836
     h = round(w * (projected[3]-projected[1]) / (projected[2]-projected[0]))
@@ -71,7 +72,9 @@ def terrain(spec, out, inset=None, wide=False):
     if not style.get('washes'):
         sources.append((3, cover, Resampling.nearest))
     for step, grid, method in sources:
-        paths = [download(spec['dem'])] if step == 1 and inset is not None else tiles(bounds, step)
+        paths = tiles(bounds, step)
+        if not wide and step == 1:
+            paths = chain(paths, map(download, spec.get('elevationSources', [])))
         for path in paths:
             with rasterio.open(path) as src:
                 reproject(rasterio.band(src, 1), grid, dst_transform=transform,
@@ -98,18 +101,11 @@ def terrain(spec, out, inset=None, wide=False):
         tints[int(code)] = color(role)
     metres = transform.a * math.cos(math.radians((bounds[1]+bounds[3])/2))
     image = stepped_relief(elevation, metres, transform, mask, cover, tints, color,
-                          style, inset=inset is not None)
-    level = 'detail' if inset is None else f'inset-{inset}'
-    image.save(out/f'{level}.webp', quality=98)
-    if inset is None:
-        # Derive the overview from the same shaded surface as the detail view.
-        image.resize((1220, round(1220*h/w)), Image.Resampling.LANCZOS).save(
-            out/'overview.webp', quality=98)
-        contours(elevation, metres).save(out/'contours-detail.webp', lossless=True)
-    else:
-        bands = shading(elevation, metres, facets=True)
-        write_inset_facets(bands, out/f'facets-{level}.svg', style.get('shadowStrength', .8))
-        write_inset_contours(elevation, out/f'contours-{level}.svg')
+                          style)
+    image.save(out/'detail.webp', quality=98)
+    image.resize((1220, round(1220*h/w)), Image.Resampling.LANCZOS).save(
+        out/'overview.webp', quality=98)
+    contours(elevation, metres).save(out/'contours-detail.webp', lossless=True)
 
 
 def vectors(spec, out):
@@ -184,7 +180,7 @@ for config in sorted((ROOT/'data').glob('projects/*/base/config.yaml')):
     out = config.parent/'atlas'
     out.mkdir(exist_ok=True)
     if spec.get('gnis') and '--region-only' not in sys.argv:
-        dems = dict.fromkeys(item['dem'] for item in spec.get('insets', []))
+        dems = spec.get('elevationSources', [])
         paths = chain(map(download, dems), tiles(spec['bounds'], 1))
         write_places(download(spec['gnis']), spec['bounds'], paths, out/'places.geojson')
     if '--places-only' in sys.argv:
@@ -205,5 +201,6 @@ for config in sorted((ROOT/'data').glob('projects/*/base/config.yaml')):
     if wide.get('northBankWash'):
         terrain(spec, out, wide=True)
     terrain(spec, out)
-    for index, inset in enumerate(spec.get('insets', [])):
-        terrain({**spec, **inset}, out, index)
+    if spec.get('elevationSources'):
+        build_tiles(spec, out, list(map(download, spec['elevationSources'])),
+                    list(tiles(spec['bounds'], 1)), color)

@@ -32,7 +32,7 @@ def candidates(archive, bounds):
 
 
 def elevations(features, paths):
-    # Prefer the finer 3DEP insets. Sample a small neighborhood because
+    # Prefer the finer 3DEP sources. Sample a small neighborhood because
     # gazetteer coordinates need not fall on the highest raster cell.
     pending = [f for f in features if f['properties']['preset'] == 'peak']
     for path in paths:
