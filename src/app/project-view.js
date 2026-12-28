@@ -1,3 +1,4 @@
+import {track} from './analytics.js';
 import {createProfile} from './trail-profile.js';
 import {mapMetrics,panelLayout,panelWidthFor} from './responsive.js';
 import responsive from '../../data/shared/layout/responsive.yaml';
@@ -334,6 +335,7 @@ export function renderProject(container,data) {
   function selectChapter(id){
     const next=chapters.get(id);
     if(!next)return;
+    track('chapter_select',{chapter_id:id});
     if(trip){location.assign(new URL(id+'/',parentURL));return;}
     applyView(next);
     writeLocation();
@@ -346,6 +348,7 @@ export function renderProject(container,data) {
     const previous=chapterSelections.get(place)?.entries||[];
     const open=matching.every(entry=>!previous.includes(entry));
     const next=open?[...previous,...matching]:previous.filter(entry=>!matching.includes(entry));
+    if(open)track('place_open',{place_id:place,chapter_id:chapter.id});
     if(next.length) rememberSelection([place],next);
     else chapterSelections.delete(place);
     updateSelection();
@@ -364,6 +367,7 @@ export function renderProject(container,data) {
       }
       return;
     }
+    if(overviewSelection[0]!==id)track('place_open',{place_id:id});
     overviewSelection=[id];
     activeEvent=null;
     updateSelection(true);
@@ -373,7 +377,13 @@ export function renderProject(container,data) {
   }
 
   function showPhoto(id){
-    if(popup){popup.toggle(id);return;}
+    if(popup){
+      if(popup.toggle(id))track('place_open',{place_id:id});
+      return;
+    }
+    if(chapter?!chapterSelections.has(id):overviewSelection[0]!==id){
+      track('place_open',{place_id:id,chapter_id:chapter?.id});
+    }
     cameraMode='free';
     if(chapter){
       const selected=chapterSelections.has(id);
@@ -432,6 +442,7 @@ export function renderProject(container,data) {
   }
 
   expand.onclick=()=>{
+    if(!chapter&&!subpage&&!overviewSelection.length)track('note_open');
     setSheet(sheetMode==='hidden'?'default':'full');
     if(expand.hidden) collapse.focus({preventScroll:true});
     revealLinkedNote();

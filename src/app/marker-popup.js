@@ -157,12 +157,13 @@ export function createMarkerPopup(root,view,byId,cards){
   window.addEventListener('keydown',escape);
   return {
     toggle(id){
-      if(active===id){close();return;}
+      if(active===id){close();return false;}
       active=id;
       setGroup(view.photoGroup(id));
       view.highlightPhotos([active]);
       show(0);
       dismiss.focus({preventScroll:true});
+      return true;
     },
     close,
     destroy(){

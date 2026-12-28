@@ -1,3 +1,4 @@
+import {startAnalytics} from './analytics.js';
 import {enablePhotos} from './photo-view.js';
 import './styles.css';
 import '../../data/shared/layout/header.css';
@@ -16,11 +17,13 @@ try {
   if(location.protocol==='file:')throw new Error('Serve this atlas over HTTP: npm run serve.');
   if(page==='about'){
     document.title='About · Baitlas';
+    startAnalytics();
   }else if(page==='project'&&projectId){
     enablePhotos(main);
     const data=await loadProject(projectId);
     renderProject(main,data);
     document.title=`${data.project.title} · Baitlas`;
+    startAnalytics();
   }else{
     const catalog=await fetchData('resources/projects.json');
     const legacyPage=params.get('page');
@@ -38,6 +41,7 @@ try {
       }else if(page==='home'){
         const config=await fetchData('resources/directory.json').catch(()=>({}));
         renderCollection(main,catalog,config);
+        startAnalytics();
       }
     }
   }
