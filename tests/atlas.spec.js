@@ -478,11 +478,11 @@ test('Big Bend zoom keeps photo markers separated and restores the overview',asy
   if(testInfo.project.name==='desktop'){
     await expect(page.locator('.atlas-label .triangle')).toHaveCount(0);
     await expect(page.locator('[data-id="christmas-mountains-label"]')).toHaveJSProperty('textContent','CHRISTMAS\nMOUNTAINS');
-    const junction=page.locator('.atlas-label [data-id="panther-junction-label"]');
-    await expect(junction).toBeVisible();
-    await expect(junction).toHaveAttribute('data-priority','3');
-    await expect(junction).toHaveCSS('font-family',/Source Serif 4/);
-    await expect.poll(()=>junction.evaluate(node=>{
+    const village=page.locator('.atlas-label [data-id="terlingua-label"]');
+    await expect(village).toBeVisible();
+    await expect(village).toHaveAttribute('data-priority','3');
+    await expect(village).toHaveCSS('font-family',/Source Serif 4/);
+    await expect.poll(()=>village.evaluate(node=>{
       const a=node.getBoundingClientRect();
       return [...document.querySelectorAll('.drive-dot')].every(dot=>{
         const b=dot.getBoundingClientRect();
@@ -501,7 +501,7 @@ test('Big Bend zoom keeps photo markers separated and restores the overview',asy
   });
   const before=await layout();
   if(testInfo.project.name==='desktop')expect(overview.length).toBe(15);
-  else expect(overview.length).toBeGreaterThanOrEqual(10);
+  else expect(overview.length).toBe(9); // Larger labels leave nine clear stops at 390 × 844.
   expect(before.gap).toBeGreaterThan(23);
   expect(before.lengths).toHaveLength(overview.length);
   expect(Math.min(...before.lengths)).toBeGreaterThan(15.99);
@@ -1010,7 +1010,7 @@ test('hiking map loads local typefaces and separates geographic and trip labels'
 test('hiking Back clears trail and marker ink until the next interaction',async({page,isMobile})=>{
   await openCanvas(page,bigBend);
   const trail=page.locator('.trail-label[data-chapter="lost_mine"]');
-  const marker=page.locator('.drive-dot[aria-label="Open Chisos Mountains"]');
+  const marker=page.locator('.drive-dot[aria-label="Open Maverick Junction"]');
   const day='rgb(191, 129, 114)',ink='rgb(53, 75, 64)';
   const activate=target=>isMobile?target.tap():target.click();
   await activate(marker);
@@ -1039,7 +1039,7 @@ test('hiking Back clears trail and marker ink until the next interaction',async(
 test('hiking leaders, icons and trail text share hover ink without changing geometry',async({page})=>{
   await openCanvas(page,bigBend);
   const trail=page.locator('.trail-label[data-chapter="lost_mine"]');
-  const marker=page.locator('.drive-dot[aria-label="Open Chisos Mountains"]');
+  const marker=page.locator('.drive-dot[aria-label="Open Maverick Junction"]');
   const line=page.locator('.trail-leader').nth(1);
   const ink='rgb(53, 75, 64)',day='rgb(191, 129, 114)';
   await expect(trail.locator('strong')).toHaveCSS('-webkit-text-stroke-width','2px');
@@ -1058,8 +1058,17 @@ test('hiking leaders, icons and trail text share hover ink without changing geom
     await page.mouse.move(0,0);
     await expect(line).toHaveCSS('stroke',day);
   }
+  // Axis-aligned SVG leaders have a zero-width or zero-height bounding box.
+  // Move over the actual stroke, beyond the icon, even in those layouts.
   for(const target of [marker,marker.locator('.leader-hit')]){
-    await target.hover();
+    if(target===marker)await marker.hover();
+    else{
+      const {x,y}=await target.evaluate(line=>{
+        const point=line.getPointAtLength(line.getTotalLength()*0.75);
+        return new DOMPoint(point.x,point.y).matrixTransform(line.getScreenCTM()).toJSON();
+      });
+      await page.mouse.move(x,y);
+    }
     await expect(marker.locator('path')).toHaveCSS('fill',ink);
     await expect(marker.locator('line')).toHaveCSS('stroke',ink);
     await expect(marker.locator('line')).toHaveCSS('stroke-width','1px');
@@ -1085,7 +1094,7 @@ test('day labels use route colors, follow the overview and leave trail pages cle
   await expect(labels.first()).toHaveCSS('background-color','rgb(191, 129, 114)');
   for(const [name,value] of Object.entries({
     color:'rgb(255, 255, 255)','font-weight':'600','line-height':'15px',
-    padding:'2px 6px','border-radius':'5px','border-top':'1px solid rgb(255, 255, 255)','pointer-events':'auto'
+    'border-top':'1px solid rgb(255, 255, 255)','pointer-events':'auto'
   }))await expect(labels.first()).toHaveCSS(name,value);
   await page.locator('.note-collapse').click();
   await expect(labels).toHaveCount(2);
@@ -1106,7 +1115,12 @@ test('atlas typography follows the canvas short edge through rotation and sheet 
     await page.setViewportSize({width,height});
     await expect(root).toHaveAttribute('data-layout',mode);
     const t=Math.min(1,(Math.min(width,height)-360)/720);
-    await expect.poll(sizes).toEqual([14+4*t,12+3*t,10+2*t,12+2*t,10+1.5*t,11+t,11+t].map(n=>n.toFixed(2)));
+    const large=width===1440;
+    const [title,stats,day]=large?[16,13,13]:[14,11.5,12];
+    await expect.poll(sizes).toEqual([14+4*t,12+3*t,10+2*t,title,stats,day,11+t].map(n=>n.toFixed(2)));
+    const badge=page.locator('.day-label').first();
+    await expect(badge).toHaveCSS('padding',large?'3px 7px':'2.5px 6px');
+    await expect(badge).toHaveCSS('border-radius',large?'7px':'6px');
     await expect(page.locator('.atlas-label.territory span').first()).toHaveCSS('text-transform','uppercase');
     await expect.poll(()=>page.locator('.atlas-label .locator').evaluateAll(nodes=>nodes.length>0&&nodes.every(n=>
       getComputedStyle(n).visibility===getComputedStyle(n.nextElementSibling).visibility))).toBe(true);
@@ -1237,7 +1251,7 @@ test('compact marker popups leave their trigger clear and the hidden story close
 
 test('photo overlays keep the story height and scroll position across screen sizes',async({page,isMobile})=>{
   const panel=page.locator('#map-notes'),popup=page.locator('.marker-popup');
-  const dot=page.locator('.drive-dot[aria-label="Open Chisos Mountains"]');
+  const dot=page.locator('.drive-dot[aria-label="Open Maverick Junction"]');
   for(const [width,height] of [[1440,960],[820,1180],[390,844]]){
     await page.setViewportSize({width,height});
     await openCanvas(page,bigBend);
@@ -1249,8 +1263,8 @@ test('photo overlays keep the story height and scroll position across screen siz
     if(width===390)expect(before.height).toBeCloseTo(height/3,0);
     if(isMobile)await dot.tap();
     else await dot.click();
-    await expect(popup.locator('time')).toHaveText('2026.02.21 07:34');
-    await expect(popup.locator('time')).toHaveAttribute('datetime','2026-02-21T07:34:41.836-06:00');
+    await expect(popup.locator('time')).toHaveText('2026.02.21 07:08');
+    await expect(popup.locator('time')).toHaveAttribute('datetime','2026-02-21T07:08:13.923-06:00');
     const box=await popup.boundingBox();
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x+box.width).toBeLessThanOrEqual(width);

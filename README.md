@@ -123,7 +123,7 @@ Brand assets live in `data/shared/icons/` and are copied to `dist/resources/icon
 
 The homepage, project pages and About share `data/shared/layout/header.css`. Set the header height, edge spacing, logo width and About font size there. The map controls and About page use `--header-offset`, which includes the top safe area.
 
-The app reads `data/shared/layout/responsive.yaml` and `typography.yaml` at build time. Each size pair gives the CSS pixel values at the minimum and maximum short edge of the full map canvas. Sizes interpolate linearly between those limits and stay fixed beyond them. Opening or hiding a story changes the available space for labels without changing the type scale.
+The app reads `data/shared/layout/responsive.yaml` and `typography.yaml` at build time. The shared type scale uses two short-edge limits for the full map canvas. For Hike maps, `responsive.yaml` also defines three reference sizes under `hiking` for trail text, day badges, POI symbols, leader offsets and route strokes. Shared lanes use the same widths and gap for drawing and marker placement. Trail photo thumbnails and their leaders keep their independent sizing rules. Sizes interpolate linearly between those limits and stay fixed beyond them. Opening or hiding a story changes the available space for labels without changing the type scale.
 
 The story goes below the map when there is too little room for a side panel. Wide landscape windows keep a side panel to limit reading width. Between those cases the app compares the projected overview bounds against both available rectangles. Rotating the screen can change the layout. Selecting a chapter cannot.
 

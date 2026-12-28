@@ -5,7 +5,7 @@ import {yaml} from '../src/build/content-utils.js';
 import {mapMetrics,panelLayout,trailThumbnail} from '../src/app/responsive.js';
 
 const settings=async name=>yaml(await readFile(new URL('../data/shared/layout/'+name+'.yaml',import.meta.url),'utf8'));
-const {shortEdge,panel}=await settings('responsive');
+const {shortEdge,panel,hiking}=await settings('responsive');
 const type=await settings('typography');
 
 test('all map metrics clamp and interpolate independently of orientation',()=>{
@@ -29,5 +29,25 @@ test('trail thumbnails interpolate by short edge without shrinking the hit targe
   for(const [edge,diameter] of [[280,30],[320,30],[355,31],[390,32],[579,33],[768,34],[924,36],[1080,38],[1200,38]]){
     assert.deepEqual(trailThumbnail(edge,1440),{diameter,target:44});
     assert.deepEqual(trailThumbnail(1440,edge),trailThumbnail(edge,1440));
+  }
+});
+
+test('hiking labels and strokes use the same three reference sizes',()=>{
+  const {shortEdge:stops,labels,routes}=hiking;
+  assert.deepEqual(stops,[360,768,1080]);
+  for(const values of Object.values({...labels,...routes})){
+    assert.equal(values.length,stops.length);
+    assert.ok(values.every(value=>Number.isFinite(value)&&value>0));
+  }
+  for(const [edge,hike,drive,gap,title,marker,leader] of [
+    [320,3,2.2,0.6,12,14,16],[564,3.25,2.4,0.65,13,15,18],
+    [768,3.5,2.6,0.7,14,16,20],[924,3.625,2.8,0.75,15,17,22],
+    [1080,3.75,3,0.8,16,18,24],[1440,3.75,3,0.8,16,18,24]
+  ]){
+    const metrics=mapMetrics(edge,1920,stops,{...labels,...routes});
+    assert.deepEqual(metrics,mapMetrics(1920,edge,stops,{...labels,...routes}));
+    for(const [key,value] of Object.entries({hike,drive,gap,outline:gap,title,marker,leader})){
+      assert.ok(Math.abs(metrics[key]-value)<1e-8,key+' at '+edge);
+    }
   }
 });

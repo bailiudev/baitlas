@@ -176,6 +176,11 @@ export function renderProject(container,data) {
     const width=root.clientWidth,height=root.clientHeight;
     if(!width||!height)return;
     const metrics=mapMetrics(width,height,responsive.shortEdge,typography);
+    if(trip){
+      const {shortEdge,labels,routes}=responsive.hiking;
+      Object.assign(metrics,mapMetrics(width,height,shortEdge,labels));
+      map.setRouteMetrics(mapMetrics(width,height,shortEdge,routes));
+    }
     for(const [key,value] of Object.entries(metrics))root.style.setProperty('--map-'+key,value+'px');
     root.style.setProperty('--symbol-scale',metrics.marker/14);
     const panel=responsive.panel;

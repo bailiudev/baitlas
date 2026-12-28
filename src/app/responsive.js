@@ -1,8 +1,14 @@
 const clamp=(n,[min,max])=>Math.max(min,Math.min(max,n));
 
-export function mapMetrics(width,height,[start,end],ranges){
-  const t=clamp((Math.min(width,height)-start)/(end-start),[0,1]);
-  return Object.fromEntries(Object.entries(ranges).map(([key,[lo,hi]])=>[key,lo+(hi-lo)*t]));
+// A scale may use two endpoints or additional intermediate reference sizes.
+export function mapMetrics(width,height,stops,ranges){
+  const edge=clamp(Math.min(width,height),[stops[0],stops.at(-1)]);
+  const i=stops.findIndex((stop,index)=>index>0&&edge<=stop);
+  const t=(edge-stops[i-1])/(stops[i]-stops[i-1]);
+  return Object.fromEntries(Object.entries(ranges).map(([key,values])=>{
+    const lo=values[i-1],hi=values[i];
+    return [key,lo+(hi-lo)*t];
+  }));
 }
 
 export function panelWidthFor(width,panel){

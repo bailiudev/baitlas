@@ -1,4 +1,6 @@
-# CSS pixels at the two short-edge limits in responsive.yaml.
+# Shared defaults in CSS pixels at responsive.yaml's two shortEdge limits.
+# Hike overrides title, stats, day, marker and leader via hiking.labels there.
+# Geographic names, locators and legend text always use this two-stop scale.
 major: [14, 18]
 area: [12, 15]
 local: [10, 12]
