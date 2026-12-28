@@ -100,7 +100,8 @@ export function rankPhotoStops(photos, anchors, minGap=30){
     pending.splice(pending.indexOf(next),1);
     stops.push(next);
     measure(next);
-    // Only group photos that cannot separate even at maximum zoom.
+    // A zero gap keeps even exact duplicates as individual candidates.
+    if(minGap===0)continue;
     for(let i=0;i<pending.length;){
       const p=pending[i];
       if(Math.hypot(p.x-next.x,p.y-next.y)<minGap){

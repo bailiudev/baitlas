@@ -201,3 +201,20 @@ test('trail thumbnails clear tracks, control boxes and each other without moving
     boxes.push(box);
   }
 });
+
+test('coincident trail photos fan out independently and only hide when space runs out',()=>{
+  const photos=['c','b','a'].map(id=>({id,x:150,y:150}));
+  const stops=rankPhotoStops(photos,[],0);
+  assert.deepEqual(stops.map(stop=>stop.ids),[['a'],['b'],['c']]);
+  const points=stops.map((stop,rank)=>({...stop,rank,icon:true,photo:true,thumbnail:{diameter:38,target:44}}));
+  const area={left:0,top:0,right:300,bottom:300,obstacles:[]};
+  const routes=new Map([['trail',[{x:150,y:0},{x:150,y:300}]]]);
+  const place=right=>layoutPoints({area:{...area,left:140,top:125,bottom:175,right},points,routes});
+  assert.deepEqual([...place(220).keys()],['a']);
+  const layout=layoutPoints({area,points,routes});
+  assert.equal(layout.size,3);
+  for(const [id,{anchor}] of layout){
+    assert.equal(anchor.base.id,id);
+    assert.deepEqual([anchor.base.x,anchor.base.y],[150,150]);
+  }
+});

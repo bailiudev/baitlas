@@ -463,6 +463,19 @@ test('Big Bend keeps context in the overview and loads trail relief on demand',a
   }
 });
 
+// Local names yield to photos, and font metrics can change which ones fit.
+async function checkLocalLabelClearance(page,{requireVisible=false}={}){
+  const labels=page.locator('.atlas-label span[data-priority="3"]:visible');
+  if(requireVisible)await expect(labels.first()).toBeVisible();
+  await expect.poll(()=>labels.evaluateAll(nodes=>{
+    const boxes=[...document.querySelectorAll('.drive-dot')].map(dot=>dot.getBoundingClientRect());
+    return nodes.filter(node=>{
+      const a=node.getBoundingClientRect();
+      return boxes.some(b=>a.right>b.left&&a.left<b.right&&a.bottom>b.top&&a.top<b.bottom);
+    }).map(node=>node.dataset.id);
+  })).toEqual([]);
+}
+
 test('Big Bend zoom keeps photo markers separated and restores the overview',async({page},testInfo)=>{
   await openCanvas(page,bigBend);
   const dots=page.locator('.drive-dot');
@@ -479,16 +492,9 @@ test('Big Bend zoom keeps photo markers separated and restores the overview',asy
     await expect(page.locator('.atlas-label .triangle')).toHaveCount(0);
     await expect(page.locator('[data-id="christmas-mountains-label"]')).toHaveJSProperty('textContent','CHRISTMAS\nMOUNTAINS');
     const village=page.locator('.atlas-label [data-id="terlingua-label"]');
-    await expect(village).toBeVisible();
     await expect(village).toHaveAttribute('data-priority','3');
     await expect(village).toHaveCSS('font-family',/Source Serif 4/);
-    await expect.poll(()=>village.evaluate(node=>{
-      const a=node.getBoundingClientRect();
-      return [...document.querySelectorAll('.drive-dot')].every(dot=>{
-        const b=dot.getBoundingClientRect();
-        return a.right<=b.left||a.left>=b.right||a.top>=b.bottom||a.bottom<=b.top;
-      });
-    })).toBe(true);
+    await checkLocalLabelClearance(page);
   }
   const original=await geometry();
   const layout=()=>dots.evaluateAll(nodes=>{
@@ -1141,6 +1147,7 @@ test('overview keeps the four major geographic names on desktop and portrait pho
     await page.setViewportSize({width,height});
     await expect(page.locator('.atlas-label span[data-priority="1"]:visible')).toHaveCount(4);
     await expect(page.locator('.atlas-label.river textPath')).toBeVisible();
+    if(width===1920)await checkLocalLabelClearance(page,{requireVisible:true});
   }
 });
 
@@ -1247,6 +1254,20 @@ test('compact marker popups leave their trigger clear and the hidden story close
   await page.locator('#map').click({position:{x:5,y:90}});
   await expect(popup).toBeHidden();
   await expect(page.locator('.note-content')).toBeHidden();
+});
+
+test('nearby trail thumbnails open their own photo without paging',async({page,isMobile})=>{
+  await page.goto(bigBend+'emory_peak/');
+  const popup=page.locator('.marker-popup');
+  for(const number of ['10','11']){
+    const dot=page.getByRole('button',{name:'Open Emory Peak · '+number,exact:true});
+    if(isMobile)await dot.tap();
+    else await dot.click();
+    await expect(popup).toBeVisible();
+    await expect(popup.locator('.marker-navigation')).toBeHidden();
+    await expect(popup.locator('img')).toHaveAttribute('src',new RegExp('day1_emory_'+number));
+    await popup.getByRole('button',{name:'Close marker'}).click();
+  }
 });
 
 test('photo overlays keep the story height and scroll position across screen sizes',async({page,isMobile})=>{

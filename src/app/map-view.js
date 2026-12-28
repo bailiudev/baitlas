@@ -213,7 +213,10 @@ export function createMap(element,data,{onChapter,onPhoto}) {
   const anchors=trails.map(c=>projectMax(c.anchor));
   const stops=rankPhotoStops(
     photoFeatures.map(f=>({id:f.properties.id,...projectMax(f.geometry.coordinates)})),
-    anchors
+    anchors,
+    // Trail thumbnails can fan out from the same GPS point. Let layout
+    // decide which fit instead of merging nearby photos into a carousel.
+    data.trail?0:undefined
   );
   const photoGroups=new Map(stops.map(stop=>[stop.id,stop.ids]));
   const routes=new Map(features.features.filter(f=>f.properties.kind==='route'&&(photoFeatures.length||anchors.length||atlas?.dayLabels?.length))
