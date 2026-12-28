@@ -470,9 +470,12 @@ test('Big Bend keeps context in the overview and loads trail relief on demand',a
     await page.reload();
     await expect(page.locator('.trip-note img')).toHaveCount(0);
     await expect.poll(()=>page.locator(`img[src*="atlas/inset-${index}.webp"]`).evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
-    const contour=page.locator(`img[src*="atlas/contours-inset-${index}.webp"]`);
+    const facets=page.locator(`img[src*="atlas/facets-inset-${index}.svg"]`);
+    await expect.poll(()=>facets.evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
+    const contour=page.locator(`img[src*="atlas/contours-inset-${index}.svg"]`);
     await expect.poll(()=>contour.evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
     await expect(contour).toBeVisible();
+    expect(await facets.boundingBox()).toEqual(await contour.boundingBox());
     await expect(wash).toHaveCount(0);
     await expect(page.locator('.drive-dot').first()).toBeVisible();
     await expect(page.locator('.photo-marker,.photo-gallery')).toHaveCount(0);

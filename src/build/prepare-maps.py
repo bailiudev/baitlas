@@ -17,7 +17,7 @@ from shapely.geometry import Polygon, box, shape, mapping
 import yaml
 
 from places import write_places
-from relief import contours, stepped_relief
+from relief import contours, shading, stepped_relief, write_inset_contours, write_inset_facets
 from atlas_coverage import coverage_bounds, regional_relief
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -105,7 +105,11 @@ def terrain(spec, out, inset=None, wide=False):
         # Derive the overview from the same shaded surface as the detail view.
         image.resize((1220, round(1220*h/w)), Image.Resampling.LANCZOS).save(
             out/'overview.webp', quality=98)
-    contours(elevation, metres).save(out/f'contours-{level}.webp', lossless=True)
+        contours(elevation, metres).save(out/'contours-detail.webp', lossless=True)
+    else:
+        bands = shading(elevation, metres, facets=True)
+        write_inset_facets(bands, out/f'facets-{level}.svg', style.get('shadowStrength', .8))
+        write_inset_contours(elevation, out/f'contours-{level}.svg')
 
 
 def vectors(spec, out):

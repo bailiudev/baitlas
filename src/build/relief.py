@@ -1,5 +1,7 @@
 """Shared stepped relief for all map scales in Web Mercator."""
+from contourpy import contour_generator
 import numpy as np
+from shapely.geometry import LineString
 from PIL import Image
 from rasterio.features import rasterize
 from rasterio.warp import transform_geom
@@ -23,7 +25,7 @@ def large_patches(mask, area):
     return keep[ids]
 
 
-def shade_strip(elevation, metres):
+def shade_strip(elevation, metres, *, facets=False):
     """Directional relief with four nested shadow/highlight masks (style P)."""
     fine, slope = slope_light(elevation, metres, .65)
     mid, hills = slope_light(elevation, metres, 2.4)
@@ -50,17 +52,19 @@ def shade_strip(elevation, metres):
     for cut, tone, area in [(-5, -10, 145), (-14, -12, 85), (-26, -11, 48), (5, 9, 125)]:
         selected = large_patches(light < cut if cut < 0 else light > cut, area)
         bands[~large_patches(~selected, area*.55)] += tone
+    if facets:
+        return bands
     bands *= .5 + .5*ramp((smooth(hills, 3) - .054)*12)
     return smooth(bands, .47)
 
 
-def shading(elevation, metres):
+def shading(elevation, metres, *, facets=False):
     # Overlap strips beyond the largest connected-area test and filter radius.
     shade = np.empty_like(elevation)
     for start in range(0, len(elevation), 768):
         end = min(start + 768, len(elevation))
         top = max(0, start - 192)
-        strip = shade_strip(elevation[top:end+192], metres)
+        strip = shade_strip(elevation[top:end+192], metres, facets=facets)
         shade[start:end] = strip[start-top:end-top]
     return shade
 
@@ -72,15 +76,71 @@ def feather(shape):
     return ramp(np.minimum(np.minimum(x, 1-x), np.minimum(y, 1-y))/.062)
 
 
+CONTOUR_INTERVAL = 50
+
+
+def svg_points(points):
+    # Elevation samples are at pixel centres.
+    return ' '.join(f'{x+.5:.1f},{y+.5:.1f}' for x, y in points)
+
+
+def write_inset_facets(bands, path, strength):
+    """Draw nested P bands over the original landscape colors at display resolution."""
+    h, w = bands.shape
+    with path.open('w') as svg:
+        svg.write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" '
+                  'preserveAspectRatio="none" fill-rule="evenodd">\n')
+        for cut, color, opacity in [(-5, 'black', .046), (-16, 'black', .058),
+                                    (-27, 'black', .056), (4, 'white', .16)]:
+            mask = bands < cut if cut < 0 else bands > cut
+            # Trace each band separately so narrow shadows and interior holes survive.
+            generator = contour_generator(z=smooth(mask.astype('float32'), .82),
+                                          fill_type='OuterOffset')
+            polygons, offsets = generator.filled(.5, 2)
+            opacity = min(1, max(0, opacity*strength/.8))
+            svg.write(f'<g fill="{color}" fill-opacity="{opacity:g}">\n')
+            for points, indices in zip(polygons, offsets):
+                rings = []
+                for start, end in zip(indices, indices[1:]):
+                    ring = LineString(points[start:end]).simplify(.53, preserve_topology=False)
+                    if len(ring.coords) >= 4:
+                        rings.append('M' + svg_points(ring.coords[:-1]) + 'Z')
+                if rings:
+                    svg.write('<path d="' + ''.join(rings) + '"/>\n')
+            svg.write('</g>\n')
+        svg.write('</svg>\n')
+
+
+def write_inset_contours(elevation, path):
+    """Trace the same elevations as the park overlay, keeping strokes in screen pixels."""
+    h, w = elevation.shape
+    height = smooth(elevation, 2.5)
+    generator = contour_generator(z=height)
+    first = np.ceil(height.min()/CONTOUR_INTERVAL)*CONTOUR_INTERVAL
+    with path.open('w') as svg:
+        svg.write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" '
+                  'preserveAspectRatio="none" fill="none" stroke="black" '
+                  'stroke-opacity=".16" stroke-width="1" stroke-linejoin="round">\n')
+        for level in np.arange(first, height.max(), CONTOUR_INTERVAL):
+            for points in generator.lines(level):
+                line = LineString(points).simplify(.24, preserve_topology=False)
+                if line.length < 5:
+                    continue
+                coords = svg_points(line.coords)
+                svg.write(f'<path vector-effect="non-scaling-stroke" d="M{coords}"/>\n')
+        svg.write('</svg>\n')
+
+
 def contours(elevation, metres):
     """Independent 50 m ink layer. Estimate line width in pixels from local slope."""
     height = smooth(elevation, 2.5)
     slope = np.hypot(*np.gradient(height))
-    distance = abs((height + 25) % 50 - 25) / np.maximum(slope, .001)
+    half = CONTOUR_INTERVAL / 2
+    distance = abs((height + half) % CONTOUR_INTERVAL - half) / np.maximum(slope, .001)
     alpha = np.exp(-.5*(distance/.68)**2)
     # Taper in flat terrain and where steep slopes compress adjacent contours.
     alpha *= ramp(slope/(metres*.05)) * (.14 - .04*ramp((slope/metres-.07)/.23))
-    alpha *= ramp(12.5 / np.maximum(slope, .001)) * feather(height.shape)
+    alpha *= ramp(CONTOUR_INTERVAL / 4 / np.maximum(slope, .001)) * feather(height.shape)
     image = Image.new('RGBA', height.shape[::-1])
     image.putalpha(Image.fromarray((alpha*255).round().astype('uint8')))
     return image
@@ -88,7 +148,8 @@ def contours(elevation, metres):
 
 def stepped_relief(elevation, metres, transform, mask, cover, tints, color, spec, *, inset=False):
     h, w = elevation.shape
-    shade = shading(elevation, metres)
+    # Insets draw the same bands as SVG over the unshaded base colors.
+    shade = 0 if inset else shading(elevation, metres)
     paper = color('exteriorPaper')
     exterior = spec.get('exteriorStrength', .65)
     if mask is None:
@@ -96,7 +157,8 @@ def stepped_relief(elevation, metres, transform, mask, cover, tints, color, spec
         return Image.fromarray(np.clip(rgb+.5, 0, 255).astype('uint8'))
     fade = feather(mask.shape)
     focus = smooth(mask.astype('float32'), .9)
-    shade *= exterior + focus*(spec.get('shadowStrength', .8)/.8 - exterior)
+    if not inset:
+        shade *= exterior + focus*(spec.get('shadowStrength', .8)/.8 - exterior)
     washes = spec.get('washes')
     if washes:
         # Optional editorial polygons are layered in drawing order.

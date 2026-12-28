@@ -80,11 +80,11 @@ for(const entry of (await readdir(projectsDir,{withFileTypes:true})).sort((a,b)=
     const region=JSON.parse(await read(path.join(dir,'base/atlas/region.json')));
     basemap.features.push(...region.features);
     map.atlas={colors,sharedRoad,bounds,region:region.bounds,labels,dayLabels,legend,insets:insets.map(item=>item.bounds)};
-    const levels=['detail',...insets.map((_,i)=>'inset-'+i)];
-    for(const level of ['region','overview',...levels,...levels.map(level=>'contours-'+level)]){
-      const file='maps/atlas/'+level+'.webp';
-      await access(path.join(dir,'base/atlas',level+'.webp'));
-      runtimeAssets.add(file);
+    const layers=['region.webp','overview.webp','detail.webp','contours-detail.webp',
+      ...insets.flatMap((_,i)=>[`inset-${i}.webp`,`facets-inset-${i}.svg`,`contours-inset-${i}.svg`])];
+    for(const layer of layers){
+      await access(path.join(dir,'base/atlas',layer));
+      runtimeAssets.add('maps/atlas/'+layer);
     }
   }
   for(const f of features)if(f.properties.photo)runtimeAssets.add(f.properties.thumbnail);

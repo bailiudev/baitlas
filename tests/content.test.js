@@ -315,3 +315,19 @@ test('manual atlas names supersede nearby matches and renamed IDs while distant 
   for(const priority of [0,3])assert.throws(()=>compilePlaces([{...manual,priority}],collection),/Invalid/);
   assert.equal(compilePlaces([],collection).length,3);
 });
+
+test('trail polygons and non-scaling contours align with each relief inset',async()=>{
+ const dir='dist/resources/projects/202602_big_bend/maps/atlas/';
+ const {default:sharp}=await import('sharp');
+ for(const i of [0,1]){
+  const {width,height}=await sharp(fileURLToPath(new URL(dir+`inset-${i}.webp`,root))).metadata();
+  const facets=await readFile(new URL(dir+`facets-inset-${i}.svg`,root),'utf8');
+  assert.ok(facets.includes(`viewBox="0 0 ${width} ${height}"`));
+  assert.equal(facets.match(/<g fill=/g).length,4);
+  assert.match(facets,/<path d="M/);
+  const svg=await readFile(new URL(dir+`contours-inset-${i}.svg`,root),'utf8');
+  assert.ok(svg.includes(`viewBox="0 0 ${width} ${height}"`));
+  const paths=svg.match(/<path [^>]*>/g);
+  assert.ok(paths?.length && paths.every(p=>p.includes('vector-effect="non-scaling-stroke"')));
+ }
+});

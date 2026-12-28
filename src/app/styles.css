@@ -330,7 +330,9 @@ a.day-label:is(.pointer-hover :hover,:active,:focus-visible){background:var(--at
 }
 
 /* Blend the original paper fade into the lower-resolution regional terrain. */
-.atlas-core{
+.atlas-core,
+.atlas-facets,
+.atlas-contours[src*="contours-inset-"]{
   mask-image:linear-gradient(to right,transparent,#000 6.2%,#000 93.8%,transparent),
              linear-gradient(to bottom,transparent,#000 6.2%,#000 93.8%,transparent);
   mask-composite:intersect;
