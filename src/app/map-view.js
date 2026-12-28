@@ -188,7 +188,8 @@ export function createMap(element,data,{onChapter,onPhoto}) {
       element.setAttribute('aria-pressed',String(active));
     }
   }
-  function photoIcon(p,dx,dy,thumbnail){
+  const thumbnailUrl=p=>versionedAsset(`resources/projects/${data.project.id}/${p.thumbnail}`);
+  function photoIcon(p,dx,dy,thumbnail,extra){
     const color=p.icon.color||featureById.get(p.trail||p.route)?.properties.color||'#594b38';
     const trim=thumbnail?(thumbnail.diameter/2)/Math.hypot(dx,dy):0;
     const leader=p.connector && (dx||dy)
@@ -197,11 +198,12 @@ export function createMap(element,data,{onChapter,onPhoto}) {
       : '';
     if(thumbnail){
       const {diameter,target}=thumbnail;
-      const src=versionedAsset(`resources/projects/${data.project.id}/${p.thumbnail}`);
+      const src=thumbnailUrl(p);
       return L.divIcon({
         className:'drive-dot trail-thumbnail',iconSize:[target,target],iconAnchor:[target/2,target/2],
         html:`<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" color="${h(color)}">${leader}</svg>
-          <img src="${h(src)}" alt="" draggable="false" style="width:${diameter}px;height:${diameter}px">`
+          <img src="${h(src)}" alt="" draggable="false" style="width:${diameter}px;height:${diameter}px">
+          ${extra?`<span class="photo-count" aria-hidden="true">+${extra}</span>`:''}`
       });
     }
     return L.divIcon({
@@ -251,13 +253,19 @@ export function createMap(element,data,{onChapter,onPhoto}) {
   function renderPhotos(layout){
     photoLayer.addTo(map);
     const remaining=new Set(photoMarkers.keys());
-    for(const [id,{anchor}] of layout){
+    if(data.trail)photoGroups.clear();
+    for(const [id,{anchor,hiddenPhotos=[]}] of layout){
       if(!anchor?.base?.photo)continue;
       const {x,y,base}=anchor;
       const p=featureById.get(id).properties;
       remaining.delete(id);
       const location=map.containerPointToLatLng([x,y]);
-      const icon=photoIcon(p,base.x-x,base.y-y,base.thumbnail);
+      if(hiddenPhotos.length){
+        const time=id=>featureById.get(id).properties.capturedAt??'';
+        const others=[...hiddenPhotos].sort((a,b)=>time(a).localeCompare(time(b))||a.localeCompare(b));
+        photoGroups.set(id,[id,...others]);
+      }
+      const icon=photoIcon(p,base.x-x,base.y-y,base.thumbnail,hiddenPhotos.length);
       let marker=photoMarkers.get(id);
       if(marker){
         marker.setLatLng(location);
@@ -270,7 +278,10 @@ export function createMap(element,data,{onChapter,onPhoto}) {
       // Leaflet rounds marker positions. Restore the fraction for both the
       // hit box and the leader, which must meet a narrow, subpixel lane.
       const pixel=map.latLngToContainerPoint(location);
-      marker.getElement().style.translate=`${x-pixel.x}px ${y-pixel.y}px`;
+      const element=marker.getElement();
+      if(hiddenPhotos.length)element.setAttribute('aria-description',(hiddenPhotos.length+1)+' photos');
+      else element.removeAttribute('aria-description');
+      element.style.translate=`${x-pixel.x}px ${y-pixel.y}px`;
     }
     for(const id of remaining){
       photoLayer.removeLayer(photoMarkers.get(id));
@@ -357,7 +368,12 @@ export function createMap(element,data,{onChapter,onPhoto}) {
       map.setMinZoom(Math.max(zoom.min,Math.ceil(Math.log2(scale)/step)*step));
     },
     photoElement(id){return photoMarkers.get(id)?.getElement();},
+    thumbnailUrl,
     photoGroup(id){return photoGroups.get(id)||[id];},
+    photoCover(id){
+      if(photoMarkers.has(id))return id;
+      for(const [cover,ids] of photoGroups)if(ids.includes(id))return cover;
+    },
     highlightPhotos(ids){
       selectedPhotos=ids;
       updatePhotoSelection();

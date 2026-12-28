@@ -251,3 +251,16 @@ test('a longer leader is used only when the ordinary radius cannot fit the group
   assert.equal(full.size,2);
   assert.ok([...full.values()].some(({anchor})=>anchor.x>281&&anchor.x<=335));
 });
+
+test('only unplaced in-view photos join the closest visible GPS anchor',()=>{
+  const area={left:0,top:0,right:340,bottom:46,obstacles:[{left:280,right:340,top:0,bottom:46}]};
+  const points=[10,260,11,259,-1,301].map((x,rank)=>({
+    id:String(rank),rank,x,y:23,icon:true,photo:true,thumbnail:{diameter:32,target:44}
+  }));
+  const layout=layoutPoints({area,points});
+  assert.deepEqual([...layout.keys()],['0','1']);
+  assert.deepEqual(layout.get('0').hiddenPhotos,['2']);
+  assert.deepEqual(layout.get('1').hiddenPhotos,['3']);
+  const expanded=layoutPoints({area:{...area,bottom:260},points:points.slice(0,4).map(p=>({...p,y:130}))});
+  for(const id of ['0','1','2','3'])assert.equal(expanded.get(id).hiddenPhotos,undefined);
+});

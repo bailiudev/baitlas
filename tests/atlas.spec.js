@@ -650,7 +650,7 @@ test('Big Bend marker popups preserve the story on overview and trail pages',asy
   const popup=page.locator('.marker-popup');
   const close=popup.getByRole('button',{name:'Close marker'});
   await expect(popup.locator('h2')).toHaveText('Maverick Junction');
-  await expect(popup.locator('img')).toHaveAttribute('src',/day1_morning_drive_01/);
+  await expect(popup.locator('.photo-open img')).toHaveAttribute('src',/day1_morning_drive_01/);
   await expect(popup).toContainText('entrance sign');
   await expect(page.locator('.trip-note')).toBeVisible();
   await expect(title).toHaveText('Big Bend National Park (Feb 2026)');
@@ -663,7 +663,7 @@ test('Big Bend marker popups preserve the story on overview and trail pages',asy
     const dot=dots.nth(index);
     await dot.evaluate(el=>el.click());
     await expect(popup.locator('h2')).toHaveText((await dot.getAttribute('aria-label')).slice(5));
-    await expect(popup.locator('img')).toHaveAttribute('alt',await popup.locator('h2').innerText());
+    await expect(popup.locator('.photo-open img')).toHaveAttribute('alt',await popup.locator('h2').innerText());
     await expect(page.locator('.drive-dot.selected')).toHaveCount(1);
     await expect(page.locator('.trip-note')).toBeVisible();
   }
@@ -1221,7 +1221,7 @@ test('day links fit the daily journey and connect only its hikes',async({page},t
     const dots=page.locator('.drive-dot');
     await expect(dots.first()).toBeVisible();
     await dots.first().click();
-    await expect(page.locator('.marker-popup img').first()).toHaveAttribute('src',new RegExp('day'+day+'_'));
+    await expect(page.locator('.marker-popup .photo-open img').first()).toHaveAttribute('src',new RegExp('day'+day+'_'));
     await page.getByRole('button',{name:'Close marker'}).click();
     await expect(page.locator('.note-title')).toHaveText('Day '+day+': '+title);
     for(const trail of trails){
@@ -1258,7 +1258,7 @@ test('compact marker popups leave their trigger clear and the hidden story close
   await expect(page.locator('.note-content')).toBeHidden();
 });
 
-test('nearby trail thumbnails open their own photo without paging',async({page,isMobile})=>{
+test('individually placed photos without extras open without paging',async({page,isMobile})=>{
   await page.goto(bigBend+'emory_peak/');
   const popup=page.locator('.marker-popup');
   for(const number of ['10','11']){
@@ -1267,9 +1267,46 @@ test('nearby trail thumbnails open their own photo without paging',async({page,i
     else await dot.click();
     await expect(popup).toBeVisible();
     await expect(popup.locator('.marker-navigation')).toBeHidden();
-    await expect(popup.locator('img')).toHaveAttribute('src',new RegExp('day1_emory_'+number));
+    await expect(popup.locator('.photo-open img')).toHaveAttribute('src',new RegExp('day1_emory_'+number));
     await popup.getByRole('button',{name:'Close marker'}).click();
   }
+});
+
+test('Emory Peak exposes every hidden photo once through nearby thumbnails',async({page,isMobile})=>{
+  await page.goto(bigBend+'emory_peak/');
+  const dots=page.locator('.trail-thumbnail'),popup=page.locator('.marker-popup');
+  await expect(dots.first()).toBeVisible();
+  const seen=await dots.evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-label').slice(5)));
+  const grouped=dots.filter({has:page.locator('.photo-count')});
+  await expect(grouped.first()).toBeVisible();
+  for(const dot of await grouped.all()){
+    const extra=Number(await dot.locator('.photo-count').innerText());
+    const title=(await dot.getAttribute('aria-label')).slice(5);
+    if(isMobile)await dot.tap();
+    else await dot.click();
+    await expect(popup.locator('h2')).toHaveText(title);
+    const choices=popup.locator('.marker-navigation button');
+    await expect(choices).toHaveCount(extra+1);
+    await expect(choices.first()).toHaveAttribute('aria-pressed','true');
+    for(let i=extra;i>0;i--){
+      const choice=choices.nth(i);
+      if(isMobile)await choice.tap();
+      else await choice.click();
+      const name=await choice.getAttribute('aria-label');
+      await expect(choice).toHaveAttribute('aria-pressed','true');
+      await expect(popup.locator('h2')).toHaveText(name);
+      await expect(popup.locator('.photo-open img')).toHaveAttribute('alt',name);
+      seen.push(name);
+    }
+    await choices.first().click();
+    await expect(popup.locator('h2')).toHaveText(title);
+    await choices.first().press('End');
+    await expect(choices.last()).toBeFocused();
+    await choices.last().press('Enter');
+    await expect(choices.last()).toHaveAttribute('aria-pressed','true');
+    await popup.getByRole('button',{name:'Close marker'}).click();
+  }
+  expect(seen.sort()).toEqual(Array.from({length:17},(_,i)=>'Emory Peak · '+String(i+1).padStart(2,'0')));
 });
 
 test('photo overlays keep the story height and scroll position across screen sizes',async({page,isMobile})=>{

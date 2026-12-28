@@ -1,4 +1,4 @@
-import {closeIcon,toolbarIcon} from './toolbar-icon.js';
+import {closeIcon} from './toolbar-icon.js';
 
 const clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
 
@@ -37,11 +37,7 @@ export function createMarkerPopup(root,view,byId,cards){
   layer.hidden=true;
   layer.innerHTML=`<section class="marker-popup" role="dialog" aria-labelledby="marker-heading">
     <header><h2 id="marker-heading"></h2><button type="button" aria-label="Close marker">${closeIcon}</button></header>
-    <div class="marker-navigation">
-      <button type="button" aria-label="Previous picture">${toolbarIcon('M13 4l-6 6 6 6')}</button>
-      <span aria-live="polite"></span>
-      <button type="button" aria-label="Next picture">${toolbarIcon('M7 4l6 6-6 6')}</button>
-    </div>
+    <div class="marker-navigation" role="group" aria-label="Choose photo" hidden></div>
     <div class="marker-body"><time></time><div class="trip-photo"></div></div>
   </section>`;
   root.append(layer);
@@ -49,7 +45,7 @@ export function createMarkerPopup(root,view,byId,cards){
   const heading=popup.querySelector('h2'),time=popup.querySelector('time');
   const body=popup.querySelector('.marker-body'),content=popup.querySelector('.trip-photo');
   const nav=popup.querySelector('.marker-navigation');
-  const [dismiss,previous,next]=popup.querySelectorAll('button');
+  const dismiss=popup.querySelector('header button');
   const obstacles=[root.querySelector('#map-notes'),root.querySelector('.leaflet-control-zoom')];
   let active=null,group=[],index=0;
 
@@ -70,8 +66,56 @@ export function createMarkerPopup(root,view,byId,cards){
     popup.style.left=Math.round(pos.left-bounds.left)+'px';
     popup.style.top=Math.round(pos.top-bounds.top)+'px';
   }
+  function refresh(){
+    if(!active)return;
+    // Keep reading the same picture if zooming gives it a separate marker
+    // or if its nearest visible cover changes.
+    const current=group[index],cover=view.photoCover(current);
+    if(!cover){close();return;}
+    if(cover!==active){
+      active=cover;
+      view.highlightPhotos([active]);
+    }
+    const ids=view.photoGroup(active);
+    // Moving the map frequently repeats the same layout. Keep scroll and focus.
+    if(group.length!==ids.length||group.some((id,i)=>id!==ids[i])){
+      setGroup(ids);
+      selectThumbnail(group.indexOf(current));
+    }
+    place();
+  }
+  function setGroup(ids){
+    group=ids;
+    if(nav.contains(document.activeElement))dismiss.focus({preventScroll:true});
+    nav.hidden=ids.length<2;
+    nav.replaceChildren();
+    if(nav.hidden)return;
+    ids.forEach((id,i)=>{
+      const photo=byId.get(id).properties;
+      const button=document.createElement('button');
+      button.type='button';
+      button.setAttribute('aria-label',photo.title);
+      const image=document.createElement('img');
+      image.alt='';
+      image.draggable=false;
+      image.src=view.thumbnailUrl(photo);
+      button.append(image);
+      button.onclick=()=>show(i);
+      nav.append(button);
+    });
+    nav.scrollLeft=0;
+  }
+  function selectThumbnail(i){
+    index=i;
+    if(nav.hidden)return;
+    for(const button of nav.children)button.setAttribute('aria-pressed',String(button===nav.children[i]));
+    const selected=nav.children[i].getBoundingClientRect(),strip=nav.getBoundingClientRect();
+    if(selected.left<strip.left)nav.scrollLeft+=selected.left-strip.left;
+    if(selected.right>strip.right)nav.scrollLeft+=selected.right-strip.right;
+  }
   function show(i){
-    index=(i+group.length)%group.length;
+    layer.hidden=false;
+    selectThumbnail(i);
     const id=group[index],{title,capturedAt}=byId.get(id).properties;
     heading.textContent=title;
     time.hidden=!capturedAt;
@@ -80,11 +124,8 @@ export function createMarkerPopup(root,view,byId,cards){
       time.dateTime=capturedAt;
       time.textContent=capturedAt.slice(0,16).replaceAll('-','.').replace('T',' ');
     }
-    nav.hidden=group.length===1;
-    nav.querySelector('span').textContent=(index+1)+' / '+group.length;
     content.innerHTML=cards[id];
     body.scrollTop=0;
-    layer.hidden=false;
     place();
   }
   function close(){
@@ -95,24 +136,30 @@ export function createMarkerPopup(root,view,byId,cards){
     if(layer.contains(document.activeElement))marker?.focus({preventScroll:true});
     layer.hidden=true;
     content.replaceChildren();
+    nav.replaceChildren();
   }
   function escape(event){
     if(event.key==='Escape'&&!document.querySelector('.photo-view[open]'))close();
   }
   dismiss.onclick=close;
-  previous.onclick=()=>show(index-1);
-  next.onclick=()=>show(index+1);
+  nav.onkeydown=event=>{
+    if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+    event.preventDefault();
+    const i=Array.from(nav.children).indexOf(event.target);
+    const target={ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:group.length-1}[event.key];
+    nav.children[clamp(target,0,group.length-1)].focus();
+  };
   const observer=new ResizeObserver(place);
   observer.observe(popup);
   observer.observe(layer);
-  view.map.on('photosplaced',place);
+  view.map.on('photosplaced',refresh);
   view.map.on('click',close);
   window.addEventListener('keydown',escape);
   return {
     toggle(id){
       if(active===id){close();return;}
       active=id;
-      group=view.photoGroup(id);
+      setGroup(view.photoGroup(id));
       view.highlightPhotos([active]);
       show(0);
       dismiss.focus({preventScroll:true});
@@ -120,7 +167,7 @@ export function createMarkerPopup(root,view,byId,cards){
     close,
     destroy(){
       observer.disconnect();
-      view.map.off('photosplaced',place);
+      view.map.off('photosplaced',refresh);
       view.map.off('click',close);
       window.removeEventListener('keydown',escape);
       layer.remove();

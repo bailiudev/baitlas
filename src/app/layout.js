@@ -396,13 +396,33 @@ function geographicPosition({fixed,tolerance=0,direction},{area,occupied,leaders
   }
 }
 
+// Group only after placement. Compare projected GPS points, not the offset
+// circles, so fan direction cannot change which cover gets a hidden photo.
+function attachHiddenPhotos(photos,result){
+  const covers=photos.filter(p=>result.has(p.id));
+  if(!covers.length||covers.length===photos.length)return;
+  for(const p of photos){
+    if(result.has(p.id))continue;
+    let nearest=covers[0],gap=distance(p,nearest);
+    for(const cover of covers){
+      const d=distance(p,cover);
+      if(d<gap||d===gap&&cover.id<nearest.id){
+        nearest=cover;
+        gap=d;
+      }
+    }
+    const entry=result.get(nearest.id);
+    (entry.hiddenPhotos??=[]).push(p.id);
+  }
+}
+
 // One pass per priority. Reserve peers' symbols before fitting their text.
 // Every call starts with fixed UI only, never the previous frame's output.
 export function layoutPoints({area,points,routes=new Map(),roads=[],leader=16}){
   const occupied=[...(area.obstacles||[])],leaders=[];
   const space={area,occupied,leaders,routes,roads,leader};
   const result=new Map();
-  const sorted=[...points].sort(order);
+  const sorted=[...points].sort(order),thumbnails=[];
   for(let i=0;i<sorted.length;){
     const start=i,badges=[],photos=[];
     while(i<sorted.length&&tier(sorted[i])===tier(sorted[start])){
@@ -425,6 +445,7 @@ export function layoutPoints({area,points,routes=new Map(),roads=[],leader=16}){
         badges.push(point);
         continue;
       }
+      if(point.thumbnail)thumbnails.push(point);
       if(point.thumbnail?.progress>0)photos.push(point);
       const anchor=point.icon?iconPosition(point,space):{x:point.x,y:point.y,box:square(point,4)};
       if(!anchor)continue;
@@ -472,5 +493,6 @@ export function layoutPoints({area,points,routes=new Map(),roads=[],leader=16}){
       }
     }
   }
+  if(thumbnails.length)attachHiddenPhotos(thumbnails,result);
   return result;
 }
