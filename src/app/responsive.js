@@ -21,3 +21,11 @@ export function panelLayout(width,height,[[west,south],[east,north]],panel){
   const fit=(w,h)=>Math.min((w-48)/dx,(h-104)/dy);
   return fit(width-panelWidth,height)>=fit(width,height*(1-panel.sheetFraction))?'side':'stack';
 }
+
+// Interpolate across short edges so rotating the viewport preserves the photo size.
+export function trailThumbnail(width,height){
+  const edge=Math.min(width,height);
+  const diameter=30+2*clamp((edge-320)/70,[0,1])
+    +2*clamp((edge-390)/378,[0,1])+4*clamp((edge-768)/312,[0,1]);
+  return {diameter,target:44};
+}

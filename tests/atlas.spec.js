@@ -545,6 +545,56 @@ test('Big Bend zoom keeps photo markers separated and restores the overview',asy
   await expect.poll(geometry).toEqual(original);
 });
 
+test('only trail pages use responsive photo targets, including after rotation and zoom',async({page,isMobile})=>{
+  for(const slug of ['','day1/','day2/']){
+    await openCanvas(page,bigBend+slug);
+    await expect(page.locator('.drive-dot').first()).toBeVisible();
+    await expect(page.locator('.drive-dot img')).toHaveCount(0);
+  }
+  await page.goto(bigBend+'emory_peak/');
+  const dots=page.locator('.drive-dot');
+  const first=dots.first(),photo=first.locator('img');
+  const check=async diameter=>{
+    await expect.poll(()=>dots.evaluateAll((nodes,d)=>{
+      const boxes=nodes.map(n=>n.getBoundingClientRect());
+      return boxes.length>0&&nodes.every((node,i)=>{
+        const img=node.querySelector('img'),a=boxes[i];
+        return img?.naturalWidth>0&&img.src.includes('/images/thumb_')&&
+          Math.abs(img.getBoundingClientRect().width-d)<.05&&node.offsetWidth===44&&node.offsetHeight===44&&
+          boxes.slice(i+1).every(b=>a.left>=b.right||a.right<=b.left||a.top>=b.bottom||a.bottom<=b.top);
+      });
+    },diameter)).toBe(true);
+  };
+  await page.setViewportSize({width:390,height:844});
+  await check(32);
+  await expect(photo).toHaveCSS('border-radius','50%');
+  await expect(photo).toHaveCSS('border-top-width','2px');
+  if(!isMobile){
+    await first.hover();
+    await expect(photo).toHaveCSS('border-top-color','rgb(53, 75, 64)');
+    await page.mouse.move(0,0);
+  }
+  const title=(await first.getAttribute('aria-label')).slice(5);
+  if(isMobile)await first.tap({position:{x:3,y:22}});
+  else await first.click();
+  await expect(page.locator('.marker-popup h2')).toHaveText(title);
+  await expect(first).toHaveAttribute('aria-pressed','true');
+  await page.getByRole('button',{name:'Close marker'}).click();
+  await page.mouse.move(0,0);
+  await page.setViewportSize({width:844,height:390});
+  await expect.poll(()=>page.locator('#map').evaluate(el=>el.clientWidth)).toBe(844);
+  await check(32);
+  await page.setViewportSize({width:768,height:1024});
+  await check(34);
+  const before=await reliefWidth(page);
+  await page.locator('.leaflet-control-zoom-in').click();
+  await expect.poll(()=>reliefWidth(page)).toBeGreaterThan(before*1.5);
+  await check(34);
+  await page.locator('#reset-map').click();
+  await page.setViewportSize({width:1440,height:1100});
+  await check(38);
+});
+
 test('Big Bend marker popups preserve the story on overview and trail pages',async({page},testInfo)=>{
   await openCanvas(page,bigBend);
   await expect(page.locator('.map-label-button')).toHaveCount(3);

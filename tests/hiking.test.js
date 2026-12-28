@@ -182,3 +182,22 @@ test('leader anchors follow the drawn lane through a turn and stop at the fork',
   assert.equal(single.anchor.base.x,100);
   assert.equal(single.anchor.base.y,135);
 });
+
+test('trail thumbnails clear tracks, control boxes and each other without moving GPS anchors',()=>{
+  const area={left:0,top:0,right:340,bottom:280,obstacles:[{left:160,top:0,right:235,bottom:120}]};
+  const routes=new Map([['trail',[{x:150,y:0},{x:150,y:280}]]]);
+  const points=[70,100,120,156,210].map((y,i)=>({
+    id:String(i),route:'trail',x:150,y,icon:true,photo:true,thumbnail:{diameter:38,target:44}
+  }));
+  const layout=layoutPoints({points,area,routes});
+  assert.ok(layout.size>=4);
+  const boxes=[...area.obstacles];
+  for(const [id,{anchor}] of layout){
+    const {base,box,x}=anchor;
+    assert.equal(base,points[Number(id)]);
+    assert.ok(Math.abs(x-150)>=23);
+    assert.equal(box.right-box.left,44);
+    for(const b of boxes)assert.ok(box.left>=b.right||box.right<=b.left||box.top>=b.bottom||box.bottom<=b.top);
+    boxes.push(box);
+  }
+});

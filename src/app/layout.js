@@ -80,8 +80,34 @@ function visualAnchor(point,lane,nearby,dx,dy,length,reach){
   return shift?{...point,x:point.x+shift*dx,y:point.y+shift*dy}:point;
 }
 
+// Reserve the whole touch target, but use the visible circle for route clearance.
+// Keep the GPS endpoint fixed even when the trail doubles back around a photo.
+function thumbnailPosition(point,{area,occupied,leaders,routes}){
+  const {diameter,target}=point.thumbnail;
+  const radius=diameter/2;
+  const lengths=[18,26,36,48,62].map(gap=>radius+gap);
+  // Fan photos out toward open space on either side of the fitted track.
+  const offsetX=point.x-(area.left+area.right)/2;
+  const offsetY=point.y-(area.top+area.bottom)/2;
+  const outward=([x,y])=>x*offsetX/(area.right-area.left)+y*offsetY/(area.bottom-area.top);
+  const angles=[...photoDirections].sort((a,b)=>outward(b)-outward(a));
+  const nearby=nearbySegments(point,routes,lengths.at(-1)+radius+10);
+  for(const crowded of [false,true]){
+    for(const length of lengths)for(const [dx,dy] of angles){
+      const p={x:point.x+length*dx,y:point.y+length*dy};
+      const box=square(p,target/2);
+      if(!inside(box,area)||occupied.some(r=>overlaps(box,r,crowded?0:3)||intersects(r,point,p)))continue;
+      if(leaders.some(q=>intersects(box,q.base,q)||crosses(point,p,q.base,q)))continue;
+      if(nearby.some(([a,b])=>clearance(p,a,b)<radius+(crowded?4:10)||
+        (!crowded&&crosses(point,p,a,b)&&clearance(point,a,b)>5)))continue;
+      return {...p,base:point,box};
+    }
+  }
+}
+
 function iconPosition(point,space,reach=10){
   const {area,occupied,leaders,routes,roads}=space;
+  if(point.thumbnail)return thumbnailPosition(point,space);
   const lane=sharedAnchor(point,roads);
   const nearby=nearbySegments(lane??point,routes,reach+38);
   const lengths=[...new Set([space.leader,16,20,24])];

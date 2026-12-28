@@ -4,7 +4,7 @@ const clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
 
 // Prefer a diagonal on wide maps and a vertical offset on narrow ones.
 // The story and controls are soft obstacles. The marker must stay tappable.
-export function popupPosition({x,y},width,height,bounds,obstacles){
+export function popupPosition({x,y,clearance=16},width,height,bounds,obstacles){
   const {left,top,right,bottom}=bounds;
   const gap=clamp((right-left)*.06,28,56);
   const verticalGap=clamp((right-left)*.08,44,78);
@@ -19,7 +19,7 @@ export function popupPosition({x,y},width,height,bounds,obstacles){
   let best;
   for(const [u,v] of choices){
     const l=clamp(u,left,right-width),t=clamp(v,top,bottom-height);
-    const covers=l<x+16&&l+width>x-16&&t<y+16&&t+height>y-16;
+    const covers=l<x+clearance&&l+width>x-clearance&&t<y+clearance&&t+height>y-clearance;
     let score=Math.hypot(u-l,v-t)+(covers?1e6:0);
     for(const box of obstacles){
       const dx=Math.min(l+width,box.right)-Math.max(l,box.left);
@@ -58,12 +58,13 @@ export function createMarkerPopup(root,view,byId,cards){
     const marker=view.photoElement(active);
     if(!marker){close();return;}
     const rect=marker.getBoundingClientRect(),bounds=layer.getBoundingClientRect();
-    const point={x:rect.left+rect.width/2,y:rect.top+rect.height/2};
+    const clearance=Math.max(rect.width/2,16);
+    const point={x:rect.left+rect.width/2,y:rect.top+rect.height/2,clearance};
     // On a short, narrow screen, scroll the photo content instead of covering the trigger.
     const width=popup.offsetWidth;
     const beside=Math.max(point.x-bounds.left,bounds.right-point.x);
     const vertical=Math.max(point.y-bounds.top,bounds.bottom-point.y);
-    popup.style.maxHeight=beside<width+18?Math.floor(vertical-18)+'px':'100%';
+    popup.style.maxHeight=beside<width+clearance+2?Math.floor(vertical-clearance-2)+'px':'100%';
     const pos=popupPosition(point,width,popup.offsetHeight,bounds,
       obstacles.map(el=>el.getBoundingClientRect()));
     popup.style.left=Math.round(pos.left-bounds.left)+'px';

@@ -3,7 +3,8 @@ import {hikingRouteStyle,driveSections,driveLanes,driveWidth,offsetLane,rankPhot
 import L from 'leaflet';
 import {addAtlas} from './atlas.js';
 import 'leaflet/dist/leaflet.css';
-import {escapeHTML as h} from './project-loader.js';
+import {trailThumbnail} from './responsive.js';
+import {escapeHTML as h,versionedAsset} from './project-loader.js';
 const latLng=c=>[c[1],c[0]];
 // Leaflet normally rounds projected points to whole pixels. Keep fractional
 // coordinates so the narrow white gaps stay aligned at every zoom level.
@@ -163,12 +164,22 @@ export function createMap(element,data,{onChapter,onPhoto}) {
       element.setAttribute('aria-pressed',String(active));
     }
   }
-  function photoIcon(p,dx,dy){
+  function photoIcon(p,dx,dy,thumbnail){
     const color=p.icon.color||featureById.get(p.trail||p.route)?.properties.color||'#594b38';
+    const trim=thumbnail?(thumbnail.diameter/2)/Math.hypot(dx,dy):0;
     const leader=p.connector && (dx||dy)
       ? `<polyline class="leader-hit" points="8,8 ${8+dx},${8+dy}"/>
-         <line class="map-leader" x1="8" y1="8" x2="${8+dx}" y2="${8+dy}" style="--leader-color:${h(p.connector.color||color)};--leader-width:${p.connector.width}px" stroke-linecap="round"/>`
+         <line class="map-leader" x1="${8+dx*trim}" y1="${8+dy*trim}" x2="${8+dx}" y2="${8+dy}" style="--leader-color:${h(p.connector.color||color)};--leader-width:${p.connector.width}px" stroke-linecap="round"/>`
       : '';
+    if(thumbnail){
+      const {diameter,target}=thumbnail;
+      const src=versionedAsset(`resources/projects/${data.project.id}/${p.thumbnail}`);
+      return L.divIcon({
+        className:'drive-dot trail-thumbnail',iconSize:[target,target],iconAnchor:[target/2,target/2],
+        html:`<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" color="${h(color)}">${leader}</svg>
+          <img src="${h(src)}" alt="" draggable="false" style="width:${diameter}px;height:${diameter}px">`
+      });
+    }
     return L.divIcon({
       className:'drive-dot',iconSize:[22,22],iconAnchor:[11,11],
       html:`<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" color="${h(color)}">${leader}${tripSymbol(p.icon.symbol,p.icon.size)}</svg>`
@@ -191,6 +202,8 @@ export function createMap(element,data,{onChapter,onPhoto}) {
     const scale=map.getZoomScale(level,zoom.max);
     const origin=map.getPixelOrigin().subtract(map.layerPointToContainerPoint(L.point(0,0)));
     const scaled=({x,y})=>({x:x*scale-origin.x,y:y*scale-origin.y});
+    const size=map.getSize();
+    const thumbnail=data.trail?trailThumbnail(size.x,size.y):null;
     const candidates=stops.filter(stop=>{
       const p=featureById.get(stop.id).properties;
       if(level<(p.zoom?.min??0)||level>(p.zoom?.max??Infinity))return false;
@@ -200,7 +213,7 @@ export function createMap(element,data,{onChapter,onPhoto}) {
     }).map((stop,rank)=>{
       const p=featureById.get(stop.id).properties;
       return {id:stop.id,priority:p.priority,route:p.route??p.trail,
-        icon:true,photo:true,rank,...scaled(stop)};
+        icon:true,photo:true,rank,thumbnail,...scaled(stop)};
     });
     const screenRoads=projectedRoads.map(road=>{
       const path=road.path.map(scaled);
@@ -217,7 +230,7 @@ export function createMap(element,data,{onChapter,onPhoto}) {
       const p=featureById.get(id).properties;
       remaining.delete(id);
       const location=map.containerPointToLatLng([x,y]);
-      const icon=photoIcon(p,base.x-x,base.y-y);
+      const icon=photoIcon(p,base.x-x,base.y-y,base.thumbnail);
       let marker=photoMarkers.get(id);
       if(marker){
         marker.setLatLng(location);

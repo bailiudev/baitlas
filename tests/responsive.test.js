@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {yaml} from '../src/build/content-utils.js';
-import {mapMetrics,panelLayout} from '../src/app/responsive.js';
+import {mapMetrics,panelLayout,trailThumbnail} from '../src/app/responsive.js';
 
 const settings=async name=>yaml(await readFile(new URL('../data/shared/layout/'+name+'.yaml',import.meta.url),'utf8'));
 const {shortEdge,panel}=await settings('responsive');
@@ -23,4 +23,11 @@ test('panel placement respects available space and projected aspect ratio',()=>{
   assert.equal(panelLayout(1024,768,park,panel),'side');
   assert.equal(panelLayout(1024,768,wide,panel),'stack');
   assert.equal(panelLayout(1440,1100,wide,panel),'side');
+});
+
+test('trail thumbnails interpolate by short edge without shrinking the hit target',()=>{
+  for(const [edge,diameter] of [[280,30],[320,30],[355,31],[390,32],[579,33],[768,34],[924,36],[1080,38],[1200,38]]){
+    assert.deepEqual(trailThumbnail(edge,1440),{diameter,target:44});
+    assert.deepEqual(trailThumbnail(1440,edge),trailThumbnail(edge,1440));
+  }
 });

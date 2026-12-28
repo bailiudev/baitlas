@@ -376,3 +376,14 @@ a.day-label:is(.pointer-hover :hover,:active,:focus-visible){background:var(--at
 .marker-body p:has(.photo-open){margin:0}
 .marker-body img{max-height:55dvh;object-fit:contain}
 @media(max-height:480px){.marker-body img{max-height:40dvh}}
+
+/* The photo masks the inner end of its leader. Keep the touch target stationary. */
+.trail-thumbnail :is(svg,img){grid-area:1/1}
+.trail-thumbnail svg{z-index:0}
+.trail-thumbnail img{
+  position:relative;z-index:1;object-fit:cover;border-radius:50%;border:2px solid white;
+  box-shadow:0 1px 4px #152b2345;pointer-events:none
+}
+.trail-thumbnail:is(.pointer-hover :hover,:focus-visible,.selected) img{
+  border-color:var(--atlas-interactiveHover,var(--canvas-ink));transform:scale(1.06)
+}
