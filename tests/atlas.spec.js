@@ -438,6 +438,24 @@ test('Big Bend fits the entire park on load and reset',async({page},testInfo)=>{
   }
 });
 
+test('Big Bend fades in contours with zoom and clears them on reset',async({page},info)=>{
+  test.skip(info.project.name!=='desktop','Fixed desktop zoom steps');
+  await page.setViewportSize({width:1440,height:960});
+  await openCanvas(page,bigBend);
+  const contours=page.locator('.atlas-contours');
+  await expect(contours).toHaveCount(0);
+  const zoomIn=page.locator('.leaflet-control-zoom-in');
+  await zoomIn.click();
+  await expect(page.locator('.atlas-core[src*="detail.webp"]')).toBeVisible();
+  await expect(contours).toHaveCount(0);
+  for(const opacity of [.275,.85,1]){
+    await zoomIn.click();
+    await expect.poll(()=>contours.first().evaluate(img=>Number(getComputedStyle(img).opacity))).toBeCloseTo(opacity,3);
+  }
+  await page.locator('#reset-map').click();
+  await expect(contours).toHaveCount(0);
+});
+
 test('Big Bend keeps context in the overview and loads trail relief on demand',async({page})=>{
   await openCanvas(page,bigBend);
   const wash=page.locator('.leaflet-atlas-river-pane svg');
@@ -452,6 +470,9 @@ test('Big Bend keeps context in the overview and loads trail relief on demand',a
     await page.reload();
     await expect(page.locator('.trip-note img')).toHaveCount(0);
     await expect.poll(()=>page.locator(`img[src*="atlas/inset-${index}.webp"]`).evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
+    const contour=page.locator(`img[src*="atlas/contours-inset-${index}.webp"]`);
+    await expect.poll(()=>contour.evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
+    await expect(contour).toBeVisible();
     await expect(wash).toHaveCount(0);
     await expect(page.locator('.drive-dot').first()).toBeVisible();
     await expect(page.locator('.photo-marker,.photo-gallery')).toHaveCount(0);

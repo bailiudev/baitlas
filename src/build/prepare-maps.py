@@ -8,7 +8,7 @@ import subprocess
 import sys
 
 import numpy as np
-from PIL import ImageColor
+from PIL import Image, ImageColor
 import rasterio
 from rasterio.features import rasterize
 from rasterio.warp import transform_bounds, reproject, Resampling
@@ -17,7 +17,7 @@ from shapely.geometry import Polygon, box, shape, mapping
 import yaml
 
 from places import write_places
-from relief import pencil_relief
+from relief import contours, stepped_relief
 from atlas_coverage import coverage_bounds, regional_relief
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -82,6 +82,8 @@ def terrain(spec, out, inset=None, wide=False):
         data = json.loads(lines.read_text())
         data['riverWash'] = river_wash(data['features'], bounds, elevation)
         lines.write_text(json.dumps(data, separators=(',', ':')))
+    if wide:
+        return
     mask = np.ones_like(cover)
     if spec.get('boundary'):
         ring = spec['boundary']
@@ -95,10 +97,15 @@ def terrain(spec, out, inset=None, wide=False):
     for code, role in classes.items():
         tints[int(code)] = color(role)
     metres = transform.a * math.cos(math.radians((bounds[1]+bounds[3])/2))
-    image = pencil_relief(elevation, metres, transform, mask, cover, tints, color,
+    image = stepped_relief(elevation, metres, transform, mask, cover, tints, color,
                           style, inset=inset is not None)
-    level = 'overview' if wide else 'detail' if inset is None else f'inset-{inset}'
-    image.save(out/f'{level}.webp', quality=90)
+    level = 'detail' if inset is None else f'inset-{inset}'
+    image.save(out/f'{level}.webp', quality=98)
+    if inset is None:
+        # Derive the overview from the same shaded surface as the detail view.
+        image.resize((1220, round(1220*h/w)), Image.Resampling.LANCZOS).save(
+            out/'overview.webp', quality=98)
+    contours(elevation, metres).save(out/f'contours-{level}.webp', lossless=True)
 
 
 def vectors(spec, out):
@@ -191,7 +198,8 @@ for config in sorted((ROOT/'data').glob('projects/*/base/config.yaml')):
     wide = spec.get('overview', {})
     if wide.get('washes'):
         wide['washes'] = json.loads((config.parent/wide['washes']).read_text())['features']
-    terrain(spec, out, wide=True)
+    if wide.get('northBankWash'):
+        terrain(spec, out, wide=True)
     terrain(spec, out)
     for index, inset in enumerate(spec.get('insets', [])):
         terrain({**spec, **inset}, out, index)

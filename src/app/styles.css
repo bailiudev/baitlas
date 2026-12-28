@@ -325,6 +325,10 @@ a.day-label:is(.pointer-hover :hover,:active,:focus-visible){background:var(--at
 .trip-note ul{padding-left:1.3em}
 .trip-note li{margin-bottom:12px}
 
+@media(prefers-reduced-motion:no-preference){
+  .leaflet-map-pane:not(.leaflet-zoom-anim) .atlas-contours{transition:opacity .2s ease}
+}
+
 /* Blend the original paper fade into the lower-resolution regional terrain. */
 .atlas-core{
   mask-image:linear-gradient(to right,transparent,#000 6.2%,#000 93.8%,transparent),

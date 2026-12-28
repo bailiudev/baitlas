@@ -80,7 +80,8 @@ for(const entry of (await readdir(projectsDir,{withFileTypes:true})).sort((a,b)=
     const region=JSON.parse(await read(path.join(dir,'base/atlas/region.json')));
     basemap.features.push(...region.features);
     map.atlas={colors,sharedRoad,bounds,region:region.bounds,labels,dayLabels,legend,insets:insets.map(item=>item.bounds)};
-    for(const level of ['region','overview','detail',...insets.map((_,i)=>'inset-'+i)]){
+    const levels=['detail',...insets.map((_,i)=>'inset-'+i)];
+    for(const level of ['region','overview',...levels,...levels.map(level=>'contours-'+level)]){
       const file='maps/atlas/'+level+'.webp';
       await access(path.join(dir,'base/atlas',level+'.webp'));
       runtimeAssets.add(file);

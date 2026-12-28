@@ -1,65 +1,102 @@
-"""Shared pencil relief for all map scales in Web Mercator."""
+"""Shared stepped relief for all map scales in Web Mercator."""
 import numpy as np
 from PIL import Image
 from rasterio.features import rasterize
 from rasterio.warp import transform_geom
-from scipy.ndimage import gaussian_filter as smooth
+from scipy.ndimage import gaussian_filter as smooth, label
 
 
 def ramp(value):
     return np.clip(value, 0, 1)
 
 
-def ridge_ink(elevation, metres, scale=1):
-    """Accumulate elongated crests and incised valleys at three scales."""
-    ink = np.zeros_like(elevation)
-    for radius, weight in [(2.2, .55), (5, .74), (10, .43)]:
-        radius *= scale
-        dy, dx = np.gradient(smooth(elevation, radius), metres)
-        yy, xy = np.gradient(dy)
-        xx = np.gradient(dx, axis=1)
-        # The principal curvatures are nearly equal on round hilltops.
-        spread = np.hypot(xx-yy, 2*xy)
-        crest = (spread-xx-yy)*.5*radius
-        valley = (spread+xx+yy)*.5*radius
-        linear = ramp(spread*radius/(abs(crest)+abs(valley)+.015))
-        ridge = ramp((crest-.027)*6.8)*linear
-        incised = ramp((valley-.035)*6)*linear
-        accent = ramp(.55-1.6*(dx+dy))
-        offset = round(radius*.68)
-        stroke = np.roll(ridge, (offset, offset), axis=(0, 1))
-        stroke[:offset, :] = stroke[:, :offset] = 0
-        ink += weight*(stroke*accent+.24*incised)
-    return .76*np.tanh(ink*1.65)
+def slope_light(elevation, metres, radius):
+    dy, dx = np.gradient(smooth(elevation, radius), metres)
+    slope = np.hypot(dx, dy)
+    return (.76*dx + .65*dy - .12*slope) / np.sqrt(1 + slope*slope), slope
 
 
-def pencil_relief(elevation, metres, transform, mask, cover, tints, color, spec, *, inset=False):
-    h, w = elevation.shape
+def large_patches(mask, area):
+    ids, _ = label(mask, np.ones((3, 3)))
+    keep = np.bincount(ids.ravel()) >= area
+    keep[0] = False
+    return keep[ids]
+
+
+def shade_strip(elevation, metres):
+    """Directional relief with four nested shadow/highlight masks (style P)."""
+    fine, slope = slope_light(elevation, metres, .65)
+    mid, hills = slope_light(elevation, metres, 2.4)
+    broad, _ = slope_light(elevation, metres, 6)
+    # Measure the uphill horizon towards the light, without wrapping edges.
+    horizon = np.zeros_like(elevation)
+    for distance in (2, 4, 7, 12, 20):
+        y, x = round(.65*distance), round(.76*distance)
+        rise = elevation[:-y, :-x] - elevation[y:, x:]
+        np.maximum(horizon[y:, x:], rise/(distance*metres), out=horizon[y:, x:])
+
+    # Preserve small spurs on large slopes, leaving plains unmarked.
+    light = np.interp(.49*fine + .78*mid - .35*broad,
+                      [-.47, -.455, -.285, -.27, -.15, -.14, -.075, -.065,
+                       .07, .08, .165, .18, .31, .32],
+                      [-55, -39, -39, -24, -24, -12, -12, 0,
+                       0, 9, 9, 16, 16, 23]).astype('float32')
+    light *= .76*ramp((.3*slope + .7*hills - .065)*13)
+    light -= 16*ramp((horizon - .245)*4.1)*ramp((hills - .05)*14)
+    light = smooth(light, 1.16)
+    light = .6*light + .4*smooth(light, 2.35)
+    bands = np.zeros_like(light)
+    # Filter both isolated fragments and pinholes in each tonal band.
+    for cut, tone, area in [(-5, -10, 145), (-14, -12, 85), (-26, -11, 48), (5, 9, 125)]:
+        selected = large_patches(light < cut if cut < 0 else light > cut, area)
+        bands[~large_patches(~selected, area*.55)] += tone
+    bands *= .5 + .5*ramp((smooth(hills, 3) - .054)*12)
+    return smooth(bands, .47)
+
+
+def shading(elevation, metres):
+    # Overlap strips beyond the largest connected-area test and filter radius.
+    shade = np.empty_like(elevation)
+    for start in range(0, len(elevation), 768):
+        end = min(start + 768, len(elevation))
+        top = max(0, start - 192)
+        strip = shade_strip(elevation[top:end+192], metres)
+        shade[start:end] = strip[start-top:end-top]
+    return shade
+
+
+def feather(shape):
+    h, w = shape
     y, x = np.ogrid[:h, :w]
     x, y = x.astype('float32')/w, y.astype('float32')/h
-    fade = ramp(np.minimum(np.minimum(x, 1-x), np.minimum(y, 1-y))/.062)
-    focus = smooth(mask.astype('float32'), .9) if mask is not None else None
-    # Thin the strokes as the ground resolution increases. Suppress broad
-    # patches between ridge lines when a trail fills the viewport.
-    # Use narrower strokes on the coarser regional grid.
-    ink = ridge_ink(elevation, metres, .6 if inset or mask is None else 1)
-    if inset:
-        ink = .56*ink + .66*np.maximum(ink-smooth(ink, 3), 0)
-    ink *= spec.get('shadowStrength', .8)
-    # Taper broken pencil marks along steep faces outside the park.
-    exterior = None
-    if mask is None or not mask.all():
-        dy, dx = np.gradient(smooth(elevation, 3 if mask is None else 6), metres)
-        slope = np.hypot(dx, dy)
-        edge = ramp(1-abs(slope-.21)/(.002+np.hypot(*np.gradient(slope))*1.6))
-        exterior = edge*ramp(.49-2*(dx+dy))
-    gain = spec.get('exteriorStrength', .65) / .65
+    return ramp(np.minimum(np.minimum(x, 1-x), np.minimum(y, 1-y))/.062)
+
+
+def contours(elevation, metres):
+    """Independent 50 m ink layer. Estimate line width in pixels from local slope."""
+    height = smooth(elevation, 2.5)
+    slope = np.hypot(*np.gradient(height))
+    distance = abs((height + 25) % 50 - 25) / np.maximum(slope, .001)
+    alpha = np.exp(-.5*(distance/.68)**2)
+    # Taper in flat terrain and where steep slopes compress adjacent contours.
+    alpha *= ramp(slope/(metres*.05)) * (.14 - .04*ramp((slope/metres-.07)/.23))
+    alpha *= ramp(12.5 / np.maximum(slope, .001)) * feather(height.shape)
+    image = Image.new('RGBA', height.shape[::-1])
+    image.putalpha(Image.fromarray((alpha*255).round().astype('uint8')))
+    return image
+
+
+def stepped_relief(elevation, metres, transform, mask, cover, tints, color, spec, *, inset=False):
+    h, w = elevation.shape
+    shade = shading(elevation, metres)
     paper = color('exteriorPaper')
-    def outside(i):
-        return paper[i] - gain*(ink*(36, 39, 41)[i] + exterior*(12, 13, 14)[i])
-    # The outer sheet contains only terrain and reaches its edges at full strength.
+    exterior = spec.get('exteriorStrength', .65)
     if mask is None:
-        return Image.fromarray(np.clip(np.stack([outside(i) for i in range(3)], -1), 0, 255).astype('uint8'))
+        rgb = paper + (exterior*shade)[:, :, None]
+        return Image.fromarray(np.clip(rgb+.5, 0, 255).astype('uint8'))
+    fade = feather(mask.shape)
+    focus = smooth(mask.astype('float32'), .9)
+    shade *= exterior + focus*(spec.get('shadowStrength', .8)/.8 - exterior)
     washes = spec.get('washes')
     if washes:
         # Optional editorial polygons are layered in drawing order.
@@ -68,22 +105,16 @@ def pencil_relief(elevation, metres, transform, mask, cover, tints, color, spec,
                      roles.index(f['properties']['role'])+1) for f in washes]
         zones = rasterize(polygons, out_shape=mask.shape, transform=transform)
         colors = np.array([color(spec['ground']), *map(color, roles)])
-        forest = smooth((zones == roles.index('highland')+1).astype('float32'), 3) if 'highland' in roles else 0
-    else:
-        forest = smooth((cover == 10).astype('float32'), 10)
     rgb = np.empty((h, w, 3), 'uint8')
     for i, background in enumerate(paper):
         if washes:
             base = smooth(colors[:, i][zones], 3)
         else:
             base = .54*color('paper')[i] + .46*smooth(tints[:, i][cover], 10)
-        tint = (1-forest)*color('shadow')[i] + forest*color('forestShadow')[i]
-        inside = base - ink*tint
-        if exterior is not None:
-            inside = inside*focus + outside(i)*(1-focus)
+        inside = background + focus*(base-background) + shade
         # Blend inset edges into the underlying map, never into a white frame.
         value = inside if inset else background + fade*(inside-background)
-        rgb[:, :, i] = np.clip(value, 0, 255)
+        rgb[:, :, i] = np.clip(value+.5, 0, 255)
     image = Image.fromarray(rgb)
     if inset:
         image.putalpha(Image.fromarray((fade*255).astype('uint8')))

@@ -40,7 +40,7 @@ def regional_relief(bounds, paths, out, style, color):
     import numpy as np
     import rasterio
     from rasterio.warp import reproject, Resampling
-    from relief import pencil_relief
+    from relief import stepped_relief
 
     projected = transform_bounds('EPSG:4326', 'EPSG:3857', *bounds)
     width, height = projected[2]-projected[0], projected[3]-projected[1]
@@ -53,5 +53,5 @@ def regional_relief(bounds, paths, out, style, color):
             reproject(rasterio.band(src, 1), elevation, dst_transform=transform,
                       dst_crs='EPSG:3857', resampling=Resampling.bilinear, init_dest_nodata=False)
     metres = transform.a * math.cos(math.radians((bounds[1]+bounds[3])/2))
-    image = pencil_relief(elevation, metres, transform, None, None, None, color, style)
+    image = stepped_relief(elevation, metres, transform, None, None, None, color, style)
     image.save(out/'region.webp', quality=84)

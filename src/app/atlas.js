@@ -57,13 +57,39 @@ export function addAtlas(map,data,renderer){
   });
   map.on('unload',()=>cancelAnimationFrame(frame));
   const images={};
-  const closeups=insets.map(([w,s,e,n],i)=>L.imageOverlay(
-    versionedAsset(`resources/projects/${data.project.id}/maps/atlas/inset-${i}.webp`),
-    [[s,w],[n,e]],{pane:'atlas-relief',alt:''}));
+  function contourLayer(level,bounds){
+    return L.imageOverlay(
+      versionedAsset(`resources/projects/${data.project.id}/maps/atlas/contours-${level}.webp`),
+      bounds,{pane:'atlas-relief',alt:'',className:'atlas-contours'});
+  }
+  const contours=contourLayer('detail',[[south,west],[north,east]]);
+  const closeups=insets.map(([w,s,e,n],i)=>{
+    const bounds=[[s,w],[n,e]];
+    const image=L.imageOverlay(
+      versionedAsset(`resources/projects/${data.project.id}/maps/atlas/inset-${i}.webp`),
+      bounds,{pane:'atlas-relief',alt:''});
+    return {image,lines:contourLayer('inset-'+i,bounds)};
+  });
   function updateInsets(){
-    for(const image of closeups){
-      if(map.getZoom()>=12 && image.getBounds().intersects(map.getBounds()))image.addTo(map).bringToFront();
-      else image.remove();
+    const zoom=map.getZoom();
+    // Interpolate between half-zoom stops, including quarter steps and pinch zoom.
+    const stops=[0,.15,.4,.7,1];
+    const position=Math.max(0,Math.min(4,(zoom-11.5)*2));
+    const i=Math.min(3,Math.floor(position));
+    const opacity=stops[i]+(position-i)*(stops[i+1]-stops[i]);
+    // Skip the park-wide contour download when a single opaque inset fills the view.
+    const view=map.getBounds();
+    const covered=zoom>=12 && closeups.some(({image})=>image.getBounds().pad(-.065).contains(view));
+    if(opacity && !covered)contours.setOpacity(opacity).addTo(map).bringToFront();
+    else contours.remove();
+    for(const {image,lines} of closeups){
+      if(zoom>=12 && image.getBounds().intersects(view)){
+        image.addTo(map).bringToFront();
+        lines.setOpacity(opacity).addTo(map).bringToFront();
+      }else{
+        lines.remove();
+        image.remove();
+      }
     }
   }
   map.on('moveend',updateInsets);
