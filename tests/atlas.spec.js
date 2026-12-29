@@ -227,6 +227,8 @@ test('expedition badges open focused stages from the illustrated overview',async
   await expect(popup).toBeVisible();
   const source=popup.locator('.photo-credit a[href*="commons.wikimedia.org"]');
   await expect(source).toBeHidden();
+  // Measure the credit toggle after the preview has taken its final height.
+  await popup.locator('.photo-open img').evaluate(image=>image.decode());
   const box=await popup.boundingBox();
   await popup.locator('.photo-credit summary').click();
   await expect(source).toBeVisible();

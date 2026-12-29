@@ -7,7 +7,7 @@ const sourcesSchema = ajv.compile(schema('sources'));
 const mapSchema = ajv.compile(schema('map'));
 const timelineSchema = ajv.compile(schema('timeline'));
 export function validateSchema(project, map, timeline, sources) {
-  for (const [name, check, value] of [['project.yaml',projectSchema,project],['project.yaml sources',sourcesSchema,sources],['base/config.yaml',mapSchema,map],['cards.yaml events',timelineSchema,timeline]]) {
+  for (const [name, check, value] of [[project.id+'.yaml',projectSchema,project],[project.id+'.yaml sources',sourcesSchema,sources],['base/config.yaml',mapSchema,map],['cards.yaml events',timelineSchema,timeline]]) {
     if (!check(value)) throw new Error(`${name}: ${ajv.errorsText(check.errors)}`);
   }
   for (const key of ['bounds','extent']) {

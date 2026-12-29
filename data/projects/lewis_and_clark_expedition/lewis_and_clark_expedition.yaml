@@ -1,0 +1,108 @@
+title: Lewis and Clark Expedition
+subtitle: Along the rivers. Across the divide.
+description: Nine stages of the journey from the eastern seaboard to the Pacific and back.
+period: May 1804 ~ Sept 1806
+category: Read
+region: Western North America
+featured: true
+
+home:
+  title: Lewis and Clark Expedition
+  subtitle: May 1804 ~ Sept 1806
+  photo: portage_04
+  anchor: [-107, 44]
+  bounds: [[-125, 36.5], [-74.5, 49.25]]
+
+view:
+  framing: routes
+  numberedLabels: true
+  bounds: [[-125, 25], [-67, 52]]
+  extent: [[-168, -40], [-11.25, 81]]
+  zoom:
+    min: 2
+    max: 12
+    selected: 10
+  photoMinZoom: 10
+  routeNote: Approximate historical route
+  regionNote: Approximate areas
+  caption: LEWIS AND CLARK
+  period: 1804 – 1806
+
+body: |-
+  Fifteen months after setting out up the Missouri, Meriwether Lewis reaches a stream so small he can stand with one foot on either bank. It is August 1805. He has followed the river almost to its source.
+
+  ![The Upper Missouri River winding between the bluffs of the Missouri Breaks in Montana](images/portage_04.jpg)
+
+  Back at Camp Dubois in May 1804, William Clark had set out with three boats. On still days the men walked along the bank, leaning into a rope to drag the keelboat against the current. With a good wind they could raise a sail and let the riverbanks slip past.
+
+  The farther they went, the more the captains depended on people who knew what lay around the next bend. At the Mandan and Hidatsa villages, they heard about a great waterfall upriver. Months later, when the river forked and the company disagreed about which branch to follow, the sound of those falls would tell them whether they had chosen well.
+
+  ![Snow along the ridges of the Bitterroot Mountains near Florence, Montana](images/continental_divide_08.jpg)
+
+  At Lemhi Pass, Lewis climbs the last stretch above the little stream. He hopes to see a river valley leading down toward the Pacific. Instead, one snowcapped range rises behind another. The canoes will have to stay behind.
+
+  Sacagawea has already recognized a landmark in the valley below. Now the captains ask her to interpret as they negotiate with the Shoshone for horses. She recognizes their leader, Cameahwait. He is her brother. The two embrace before the talk turns back to horses.
+
+  The horses carry the company into the Bitterroots. Snow hides the trail. By the time Clark reaches Weippe Prairie, his men have gone hungry for days. Nez Perce families offer dried salmon and camas roots. The sudden change of diet makes many of the men ill. They rest, hollow out logs for a new fleet of canoes, and finally have the current on their side.
+
+  ![The Columbia River meets the Pacific at Cape Disappointment](images/pacific_07.jpg)
+
+  On November 7, Clark thinks he can see the ocean. He is still on the Columbia. Here the river is wide enough for a headwind to raise waves that could sink a canoe.
+
+  The following spring they turn the boats around. On the way home the captains split up, following different rivers across the plains. For five days in August, two parties travel down the Missouri, one trying to catch the other. On September 23, 1806, they reach St. Louis together.
+
+pages:
+  - preparation
+  - up_missouri
+  - mandan
+  - portage
+  - continental_divide
+  - pacific
+  - continental_divide_2
+  - divided_return
+  - down_missouri
+
+sources:
+  - title: National Park Service historic trail alignment
+    url: https://irma.nps.gov/DataStore/Reference/Profile/2309966
+    mapCredit:
+      layer: Historical route
+      label: National Park Service
+  - title: Leaving Camp Dubois
+    url: https://www.nps.gov/articles/departure-day.htm
+  - title: The expedition in context
+    url: https://www.nps.gov/mnrr/learn/historyculture/the-lewis-and-clark-expedition.htm
+  - title: Winter at Fort Mandan
+    url: https://home.nps.gov/places/fort-mandan.htm
+  - title: The Great Falls portage
+    url: https://home.nps.gov/places/great-falls-portage-mt.htm
+  - title: Expedition chronology
+    url: https://www.nps.gov/subjects/travellewisandclark/expedition-by-date.htm
+  - title: Nez Perce hosts at Weippe
+    url: https://www.nps.gov/nepe/learn/historyculture/weippe-prairie-history.htm
+  - title: Winter at Fort Clatsop
+    url: https://www.nps.gov/places/fort-clatsop-or.htm
+  - title: A complex and inhabited West
+    url: https://www.archives.gov/education/lessons/lewis-clark
+  - title: Weippe journal entries
+    url: https://www.nps.gov/nepe/learn/historyculture/lewis-and-clark-journal-entries-weippe-prairie.htm
+  - title: Mapzen Terrain Tiles · USGS
+    url: https://registry.opendata.aws/terrain-tiles/
+    mapCredit:
+      layer: Relief
+      label: Mapzen Terrain Tiles · USGS
+  - title: Natural Earth
+    url: https://www.naturalearthdata.com/
+    mapCredit:
+      layer: Coasts and rivers
+      label: Natural Earth
+  - title: United States, March–October 1804 · Golbez (CC BY 2.5)
+    url: https://commons.wikimedia.org/wiki/File:United_States_1804-03-1804-10.png
+    mapCredit:
+      layer: Historical boundaries
+      label: Simplified from Golbez’s 1804 map
+  - title: Creative Commons Attribution 2.5
+    url: https://creativecommons.org/licenses/by/2.5/
+    mapCredit:
+      layer: Historical boundaries
+      label: CC BY 2.5

@@ -188,7 +188,11 @@ for config in sorted((ROOT/'data').glob('projects/*/base/config.yaml')):
     if spec.get('mask'):
         regions = json.loads((config.parent/'regions.geojson').read_text())['features']
         spec['boundary'] = next(r['geometry']['coordinates'][0] for r in regions if r['properties']['id'] == spec['mask'])
-    bounds = coverage_bounds(yaml.safe_load((config.parents[1]/'project.yaml').read_text())['view'], spec['bounds'])
+    project = config.parents[1]
+    overview = project / (project.name + '.yaml')
+    if not overview.exists():
+        overview = project / 'project.yaml'
+    bounds = coverage_bounds(yaml.safe_load(overview.read_text())['view'], spec['bounds'])
     regional_relief(bounds, tiles(bounds, 1, regional=True), out, spec.get('overview', {}), color)
     region = dict(bounds=bounds, features=regional_vectors(spec, bounds))
     (out/'region.json').write_text(json.dumps(region, separators=(',', ':'))+'\n')

@@ -1,4 +1,3 @@
-id: 202602_big_bend
 title: Big Bend
 subtitle: Three trails between the Chisos and the Rio Grande.
 description: Three recorded trails, 44 field photographs, and inferred drives from Terlingua into Big Bend National Park in February 2026.
@@ -7,6 +6,7 @@ category: Hike
 region: Big Bend National Park, Texas
 published: 2026-02-22
 featured: true
+
 home:
   title: "#20 Big Bend"
   subtitle: Feb 2026
@@ -15,12 +15,8 @@ home:
   bounds: [[-103.782242, 28.9718876], [-102.839989, 29.6950912]]
 
 view:
-  bounds:
-    - [-103.782242, 28.9718876]
-    - [-102.839989, 29.6950912]
-  extent:
-    - [-103.782242, 28.9718876]
-    - [-102.839989, 29.6950912]
+  bounds: [[-103.782242, 28.9718876], [-102.839989, 29.6950912]]
+  extent: [[-103.782242, 28.9718876], [-102.839989, 29.6950912]]
   zoom:
     min: 7
     max: 16
@@ -32,33 +28,23 @@ view:
   caption: BIG BEND NATIONAL PARK
   period: February 21–22, 2026
   disclaimer: Driving routes are estimated from road data and photo locations.
-subpages:
-  - id: day1
-    title: "Day 1: Basin in the Middle"
-    lines: [drive-day1, emory, lost]
-  - id: day2
-    title: "Day 2: Canyon in the South"
-    lines: [drive-day2, santa]
-  - id: emory_peak
-    card: emory-peak
-    lines: [emory]
-    storyTitle: Emory Peak
-    summary: The 16.7-mile loop climbs from Chisos Basin to Emory Peak, continues along the South Rim, and returns through Boot Canyon.
-    date: 2026-02-21
-    source: https://www.nps.gov/bibe/planyourvisit/mountain_hikes.htm
-  - id: lost_mine
-    card: lost-mine
-    storyTitle: Lost Mine
-    lines: [lost]
-    summary: A separate 5.1-mile out-and-back ends at an overlook above the Chisos Mountains. The trip photos catch the late light near the top.
-    date: 2026-02-21
-    source: https://www.nps.gov/bibe/planyourvisit/mountain_hikes.htm
-  - id: santa_elena_canyon
-    card: santa-elena
-    lines: [santa]
-    summary: The 2.5-mile walk follows the Rio Grande into Santa Elena Canyon, where steep rock walls rise above the river.
-    date: 2026-02-22
-    source: https://www.nps.gov/bibe/planyourvisit/river_hikes.htm
+
+body: |
+  I've visited quite a few national parks since last March, but I hadn't done any substantial hiking, which always left me feeling a bit unfulfilled. This time at Big Bend, logging 33 miles over three days felt incredibly satisfying.
+
+  ![Santa Elena Canyon Overlook](images/day2_afternoon_drive_01.jpg)
+
+  The name "Big Bend" is straightforward, coming from the massive curve the Rio Grande takes along the US-Mexico border. This park is unbelievably remote—even after catching a connecting flight to El Paso, it’s still another five-hour drive. The vibe is also very Texas: sheer cliffs, dusty wastelands, and massive pickup trucks speeding past on the empty Highway 118.
+
+  ![Ross Maxwell Scenic Drive](images/day2_morning_drive_02.jpg)
+
+  It has two main claims to fame: it's reputed to be the most biodiverse national park in the US, and the absolute best for stargazing. As for the wildlife, I only managed to spot a single roadrunner this time. The stargazing lived up to the hype, though. Even in the not-completely-dark environment around the hotel, the Milky Way was faintly visible to the naked eye.
+
+  ![Santa Elena Canyon](images/day2_elena_06.jpg)
+
+pages:
+  - day1
+  - day2
 
 sources:
   - title: Big Bend National Park mountain hikes — National Park Service
@@ -66,7 +52,10 @@ sources:
   - title: Big Bend National Park river hikes — National Park Service
     url: https://www.nps.gov/bibe/planyourvisit/river_hikes.htm
   - title: Big Bend National Park boundary data — National Park Service
-    mapCredit: {layer: Park boundary, label: National Park Service, order: 1}
+    mapCredit:
+      layer: Park boundary
+      label: National Park Service
+      order: 1
     url: https://catalog.data.gov/dataset/big-bend-national-park-tract-and-boundary-data
   - title: Big Bend National Park boundary geometry — National Park Service
     url: https://services6.arcgis.com/YPZZRcK4Jvh09Ovf/ArcGIS/rest/services/Most_Suitable_trails_WFL1/FeatureServer/3
@@ -75,13 +64,22 @@ sources:
   - title: Big Bend night skies — National Park Service
     url: https://www.nps.gov/bibe/planyourvisit/stargazing.htm
   - title: National Park Service public trails
-    mapCredit: {layer: Trails, label: National Park Service, order: 2}
+    mapCredit:
+      layer: Trails
+      label: National Park Service
+      order: 2
     url: https://mapservices.nps.gov/arcgis/rest/services/NationalDatasets/NPS_Public_Trails_Geographic/MapServer
   - title: USGS National Hydrography Dataset · Rio Grande
-    mapCredit: {layer: River, label: USGS NHD, order: 4}
+    mapCredit:
+      layer: River
+      label: USGS NHD
+      order: 4
     url: https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/6
   - title: U.S. Census Bureau TIGER/Line 2025 · Brewster County roads
-    mapCredit: {layer: Roads, label: U.S. Census Bureau, order: 3}
+    mapCredit:
+      layer: Roads
+      label: U.S. Census Bureau
+      order: 3
     url: https://www2.census.gov/geo/tiger/TIGER2025/ROADS/
   - title: ESA WorldCover 10 m 2021 v200 · © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium
     url: https://doi.org/10.5281/zenodo.7254221
@@ -89,17 +87,29 @@ sources:
     notice: |-
       produced using Copernicus WorldDEM-30
       © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
-    mapCredit: {layer: Relief, label: Copernicus DEM GLO-30, order: 7}
+    mapCredit:
+      layer: Relief
+      label: Copernicus DEM GLO-30
+      order: 7
     url: https://registry.opendata.aws/copernicus-dem/
   - title: Copernicus DEM GLO-90
-    mapCredit: {layer: Relief, label: Copernicus DEM GLO-90, order: 8}
+    mapCredit:
+      layer: Relief
+      label: Copernicus DEM GLO-90
+      order: 8
     notice: |-
       produced using Copernicus WorldDEM-90
       © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
     url: https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM
   - title: USGS Geographic Names Information System · Texas
-    mapCredit: {layer: Place names, label: USGS GNIS, order: 5}
+    mapCredit:
+      layer: Place names
+      label: USGS GNIS
+      order: 5
     url: https://www.usgs.gov/us-board-on-geographic-names/download-gnis-data
   - title: USGS 3DEP · 1/3 arc-second elevation model
-    mapCredit: {layer: Relief, label: USGS 3DEP, order: 6}
+    mapCredit:
+      layer: Relief
+      label: USGS 3DEP
+      order: 6
     url: https://www.usgs.gov/3d-elevation-program

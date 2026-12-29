@@ -1,3 +1,4 @@
+import {readPages} from './page-files.js';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {yaml,markdown} from './content-utils.js';
@@ -146,8 +147,9 @@ function creditedPhoto(image,credit){
 
 export async function readProject(dir){
   const load=name=>read(path.join(dir,name+'.yaml'));
-  const [{view,chapters,subpages,sources,...project},{terrain,...base},pointFile,lineFile,content,regions]=await Promise.all([
-    load('project'),load('base/config'),load('points'),load('lines'),load('cards'),json(path.join(dir,'base/regions.geojson'))]);
+  const [files,{terrain,...base},regions]=await Promise.all([
+    readPages(dir,load),load('base/config'),json(path.join(dir,'base/regions.geojson'))]);
+  const [{view,chapters,subpages,sources,...project},pointFile,lineFile,content]=files;
   if(!Array.isArray(pointFile.points)||!Array.isArray(lineFile.lines)||regions.type!=='FeatureCollection')throw Error('Invalid map data in '+dir);
   if(!object(content.cards)||typeof content.notes!=='string'||Object.keys(content).some(k=>!['cards','notes','events'].includes(k)))throw Error('Invalid cards.yaml in '+dir);
   const map={...base,...view};

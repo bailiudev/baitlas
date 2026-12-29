@@ -1,0 +1,139 @@
+title: Fort Mandan
+period: 1804.09 ~ 1805.04
+
+label:
+  preset: badge
+  position: [-100.90494, 46.91066]
+  offset: [64, -102]
+  side: north
+
+body: |-
+  By late October the boats have reached a part of the Missouri that traders know well. Mandan and Hidatsa families grow corn, beans and squash along the river. Visitors bring horses, hides and goods from as far away as the trading posts of Canada. The captains decide to spend the winter here.
+
+  On the opposite bank, the men build a fort of cottonwood logs. The river freezes around the keelboat. On days when the hunters come home empty-handed, a few hours at the forge can still put dinner on the table. John Shields makes axes that his neighbors are willing to trade for corn.
+
+  All winter Clark adds to his map. He can draw the bends below the fort from his own surveys. For the country ahead, he listens to people who have traveled there. By April he has a map to send to Jefferson and a question to carry west. How far will the men have to haul their boats around the falls of the Missouri?
+
+points:
+  - id: mandan_01
+    preset: marker
+    position: [-100.4, 45.57]
+    icon: village
+    title: An envoy goes upriver
+    period: October 8–10, 1804
+    location_note: Arikara villages, near the Grand River, SD
+    alt: Karl Bodmer’s nineteenth-century portrait of an Arikara warrior. The sitter is not identified here as the envoy of 1804.
+    body: |-
+      **Arikara villages, near the Grand River, SD**
+
+      At three Arikara villages the captains find an interpreter in the trader Joseph Gravelines. They ask the Arikara to make peace with the Mandan. One leader agrees to go upriver with them and speak for himself.
+
+      *Karl Bodmer’s nineteenth-century portrait of an Arikara warrior. The sitter is not identified here as the envoy of 1804.*
+    credit: "[An Arrikara warrior 0027v — Karl Bodmer](<https://commons.wikimedia.org/wiki/File:An_Arrikara_warrior_0027v.jpg>) · Public domain"
+
+  - id: mandan_02
+    preset: marker
+    position: [-101.35, 47.3]
+    icon: village
+    title: A meeting at the villages
+    period: October 24–29, 1804
+    location_note: Mandan villages, near Fort Clark, ND
+    alt: Bodmer’s later view of a Mandan village on the Missouri.
+    body: |-
+      **Mandan villages, near Fort Clark, ND**
+
+      The Arikara visitor meets the Mandan leader Sheheke, known to the captains as Big White. At the council that follows, the Americans have their own request. They need a place to live through the winter and neighbors willing to feed them.
+
+      *Bodmer’s later view of a Mandan village on the Missouri.*
+    credit: "[A Mandan village 0049v cropped — Karl Bodmer](<https://commons.wikimedia.org/wiki/File:A_Mandan_village_0049v_cropped.jpg>) · Public domain"
+
+  - id: mandan_03
+    preset: marker
+    position: [-101.29138, 47.28372]
+    icon: camp
+    title: A fort before the freeze
+    period: November 3–4, 1804
+    location_note: Fort Mandan, near Washburn, ND
+    alt: Reconstructed Fort Mandan near Washburn, North Dakota, in winter.
+    body: |-
+      **Fort Mandan, near Washburn, ND**
+
+      As the men begin cutting logs, Toussaint Charbonneau comes looking for work. He speaks Hidatsa. His wife Sacagawea speaks Hidatsa and Shoshone. If the expedition reaches the Shoshone country, the captains hope she can help them obtain horses.
+
+      *Reconstructed Fort Mandan near Washburn, North Dakota, in winter.*
+    credit: "[Fort Mandan — Gooseterrain2](<https://commons.wikimedia.org/wiki/File:Fort_Mandan.JPG>) · [CC BY-SA 3.0](<https://creativecommons.org/licenses/by-sa/3.0>)"
+
+  - id: mandan_04
+    preset: marker
+    position: [-101.38473, 47.35163]
+    icon: village
+    title: A difficult introduction
+    period: November 25–27, 1804
+    location_note: Knife River villages, near Stanton, ND
+    alt: The Knife River at Knife River Indian Villages National Historic Site.
+    body: |-
+      **Knife River villages, near Stanton, ND**
+
+      Lewis sets out with two interpreters and six men to visit the villages. The new fort and the move of interpreters’ families inside its walls have lent weight to a rumor that the Americans intend to attack the Hidatsa. Lewis returns with two chiefs and a warrior.
+
+      *The Knife River at Knife River Indian Villages National Historic Site.*
+    credit: "[Stantan North Dakota Knife River Village south to the village — Chris Light at English Wikipedia](<https://commons.wikimedia.org/wiki/File:Stantan_North_Dakota_Knife_River_Village_south_to_the_village.jpg>) · [CC BY-SA 3.0](<https://creativecommons.org/licenses/by-sa/3.0>)"
+
+  - id: mandan_05
+    preset: marker
+    position: [-101.29138, 47.28372]
+    icon: camp
+    title: Iron for corn
+    period: January–February 1805
+    location_note: Fort Mandan, near Washburn, ND
+    alt: Bodmer’s view inside a Mandan earth lodge in the 1830s. A setting for the winter trade, not a scene at the forge.
+    body: |-
+      **Fort Mandan, near Washburn, ND**
+
+      The blacksmiths mend tools and turn iron into trade goods. An axe made by John Shields can buy corn for the company. The captains spend much of the winter urging peace while their forge turns out battle axes.
+
+      *Bodmer’s view inside a Mandan earth lodge in the 1830s. A setting for the winter trade, not a scene at the forge.*
+    credit: "[The Interior of the Hut of a Mandan Chief by Karl Bodmer 1833 - 1834 — Karl Bodmer](<https://commons.wikimedia.org/wiki/File:The_Interior_of_the_Hut_of_a_Mandan_Chief_by_Karl_Bodmer_1833_-_1834.jpg>) · Public domain"
+
+  - id: mandan_06
+    preset: marker
+    position: [-101.29138, 47.28372]
+    icon: camp
+    title: The youngest traveler
+    period: February 11, 1805
+    location_note: Fort Mandan, near Washburn, ND
+    alt: Alice Cooper’s 1905 sculpture of Sacagawea and Jean Baptiste in Portland, Oregon. A later interpretation.
+    body: |-
+      **Fort Mandan, near Washburn, ND**
+
+      Sacagawea gives birth to Jean Baptiste Charbonneau after a long labor. When the boats leave in April, he will be just under eight weeks old. Clark comes to call him Pomp.
+
+      *Alice Cooper’s 1905 sculpture of Sacagawea and Jean Baptiste in Portland, Oregon. A later interpretation.*
+    credit: "[Pdx washpark sacajawea w — EncMstr](<https://commons.wikimedia.org/wiki/File:Pdx_washpark_sacajawea_w.jpeg>) · [CC BY-SA 3.0](<https://creativecommons.org/licenses/by-sa/3.0/>)"
+
+  - id: mandan_07
+    preset: marker
+    position: [-101.29138, 47.28372]
+    icon: camp
+    title: Two departures
+    period: April 7, 1805
+    location_note: Fort Mandan, near Washburn, ND
+    alt: The captains’ room at the reconstructed Fort Mandan.
+    body: |-
+      **Fort Mandan, near Washburn, ND**
+
+      A keelboat heads downriver carrying Clark’s map, reports, specimens and a live prairie dog for Jefferson. At four in the afternoon the captains turn upstream with two pirogues and six canoes. From now on, news of their progress will have to wait until they come back.
+
+      *The captains’ room at the reconstructed Fort Mandan.*
+    credit: "[Captains' Room at Fort Mandan — Gooseterrain2](<https://commons.wikimedia.org/wiki/File:Captains%27_Room_at_Fort_Mandan.JPG>) · [CC BY 3.0](<https://creativecommons.org/licenses/by/3.0>)"
+
+lines:
+  - id: mandan
+    preset: route
+    style:
+      color: evergreen
+    source:
+      type: inferred
+      url: https://irma.nps.gov/DataStore/Reference/Profile/2309966
+      description: Approximate reconstruction from NPS trail geometry and expedition landmarks.
+    path: [[-100.37975,44.39338],[-100.37765,44.39909],[-100.3788,44.41242],[-100.3826,44.42879],[-100.38679,44.4364],[-100.39383,44.44478],[-100.40164,44.4503],[-100.40944,44.45315],[-100.42048,44.45905],[-100.44732,44.46362],[-100.46312,44.46457],[-100.48844,44.46134],[-100.49168,44.45677],[-100.4991,44.45334],[-100.52785,44.44554],[-100.5564,44.44573],[-100.56306,44.44744],[-100.56687,44.4503],[-100.57563,44.46438],[-100.57943,44.48285],[-100.57867,44.49427],[-100.56706,44.50322],[-100.53698,44.51407],[-100.52347,44.52092],[-100.51966,44.53348],[-100.52385,44.54643],[-100.52804,44.54985],[-100.53279,44.55195],[-100.55069,44.55423],[-100.57886,44.56109],[-100.58514,44.56356],[-100.60532,44.5668],[-100.61389,44.56965],[-100.62893,44.58279],[-100.6333,44.58907],[-100.64016,44.60601],[-100.64149,44.63057],[-100.63939,44.63647],[-100.63635,44.64104],[-100.62912,44.64484],[-100.62169,44.66064],[-100.6196,44.66997],[-100.61941,44.67758],[-100.61255,44.70062],[-100.61217,44.70595],[-100.6137,44.7128],[-100.61769,44.72022],[-100.62721,44.7326],[-100.6354,44.7404],[-100.64644,44.74364],[-100.66681,44.7444],[-100.68203,44.74764],[-100.69631,44.75563],[-100.72506,44.77581],[-100.7302,44.78361],[-100.73134,44.79028],[-100.73077,44.80017],[-100.72582,44.81331],[-100.72087,44.81788],[-100.69974,44.82511],[-100.68432,44.82701],[-100.67632,44.82511],[-100.66928,44.82054],[-100.66719,44.81559],[-100.65519,44.80474],[-100.64777,44.79618],[-100.62854,44.78171],[-100.62379,44.77695],[-100.61998,44.77676],[-100.60818,44.77295],[-100.60513,44.77029],[-100.60266,44.76572],[-100.5979,44.76172],[-100.58115,44.75906],[-100.5545,44.75906],[-100.54155,44.76058],[-100.52651,44.76629],[-100.52004,44.77124],[-100.51719,44.77904],[-100.48939,44.81826],[-100.45361,44.83463],[-100.44828,44.83501],[-100.42144,44.84738],[-100.40373,44.85176],[-100.38869,44.86965],[-100.38774,44.87822],[-100.38908,44.88679],[-100.39707,44.90125],[-100.40354,44.90925],[-100.41306,44.91458],[-100.42144,44.92162],[-100.42543,44.92886],[-100.42734,44.93837],[-100.42677,44.94922],[-100.42448,44.96217],[-100.41382,44.98025],[-100.40792,45.00557],[-100.40488,45.00938],[-100.39878,45.01356],[-100.39402,45.02403],[-100.39003,45.02822],[-100.37842,45.03127],[-100.36224,45.03108],[-100.35234,45.02803],[-100.34225,45.02137],[-100.33635,45.01985],[-100.32226,45.02004],[-100.3175,45.01642],[-100.29504,45.01547],[-100.28438,45.01813],[-100.28038,45.02099],[-100.27619,45.0286],[-100.27619,45.03241],[-100.27772,45.03507],[-100.29066,45.03888],[-100.30094,45.04516],[-100.31369,45.05601],[-100.31598,45.06287],[-100.31712,45.07334],[-100.31674,45.09294],[-100.31312,45.10627],[-100.30798,45.11331],[-100.29656,45.1253],[-100.29523,45.13025],[-100.29618,45.13539],[-100.29352,45.14301],[-100.28933,45.14548],[-100.28476,45.14586],[-100.28248,45.14929],[-100.28133,45.15652],[-100.28171,45.16395],[-100.284,45.17803],[-100.28095,45.18546],[-100.25602,45.23],[-100.25583,45.23838],[-100.25887,45.24846],[-100.26344,45.25646],[-100.26915,45.27169],[-100.28952,45.28406],[-100.29542,45.2852],[-100.30703,45.2932],[-100.31274,45.31033],[-100.31598,45.31623],[-100.31598,45.32347],[-100.31388,45.3288],[-100.31046,45.33241],[-100.29504,45.34136],[-100.28267,45.35259],[-100.27772,45.36135],[-100.2722,45.38],[-100.27448,45.38857],[-100.28495,45.39942],[-100.29409,45.41331],[-100.30894,45.42816],[-100.31598,45.43673],[-100.32854,45.44739],[-100.33216,45.45253],[-100.34111,45.47156],[-100.35767,45.49117],[-100.38489,45.49726],[-100.39802,45.50278],[-100.40488,45.50754],[-100.40963,45.50925],[-100.41801,45.51078],[-100.43762,45.51059],[-100.46255,45.5163],[-100.46979,45.51934],[-100.47759,45.52486],[-100.4814,45.53019],[-100.48387,45.53857],[-100.48425,45.5458],[-100.48159,45.55323],[-100.47759,45.55932],[-100.46541,45.56788],[-100.44809,45.57683],[-100.43305,45.58901],[-100.42581,45.60367],[-100.42353,45.62537],[-100.42639,45.6347],[-100.42639,45.64269],[-100.42372,45.64879],[-100.41763,45.65412],[-100.40887,45.6583],[-100.39441,45.66135],[-100.38127,45.66154],[-100.3748,45.65887],[-100.35043,45.65659],[-100.3255,45.65983],[-100.32036,45.66535],[-100.31674,45.67163],[-100.30817,45.69238],[-100.30418,45.69714],[-100.30018,45.70989],[-100.30075,45.71674],[-100.30341,45.7215],[-100.30894,45.7255],[-100.33692,45.73825],[-100.34053,45.74263],[-100.34491,45.74853],[-100.34834,45.75653],[-100.34853,45.76471],[-100.35138,45.77613],[-100.35538,45.78546],[-100.36737,45.79879],[-100.37298,45.80962],[-100.37727,45.8241],[-100.37651,45.83838],[-100.36243,45.85704],[-100.36376,45.86237],[-100.36642,45.86541],[-100.37651,45.86903],[-100.38641,45.86998],[-100.39593,45.87303],[-100.41382,45.87474],[-100.4262,45.88045],[-100.43324,45.88578],[-100.43781,45.89282],[-100.43666,45.89929],[-100.43381,45.90462],[-100.43305,45.91243],[-100.43343,45.9189],[-100.43514,45.92366],[-100.43781,45.92614],[-100.44333,45.92556],[-100.45246,45.92061],[-100.45722,45.91928],[-100.47988,45.91586],[-100.49777,45.92023],[-100.50976,45.92899],[-100.51167,45.93546],[-100.50976,45.95317],[-100.50976,45.9644],[-100.51281,45.97182],[-100.52423,45.98933],[-100.53051,45.99657],[-100.54288,46.00837],[-100.56097,46.01846],[-100.59866,46.02531],[-100.60285,46.02969],[-100.60532,46.03597],[-100.6057,46.04568],[-100.60266,46.05596],[-100.60094,46.06719],[-100.60209,46.08394],[-100.60589,46.09308],[-100.62074,46.11269],[-100.62512,46.12354],[-100.62873,46.13724],[-100.62626,46.15133],[-100.61903,46.16522],[-100.60342,46.18407],[-100.57544,46.213],[-100.56687,46.21948],[-100.56116,46.22823],[-100.55773,46.23813],[-100.55773,46.24441],[-100.56097,46.25126],[-100.58343,46.27791],[-100.58476,46.28667],[-100.58172,46.2941],[-100.57772,46.29847],[-100.5722,46.30285],[-100.56021,46.30875],[-100.55031,46.3158],[-100.54422,46.32436],[-100.54193,46.33464],[-100.54212,46.34416],[-100.54498,46.35863],[-100.55069,46.37024],[-100.55716,46.37785],[-100.56725,46.3967],[-100.57296,46.40793],[-100.57582,46.41878],[-100.58248,46.42506],[-100.58876,46.42849],[-100.59428,46.43877],[-100.59637,46.44752],[-100.5958,46.45571],[-100.58229,46.49759],[-100.57696,46.50844],[-100.54821,46.52823],[-100.54136,46.53699],[-100.53813,46.54441],[-100.53793,46.55203],[-100.54193,46.55488],[-100.57334,46.56269],[-100.58057,46.56954],[-100.58533,46.57601],[-100.58552,46.59448],[-100.58096,46.60285],[-100.57981,46.61028],[-100.58286,46.61751],[-100.5899,46.62189],[-100.59542,46.62265],[-100.63311,46.62189],[-100.64206,46.62455],[-100.65843,46.63598],[-100.66357,46.64435],[-100.66776,46.66662],[-100.67366,46.67157],[-100.68108,46.67233],[-100.69555,46.67024],[-100.70697,46.66472],[-100.71934,46.66186],[-100.72734,46.66225],[-100.73495,46.66415],[-100.74181,46.66796],[-100.74809,46.67424],[-100.75171,46.68261],[-100.75361,46.69651],[-100.75761,46.70089],[-100.76237,46.70222],[-100.77074,46.7026],[-100.7774,46.70717],[-100.77988,46.71345],[-100.77969,46.71935],[-100.77531,46.72373],[-100.77493,46.73001],[-100.78102,46.73858],[-100.79035,46.7422],[-100.81167,46.74714],[-100.83127,46.75571],[-100.83737,46.76009],[-100.8406,46.76523],[-100.84117,46.77322],[-100.83813,46.78084],[-100.82994,46.78179],[-100.82042,46.78445],[-100.81433,46.78826],[-100.81167,46.79607],[-100.82119,46.81129],[-100.84765,46.83147],[-100.86173,46.84537],[-100.89961,46.896],[-100.90494,46.91066],[-100.9057,46.93522],[-100.90723,46.94435],[-100.91446,46.95844],[-100.91465,46.97748],[-100.9196,46.9967],[-100.91789,47.00622],[-100.89999,47.02526],[-100.89314,47.03097],[-100.88438,47.03554],[-100.87982,47.03934],[-100.8802,47.046],[-100.88477,47.05057],[-100.89904,47.05838],[-100.90285,47.06276],[-100.9078,47.0639],[-100.9255,47.07722],[-100.93426,47.08541],[-100.94873,47.10559],[-100.95177,47.11396],[-100.95063,47.12196],[-100.9434,47.13338],[-100.94416,47.13871],[-100.94663,47.14404],[-100.98299,47.1745],[-100.98756,47.18382],[-100.99041,47.19734],[-100.99041,47.20971],[-100.98623,47.21999],[-100.98661,47.23903],[-100.98927,47.24607],[-101.00031,47.25882],[-101.00869,47.26358],[-101.01954,47.26701],[-101.07626,47.28281],[-101.08464,47.28471],[-101.10596,47.28585],[-101.12005,47.28947],[-101.12918,47.29004],[-101.14003,47.28852],[-101.15869,47.27291],[-101.18286,47.26035],[-101.2,47.2474],[-101.20989,47.2434],[-101.22912,47.24245],[-101.23426,47.24569],[-101.24397,47.25825],[-101.25063,47.26358],[-101.25615,47.26434],[-101.26453,47.2613],[-101.27791,47.25988],[-101.38473,47.35163],[-101.27791,47.25988]]
