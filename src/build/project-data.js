@@ -137,6 +137,13 @@ export function compilePlaces(places,collection){
   return [...manual,...generated];
 }
 
+function creditedPhoto(image,credit){
+  return `<figure class="story-photo">${image}<details class="photo-credit">
+      <summary aria-label="Photo credit"><span aria-hidden="true">i</span></summary>
+      <div>${credit}</div>
+    </details></figure>`;
+}
+
 export async function readProject(dir){
   const load=name=>read(path.join(dir,name+'.yaml'));
   const [{view,chapters,subpages,sources,...project},{terrain,...base},pointFile,lineFile,content,regions]=await Promise.all([
@@ -179,20 +186,21 @@ export async function readProject(dir){
     const card=typeof entry==='string'?{body:entry}:entry;
     if(!/^[a-z0-9_-]+$/.test(id)||!object(card)||Object.keys(card).some(k=>!['body','photo','alt','credit'].includes(k))||
        (card.body!==undefined&&typeof card.body!=='string')||(!card.photo&&!card.body?.trim()))throw Error('Invalid card '+id);
+    if(card.credit!==undefined&&(!card.photo||typeof card.credit!=='string'||!card.credit.trim()))throw Error('Invalid photo credit '+id);
     let html='';
     if(card.photo!==undefined){
       if(typeof card.photo!=='string'||!/^[a-zA-Z0-9_-]+$/.test(card.photo)||typeof card.alt!=='string'||!card.alt.trim())throw Error('Invalid card photo '+id);
       const image='images/'+card.photo+'.jpg';
       photos.set(id,image);
-      html='<p><img src="resources/projects/'+project.id+'/'+image+'" alt="'+escapeHTML(card.alt)+'" loading="lazy" /></p>\n';
+      const src='resources/projects/'+project.id+'/'+image;
+      const img=`<img src="${src}" alt="${escapeHTML(card.alt)}" loading="lazy" />`;
+      if(card.credit){
+        const credit=markdown(card.credit);
+        credits.set(src,credit);
+        html=creditedPhoto(img,credit);
+      }else html=`<p>${img}</p>\n`;
     }
-    let credit='';
-    if(card.credit!==undefined){
-      if(!card.photo||typeof card.credit!=='string'||!card.credit.trim())throw Error('Invalid photo credit '+id);
-      credit=markdown(card.credit);
-      credits.set('resources/projects/'+project.id+'/'+photos.get(id),credit);
-    }
-    cards[id]=html+markdown(card.body??'',project.id)+credit;
+    cards[id]=html+markdown(card.body??'',project.id);
   }
   const routes=lineFile.lines.map(compileLine);
   const profiles=new Map();
@@ -306,10 +314,7 @@ export async function readProject(dir){
   const notes=markdown(content.notes,project.id).replace(/<p>(<img src="([^"]+)"[^>]*>)<\/p>/g,(original,image,src)=>{
     const credit=credits.get(src);
     if(!credit)return original;
-    return `<figure class="story-photo">${image}<details class="photo-credit">
-      <summary aria-label="Photo credit"><span aria-hidden="true">i</span></summary>
-      <div>${credit}</div>
-    </details></figure>`;
+    return creditedPhoto(image,credit);
   });
   const sharedRoad={gap:lineStyles.shared.gap,gapColor:color(lineStyles.shared.gapColor)};
   return {project,map,terrain,redirects,labels,dayLabels,profiles,colors,sharedRoad,features:[...features,...routes,...areas],cards,

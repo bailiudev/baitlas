@@ -9,6 +9,7 @@ export function enablePhotos(container){
     const panel=document.querySelector('.photo-credit[open]');
     if(!panel)return;
     event.preventDefault();
+    event.stopPropagation();
     panel.open=false;
     panel.querySelector('summary').focus({preventScroll:true});
   });

@@ -42,7 +42,9 @@ test('all expedition stages have dated badges, route colors and credited marker 
  assert.equal(markers.length,87);
  for(const {properties:p} of markers){
   assert.ok(p.period&&p.image&&p.symbolOnly);
-  assert.match(cards[p.card],/href="https:\/\/commons.wikimedia.org/);
+  const [figure,body]=cards[p.card].split('</figure>');
+  assert.match(figure,/<details class="photo-credit">[\s\S]*href="https:\/\/commons\.wikimedia\.org/);
+  assert.ok(body&&!body.includes('commons.wikimedia.org'));
  }
  for(const badge of badges){
   assert.ok(badge.focus&&badge.period&&cards[badge.card]);

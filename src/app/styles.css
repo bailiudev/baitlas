@@ -373,14 +373,14 @@ a.day-label:not(:has(small)):is(.pointer-hover :hover,:active,:focus-visible){ba
 .map-error{position:absolute;top:70px;left:16px;z-index:800;background:var(--canvas-surface);padding:10px}
 .story-photo{position:relative;margin:0 0 14px}
 .photo-view .story-photo{margin:0;width:min(100%,calc(100dvh * var(--photo-ratio)))}
-.photo-credit{position:absolute;inset:auto 0 0;color:#fff;font:400 12px/1.45 Inter,Arial,sans-serif}
+.photo-credit{color:#fff;font:400 12px/1.45 Inter,Arial,sans-serif}
 .photo-credit summary{position:absolute;right:0;bottom:0;width:44px;height:44px;display:grid;place-items:center;cursor:pointer;list-style:none}
 .photo-credit summary::-webkit-details-marker{display:none}
 .photo-credit summary span{
   display:grid;place-items:center;width:19px;height:19px;border:1px solid white;
   background:#17251ece;border-radius:50%;font:600 13px/1 Georgia,serif
 }
-.photo-credit div{position:absolute;bottom:6px;right:42px;max-width:calc(100% - 50px);width:max-content;
+.photo-credit div{position:absolute;bottom:6px;right:42px;max-height:calc(100% - 12px);overflow:auto;overscroll-behavior:contain;max-width:calc(100% - 50px);width:max-content;
   background:#17251ef2;border-radius:5px;padding:8px 10px;overflow-wrap:anywhere}
 .photo-credit div p{margin:0;max-width:38ch;font:inherit;color:inherit}
 .photo-credit div a{color:inherit;text-decoration:underline}
@@ -428,6 +428,8 @@ a.day-label:not(:has(small)):is(.pointer-hover :hover,:active,:focus-visible){ba
 .marker-body .trip-photo{font:clamp(13px,12px + .25vmin,14px)/1.56 var(--sans);overflow-wrap:anywhere}
 .marker-body p{margin:10px calc(var(--pad) - var(--inset)) 0}
 .marker-body p:has(.photo-open){margin:0}
+.marker-body .story-photo{width:fit-content;max-width:100%;margin:0 auto}
+.marker-body .story-photo img{width:auto}
 .marker-body img{max-height:55dvh;object-fit:contain}
 @media(max-height:480px){.marker-body img{max-height:40dvh}}
 
