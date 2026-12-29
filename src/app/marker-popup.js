@@ -84,30 +84,45 @@ export function createMarkerPopup(root,view,byId,cards){
     }
     place();
   }
+  function thumbnailButton(id){
+    const photo=byId.get(id).properties;
+    const button=document.createElement('button');
+    button.type='button';
+    button.dataset.photo=id;
+    button.setAttribute('aria-label',photo.title);
+    if(photo.thumbnail){
+      const image=document.createElement('img');
+      image.alt='';
+      image.draggable=false;
+      image.src=view.thumbnailUrl(photo);
+      button.append(image);
+    }
+    button.onclick=()=>show(group.indexOf(id));
+    return button;
+  }
   function setGroup(ids){
     group=ids;
-    if(nav.contains(document.activeElement))dismiss.focus({preventScroll:true});
     nav.hidden=ids.length<2;
-    nav.replaceChildren();
+    // Layout can regroup photos between pointer down and click. Keep each
+    // surviving button connected, even when the cover or its index changes.
+    const remaining=new Map();
+    for(const button of [...nav.children]){
+      const id=button.dataset.photo;
+      if(!nav.hidden&&ids.includes(id))remaining.set(id,button);
+      else{
+        if(button===document.activeElement)dismiss.focus({preventScroll:true});
+        button.remove();
+      }
+    }
     if(nav.hidden)return;
     ids.forEach((id,i)=>{
-      const photo=byId.get(id).properties;
-      const button=document.createElement('button');
-      button.type='button';
-      button.setAttribute('aria-label',photo.title);
-      if(!photo.thumbnail){
-        button.textContent=String(i+1);
-      }else{
-        const image=document.createElement('img');
-        image.alt='';
-        image.draggable=false;
-        image.src=view.thumbnailUrl(photo);
-        button.append(image);
-      }
-      button.onclick=()=>show(i);
-      nav.append(button);
+      const button=remaining.get(id)??thumbnailButton(id);
+      if(!button.firstElementChild)button.textContent=String(i+1);
+      const before=nav.children[i]??null;
+      if(button===before)return;
+      if(button.isConnected&&nav.moveBefore)nav.moveBefore(button,before);
+      else nav.insertBefore(button,before);
     });
-    nav.scrollLeft=0;
   }
   function selectThumbnail(i){
     index=i;
@@ -166,6 +181,7 @@ export function createMarkerPopup(root,view,byId,cards){
       if(active===id){close();return false;}
       active=id;
       setGroup(view.photoGroup(id));
+      nav.scrollLeft=0;
       view.highlightPhotos([active]);
       show(0);
       dismiss.focus({preventScroll:true});

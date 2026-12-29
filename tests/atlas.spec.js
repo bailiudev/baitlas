@@ -1326,10 +1326,13 @@ test('Emory Peak exposes every hidden photo once through nearby thumbnails',asyn
     await expect(choices).toHaveCount(extra+1);
     await expect(choices.first()).toHaveAttribute('aria-pressed','true');
     for(let i=extra;i>0;i--){
-      const choice=choices.nth(i);
+      // Photo dimensions can move the floating panel. Finish rendering
+      // the preceding preview before targeting the next thumbnail.
+      await popup.locator('.photo-open img').evaluate(image=>image.decode());
+      const name=await choices.nth(i).getAttribute('aria-label');
+      const choice=popup.locator('.marker-navigation').getByRole('button',{name,exact:true});
       if(isMobile)await choice.tap();
       else await choice.click();
-      const name=await choice.getAttribute('aria-label');
       await expect(choice).toHaveAttribute('aria-pressed','true');
       await expect(popup.locator('h2')).toHaveText(name);
       await expect(popup.locator('.photo-open img')).toHaveAttribute('alt',name);
@@ -1550,4 +1553,22 @@ test('the map drifts at 10px/s and dates align across responsive rows',async({pa
   }
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect(track).toHaveCSS('animation-name','none');
+});
+
+test('Emory Peak keeps surviving photo buttons attached when a mobile group changes',async({page,isMobile})=>{
+  test.skip(!isMobile,'Touch layout');
+  await page.goto(bigBend+'emory_peak/');
+  await page.getByRole('button',{name:'Open Emory Peak · 05',exact:true}).tap();
+  const nav=page.locator('.marker-navigation');
+  const choice=n=>nav.getByRole('button',{name:'Emory Peak · '+n,exact:true});
+  await choice('06').tap();
+  await expect(choice('06')).toHaveAttribute('aria-pressed','true');
+  const target=await choice('16').elementHandle();
+  const size=await nav.locator('button').count();
+  await page.setViewportSize({width:390,height:640});
+  await expect.poll(()=>nav.locator('button').count()).not.toBe(size);
+  await expect(choice('06')).toHaveAttribute('aria-pressed','true');
+  expect(await target.evaluate(button=>button.isConnected)).toBe(true);
+  await target.tap();
+  await expect(page.locator('.marker-popup h2')).toHaveText('Emory Peak · 16');
 });
