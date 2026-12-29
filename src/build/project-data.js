@@ -144,6 +144,14 @@ export async function readProject(dir){
   if(!Array.isArray(pointFile.points)||!Array.isArray(lineFile.lines)||regions.type!=='FeatureCollection')throw Error('Invalid map data in '+dir);
   if(!object(content.cards)||typeof content.notes!=='string'||Object.keys(content).some(k=>!['cards','notes','events'].includes(k)))throw Error('Invalid cards.yaml in '+dir);
   const map={...base,...view};
+  if(map.basemap==='atlas'&&map.style){
+    const {style}=map;
+    style.ocean=color(style.ocean);
+    for(const layer of [style.land,style.lakes,style.rivers]){
+      if(layer?.color)layer.color=color(layer.color);
+      if(layer?.fillColor)layer.fillColor=color(layer.fillColor);
+    }
+  }
   if(subpages&&chapters)throw Error('Choose chapters or subpages');
   if(subpages)map.subpages=true;
   const pages=subpages??chapters??[];

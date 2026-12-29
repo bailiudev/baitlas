@@ -14,23 +14,23 @@ places:
 - id: place_1
   label:
     full: Louisiana Purchase
-    size: 13
+    size: 12
     rotation: 30
   preset: territory
-  tolerance: 18
-  position: [-100, 39.8]
+  tolerance: 28
+  position: [-102, 38.5]
   zoom:
     min: 3
     max: 7
 - id: place_2
   label:
     full: |-
-      Spanish
-      Territory
+      Viceroyalty of
+      New Spain
     size: 13
   preset: territory
   tolerance: 18
-  position: [-111.3, 31.9]
+  position: [-111.3, 35.8]
   zoom:
     min: 3
     max: 7
@@ -42,7 +42,7 @@ places:
     size: 13
   preset: territory
   tolerance: 18
-  position: [-121, 51.2]
+  position: [-119, 47.65]
   zoom:
     min: 3
     max: 7
@@ -112,7 +112,7 @@ places:
 - id: place_12
   label: Nez Perce
   preset: range
-  position: [-116.5, 46.17]
+  position: [-117.2, 45.35]
   zoom:
     min: 4
     max: 9

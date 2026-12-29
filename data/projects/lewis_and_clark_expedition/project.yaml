@@ -16,11 +16,11 @@ home:
   - [-74.5, 49.25]
 view:
   bounds:
-  - [-125, 36.5]
-  - [-74.5, 49.25]
+  - [-125, 25]
+  - [-67, 52]
   extent:
   - [-168, -40]
-  - [-45, 81]
+  - [-11.25, 81]
   zoom:
     min: 2
     max: 12
@@ -111,3 +111,8 @@ sources:
   mapCredit:
     layer: Coasts and rivers
     label: Natural Earth
+- title: United States, March–October 1804 · Golbez (CC BY 2.5)
+  url: https://commons.wikimedia.org/wiki/File:United_States_1804-03-1804-10.png
+  mapCredit:
+    layer: Historical boundaries
+    label: Golbez · Wikimedia Commons

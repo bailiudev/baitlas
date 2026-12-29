@@ -2,7 +2,7 @@ lines:
 - id: preparation
   preset: route
   style:
-    color: slate
+    color: lightOchre
   source:
     type: inferred
     url: https://irma.nps.gov/DataStore/Reference/Profile/2309966
@@ -47,7 +47,7 @@ lines:
 - id: pacific
   preset: route
   style:
-    color: mustard
+    color: lightOchre
   source:
     type: inferred
     url: https://irma.nps.gov/DataStore/Reference/Profile/2309966

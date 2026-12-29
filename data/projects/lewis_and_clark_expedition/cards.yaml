@@ -5,6 +5,8 @@ notes: |-
 
   Route adapted from the [National Park Service](<https://irma.nps.gov/DataStore/Reference/Profile/2309966>). Relief adapted from [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) using USGS data. Water and coastlines from [Natural Earth](https://www.naturalearthdata.com/).
 
+  Territorial boundaries simplified from [Golbez’s March–October 1804 map](https://commons.wikimedia.org/wiki/File:United_States_1804-03-1804-10.png) · [CC BY 2.5](https://creativecommons.org/licenses/by/2.5/). The map omits most land beyond the present-day contiguous United States.
+
   Cover photograph · [Upper Missouri Breaks NM (8915002992) — Bob Wick, Bureau of Land Management](<https://commons.wikimedia.org/wiki/File:Upper_Missouri_Breaks_NM_(8915002992).jpg>) · Public domain
 cards:
   preparation:

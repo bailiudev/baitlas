@@ -31,6 +31,10 @@ test('all expedition stages have dated badges, route colors and credited marker 
  const args=await fixture();validateContent(...args);
  const [,,,features,cards,,badges]=args;
  assert.equal(badges.length,9);
+ const {pigments}=await json('data/shared/colors/hiking.json');
+ const counts={};
+ for(const {label} of badges)counts[label.color]=(counts[label.color]??0)+1;
+ assert.deepEqual(counts,{[pigments.brick]:3,[pigments.slate]:2,[pigments.evergreen]:2,[pigments.lightOchre]:2});
  const routes=features.filter(f=>f.properties.kind==='route');
  assert.equal(new Set(routes.map(r=>r.properties.color)).size,4);
  assert.equal(new Set(routes.filter(r=>['marias','ordway','yellowstone'].includes(r.properties.id)).map(r=>r.properties.color)).size,1);
@@ -110,6 +114,31 @@ test('removes executable Markdown',()=>{
  assert.throws(()=>markdown('![Photo](images/../private.jpg)','sample'),/Image must be inside/);
  assert.throws(()=>markdown('![Photo](images/not-an-image.txt)','sample'),/Image must be inside/);
 });
+test('expedition relief preserves historic washes and blank margins across scales',async()=>{
+ const {default:sharp}=await import('sharp');
+ const {pigments}=await json('data/shared/colors/hiking.json');
+ const {terrain}=await expedition;
+ const mercator=lat=>Math.asinh(Math.tan(lat*Math.PI/180));
+ for(const [file,[west,south,east,north]] of [['region',terrain.region],['overview',terrain.bounds]]){
+  const url=new URL('data/projects/lewis_and_clark_expedition/base/atlas/'+file+'.webp',root);
+  const {data,info}=await sharp(fileURLToPath(url)).raw().toBuffer({resolveWithObject:true});
+  function check(lon,lat,name){
+   const x=Math.floor(info.width*(lon-west)/(east-west));
+   const y=Math.floor(info.height*(mercator(north)-mercator(lat))/(mercator(north)-mercator(south)));
+   const offset=(y*info.width+x)*info.channels;
+   const expected=Buffer.from(pigments[name].slice(1),'hex');
+   // Relief shifts the ground color slightly on slopes.
+   assert.ok(expected.every((v,i)=>Math.abs(data[offset+i]-v)<=5),file+' '+name+' at '+[lon,lat]);
+  }
+  check(-120,45,'powderBlue');check(-115,35,'paleSage');
+  check(-99,40,'wheat');check(-84,36,'salmon');
+  check(-127,39,'linen');check(-87,44,'mist');
+  check(-108,49.5,'wheat');check(-97,48,'linen');
+  if(file==='region'){
+   check(-82,28,'paleSage');check(-105,29,'linen');
+  }
+ }
+});
 test('basemap is generated only in dist and local photo remains in images',async()=>{
  const base=await json('dist/resources/projects/lewis_and_clark_expedition/maps/basemap.geojson');
  assert.deepEqual([...new Set(base.features.map(f=>f.properties.kind))].sort(),['homeland','regionalRiver']);
@@ -159,7 +188,9 @@ test('sources in project.yaml compile into the existing runtime format',async()=
  assert.equal(map.basemap,'atlas');
  assert.equal(map.source.title,'Mapzen Terrain Tiles');
  assert.deepEqual(map.source.datasets,['Mapzen Terrarium','Natural Earth','National Park Service']);
- assert.equal(map.style.ocean,'#BCD2D8');
+ assert.equal(map.style.ocean,'#F0ECE2');
+ assert.equal(map.style.lakes.fillColor,'#BCD2D8');
+ assert.equal(map.style.rivers.color,'#829FA9');
  assert.deepEqual(compiled.project,project);
  assert.equal(compiled.project.map,undefined);
  assert.equal(compiled.project.sources,undefined);
