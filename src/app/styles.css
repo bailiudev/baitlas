@@ -288,13 +288,25 @@ body[data-page="home"] main{max-width:none;padding:0}
   font:600 var(--map-day)/15px Inter,Arial,sans-serif;color:white;background:var(--day-color);
   padding:var(--map-dayY,2px) var(--map-dayX,6px);border:1px solid white;border-radius:var(--map-dayRadius,5px);
 }
-.day-label small{display:block;font-size:.78em;line-height:1.25;font-weight:500}
-.day-label:has(small){text-align:center;padding-block:4px}
+.day-label:has(small){font-size:11px;line-height:13px;text-align:center;padding:3px 5px;border-radius:4px}
+.day-label small{display:block;font-size:9px;line-height:1.2;font-weight:400}
+.day-label:has(small)::before{content:"";position:absolute;inset:-4px -1px}
+.map-labels .badge-leader path{stroke:currentColor;stroke-width:1;opacity:.8}
+.map-labels .badge-leader circle{fill:currentColor;r:2.5;stroke:white;stroke-width:1}
+.map-labels .badge-leader.highlighted path{stroke-width:2;opacity:1}
+.map-labels a.day-label.highlighted{background:var(--day-color);box-shadow:0 0 0 1.5px white}
+.atlas-label.territory.sized span[data-priority="1"]{font-size:var(--label-size);letter-spacing:.09em;--label-gap:.4;opacity:.84}
+@media(max-width:679px){
+  .day-label:has(small){font-size:10px;line-height:12px}
+  .day-label small{font-size:8px}
+  .atlas-label.territory.sized span[data-priority="1"]{font-size:10px;letter-spacing:.06em}
+  .atlas-label.territory.sized span:not(:has(br)){max-width:65px;font-size:9px;white-space:normal}
+}
 .event-count{position:absolute;top:-6px;right:-6px;color:white;font:600 10px/14px Inter,sans-serif;text-align:center;min-width:14px;border:1px solid white;border-radius:50%}
 .trip-index a{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:5px 0}
 .trip-index small{flex:none;font-size:.75em}
 a.day-label{pointer-events:auto;text-decoration:none;cursor:pointer}
-a.day-label:is(.pointer-hover :hover,:active,:focus-visible){background:var(--atlas-interactiveHover);outline:none}
+a.day-label:not(:has(small)):is(.pointer-hover :hover,:active,:focus-visible){background:var(--atlas-interactiveHover);outline:none}
 .atlas-chapters circle{fill:rgb(var(--marker-rgb));stroke:var(--atlas-paper);stroke-width:1.5}
 .trail-anchor{pointer-events:visibleFill;cursor:pointer}
 .drive-dot:is(.pointer-hover :hover,:focus-visible,.selected) svg{color:var(--atlas-interactiveHover,var(--canvas-ink))}

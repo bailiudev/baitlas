@@ -69,7 +69,7 @@ points:
   line: up_missouri
   position: [-94.98199, 39.91657]
   label: Up the Missouri
-  offset: [-40, 33]
+  offset: [47, 56]
   tolerance: 96
   action:
     target: up_missouri
@@ -150,7 +150,7 @@ points:
   line: mandan
   position: [-100.90494, 46.91066]
   label: Fort Mandan
-  offset: [47, -37]
+  offset: [64, -39]
   tolerance: 96
   action:
     target: mandan
@@ -215,7 +215,7 @@ points:
   line: portage
   position: [-105.98425, 48.00864]
   label: Great Portage
-  offset: [0, -41]
+  offset: [26, -46]
   tolerance: 96
   action:
     target: portage
@@ -296,8 +296,8 @@ points:
   line: continental_divide
   position: [-113.88124, 45.18238]
   label: Continental Divide
-  offset: [-25, 64]
-  tolerance: 96
+  offset: [-5, 42]
+  tolerance: 94
   action:
     target: continental_divide
 - id: continental_divide_01
@@ -385,7 +385,7 @@ points:
   line: pacific
   position: [-121.8634, 45.69266]
   label: To the Pacific
-  offset: [-10, -41]
+  offset: [-16, -37]
   tolerance: 96
   action:
     target: pacific
@@ -464,9 +464,9 @@ points:
 - id: continental_divide_2_label
   preset: badge
   line: continental_divide_2
-  position: [-118.03943, 46.2882]
+  position: [-122.58574, 45.6]
   label: Back across the Divide
-  offset: [-45, 40]
+  offset: [-16, 80]
   tolerance: 96
   action:
     target: continental_divide_2
@@ -526,16 +526,16 @@ points:
   title: A plan to divide the company
   period: June 30–July 3, 1806
   location_note: Travelers’ Rest, Lolo, MT
-- id: marias_label
+- id: divided_return_label
   preset: badge
   line: marias
   position: [-112.01318, 48.45269]
-  label: Lewis · Marias
-  offset: [-30, -78]
+  label: The Divided Return
+  offset: [-27, -90]
   tolerance: 96
   action:
-    target: marias
-- id: marias_01
+    target: divided_return
+- id: divided_return_01
   preset: marker
   line: marias
   position: [-113.43, 46.98]
@@ -543,7 +543,7 @@ points:
   title: A shorter road east
   period: July 3–7, 1806
   location_note: Blackfoot River, east of Missoula, MT
-- id: marias_02
+- id: divided_return_02
   preset: marker
   line: marias
   position: [-111.27365, 47.47231]
@@ -551,7 +551,7 @@ points:
   title: Opening last year’s cache
   period: July 13–15, 1806
   location_note: White Bear Islands, Great Falls, MT
-- id: marias_03
+- id: divided_return_03
   preset: marker
   line: marias
   position: [-112.22, 48.48]
@@ -559,7 +559,7 @@ points:
   title: Four riders turn north
   period: July 16–21, 1806
   location_note: Marias River and Cut Bank Creek, MT
-- id: marias_04
+- id: divided_return_04
   preset: marker
   line: marias
   position: [-112.81507, 48.66532]
@@ -567,7 +567,7 @@ points:
   title: Waiting for the sun
   period: July 22–26, 1806
   location_note: Camp Disappointment, near Browning, MT
-- id: marias_05
+- id: divided_return_05
   preset: marker
   line: marias
   position: [-112.45947, 48.46153]
@@ -575,7 +575,7 @@ points:
   title: A fatal encounter
   period: July 26–27, 1806
   location_note: Two Medicine River, Blackfeet Reservation, MT
-- id: marias_06
+- id: divided_return_06
   preset: marker
   line: marias
   position: [-110.58, 47.88]
@@ -583,16 +583,7 @@ points:
   title: Canoes in sight
   period: July 28, 1806
   location_note: Missouri River near Grog Spring, MT (approx.)
-- id: yellowstone_label
-  preset: badge
-  line: yellowstone
-  position: [-106.09033, 46.33023]
-  label: Clark · Yellowstone
-  offset: [38, 54]
-  tolerance: 96
-  action:
-    target: yellowstone
-- id: yellowstone_01
+- id: divided_return_07
   preset: marker
   line: yellowstone
   position: [-114.15, 46.3]
@@ -600,7 +591,7 @@ points:
   title: South from Travelers’ Rest
   period: July 3–6, 1806
   location_note: Bitterroot Valley, MT
-- id: yellowstone_02
+- id: divided_return_08
   preset: marker
   line: yellowstone
   position: [-112.94731, 44.991]
@@ -608,7 +599,7 @@ points:
   title: The canoes come up
   period: July 8, 1806
   location_note: Camp Fortunate, Clark Canyon Reservoir, MT
-- id: yellowstone_03
+- id: divided_return_09
   preset: marker
   line: yellowstone
   position: [-111.50436, 45.92714]
@@ -616,7 +607,7 @@ points:
   title: Horses for Clark, boats for Ordway
   period: July 13, 1806
   location_note: Three Forks, MT
-- id: yellowstone_04
+- id: divided_return_10
   preset: marker
   line: yellowstone
   position: [-110.79868, 45.66675]
@@ -624,7 +615,7 @@ points:
   title: A way to the Yellowstone
   period: July 15, 1806
   location_note: Bozeman Pass, MT
-- id: yellowstone_05
+- id: divided_return_11
   preset: marker
   line: yellowstone
   position: [-108.91666, 45.60635]
@@ -632,7 +623,7 @@ points:
   title: Two narrow cottonwoods
   period: July 20–24, 1806
   location_note: Canoe camp, near Park City, MT
-- id: yellowstone_06
+- id: divided_return_12
   preset: marker
   line: yellowstone
   position: [-108.00531, 45.99537]
@@ -640,7 +631,7 @@ points:
   title: A name in the sandstone
   period: July 25, 1806
   location_note: Pompeys Pillar, MT
-- id: yellowstone_07
+- id: divided_return_13
   preset: marker
   line: yellowstone
   position: [-103.54, 48.11]
@@ -648,7 +639,7 @@ points:
   title: Two boats made from hides
   period: August 8, 1806
   location_note: Missouri River, near Williston, ND (approx.)
-- id: yellowstone_08
+- id: divided_return_14
   preset: marker
   line: yellowstone
   position: [-102.55169, 47.99401]
@@ -656,16 +647,7 @@ points:
   title: Clark finds Lewis aboard
   period: August 12, 1806
   location_note: Reunion Bay, Lake Sakakawea, ND (approx.)
-- id: ordway_label
-  preset: badge
-  line: ordway
-  position: [-111.54308, 46.48725]
-  label: Ordway · Missouri
-  offset: [12, -42]
-  tolerance: 96
-  action:
-    target: ordway
-- id: ordway_01
+- id: divided_return_15
   preset: marker
   line: ordway
   position: [-111.50436, 45.92714]
@@ -673,7 +655,7 @@ points:
   title: Ten men in the canoes
   period: July 13, 1806
   location_note: Three Forks, MT
-- id: ordway_02
+- id: divided_return_16
   preset: marker
   line: ordway
   position: [-111.92058, 46.88855]
@@ -681,7 +663,7 @@ points:
   title: Pitch for the canoes
   period: July 16, 1806
   location_note: Gates of the Mountains, MT
-- id: ordway_03
+- id: divided_return_17
   preset: marker
   line: ordway
   position: [-111.72, 47.2]
@@ -689,7 +671,7 @@ points:
   title: Sheep above the rapids
   period: July 17, 1806
   location_note: Pine Island Rapids, near Hardy Creek, MT
-- id: ordway_04
+- id: divided_return_18
   preset: marker
   line: ordway
   position: [-111.27365, 47.47231]
@@ -697,7 +679,7 @@ points:
   title: A different road to the falls
   period: July 19–21, 1806
   location_note: White Bear Islands, Great Falls, MT
-- id: ordway_05
+- id: divided_return_19
   preset: marker
   line: ordway
   position: [-111.16, 47.47]
@@ -705,7 +687,7 @@ points:
   title: An axle breaks
   period: July 22–26, 1806
   location_note: Great Falls Portage, near Box Elder Creek, MT
-- id: ordway_06
+- id: divided_return_20
   preset: marker
   line: ordway
   position: [-110.58, 47.88]
@@ -718,7 +700,7 @@ points:
   line: down_missouri
   position: [-97.89312, 42.84806]
   label: Journey Home
-  offset: [55, 10]
+  offset: [70, 0]
   tolerance: 96
   action:
     target: down_missouri

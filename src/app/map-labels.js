@@ -88,8 +88,16 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
     const layout=layoutPoints({points,routes,roads,area,
       leader:parseFloat(getComputedStyle(pane).getPropertyValue('--map-leader'))||16});
     view.renderPhotos(layout);
-    for(const {point,node} of days){
-      const box=layout.get(point.id)?.box;
+    for(const {point,node,leader} of days){
+      const {box,end}=layout.get(point.id)??{};
+      if(leader){
+        leader.style.visibility=end?'':'hidden';
+        if(end){
+          leader.firstChild.setAttribute('d',`M${end.base.x} ${end.base.y} L${end.x} ${end.y}`);
+          leader.lastChild.setAttribute('cx',end.base.x);
+          leader.lastChild.setAttribute('cy',end.base.y);
+        }
+      }
       node.style.visibility=box?'':'hidden';
       if(box){
         node.style.left=box.left+'px';
@@ -189,8 +197,26 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
           period.textContent=point.period;
           node.append(period);
         }
+        let leader;
+        if(point.focus){
+          leader=document.createElementNS(svgNS,'g');
+          leader.classList.add('badge-leader');
+          leader.style.color=point.label.color;
+          leader.style.visibility='hidden';
+          leader.append(document.createElementNS(svgNS,'path'),document.createElementNS(svgNS,'circle'));
+          leaders.append(leader);
+          const highlight=active=>{
+            node.classList.toggle('highlighted',active);
+            leader.classList.toggle('highlighted',active);
+            view.highlightRoutes(active?point.features:[]);
+          };
+          node.addEventListener('pointerenter',()=>highlight(true));
+          node.addEventListener('pointerleave',()=>highlight(false));
+          node.addEventListener('focus',()=>highlight(true));
+          node.addEventListener('blur',()=>highlight(false));
+        }
         container.append(node);
-        return {point,node};
+        return {point,node,leader};
       });
       entries = items.map(item => {
         const {id, title, period, kind, color} = item;

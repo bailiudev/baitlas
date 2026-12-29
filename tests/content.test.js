@@ -30,7 +30,7 @@ async function annotated(){
 test('all expedition stages have dated badges, route colors and credited marker photos',async()=>{
  const args=await fixture();validateContent(...args);
  const [,,,features,cards,,badges]=args;
- assert.equal(badges.length,11);
+ assert.equal(badges.length,9);
  const routes=features.filter(f=>f.properties.kind==='route');
  assert.equal(new Set(routes.map(r=>r.properties.color)).size,4);
  assert.equal(new Set(routes.filter(r=>['marias','ordway','yellowstone'].includes(r.properties.id)).map(r=>r.properties.color)).size,1);
@@ -159,7 +159,7 @@ test('sources in project.yaml compile into the existing runtime format',async()=
  assert.equal(map.basemap,'atlas');
  assert.equal(map.source.title,'Mapzen Terrain Tiles');
  assert.deepEqual(map.source.datasets,['Mapzen Terrarium','Natural Earth','National Park Service']);
- assert.equal(map.style.ocean,'#e8eadf');
+ assert.equal(map.style.ocean,'#BCD2D8');
  assert.deepEqual(compiled.project,project);
  assert.equal(compiled.project.map,undefined);
  assert.equal(compiled.project.sources,undefined);

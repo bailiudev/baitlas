@@ -106,7 +106,7 @@ Each stage has a reloadable URL such as `/lewis_and_clark_expedition/pacific/`. 
 
 Expedition stories and events follow the project notes based on *Undaunted Courage*, with linked journal entries for Ordway. Each photograph has a caption and a Wikimedia Commons source and license in `cards.yaml`. The overview includes credit for the cover.
 
-Routes are approximate reconstructions based on NPS historic trail data and landmarks, including three separate return journeys. The relief uses modern Mapzen elevation data. Color washes and dotted outlines illustrate selected territorial claims and Indigenous homelands around 1804. These schematic areas do not establish precise borders. The prepared WebP overview and region use the bounds in `base/config.yaml`. Sparse `base/atlas/tiles/z-x-y.webp` levels follow Web Mercator tile coordinates. Vector rivers and outlines are in `base/linework.yaml`.
+Routes are approximate reconstructions based on NPS historic trail data and landmarks, including the three routes in The Divided Return. Its `aliases` in `project.yaml` redirect the former individual pages to the combined stage. The relief uses modern Mapzen elevation data. Color washes and dotted outlines illustrate selected territorial claims and Indigenous homelands around 1804. These schematic areas do not establish precise borders. The prepared WebP overview and region use the bounds in `base/config.yaml`. Sparse `base/atlas/tiles/z-x-y.webp` levels follow Web Mercator tile coordinates. Vector rivers and outlines are in `base/linework.yaml`.
 
 ## GitHub Pages
 

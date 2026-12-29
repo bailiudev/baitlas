@@ -5,7 +5,7 @@ import {escapeHTML,versionedAsset} from './project-loader.js';
 // letter spacing depend on the map zoom or every small turn of the river.
 function labelMarkup(label,index){
   const {text,curve}=label;
-  if(curve===undefined)return escapeHTML(text);
+  if(curve===undefined)return escapeHTML(text).replaceAll('\n','<br>');
   const id='river-name-'+index;
   return `<svg width="12em" height="2em" viewBox="0 0 120 20">
     <defs><path id="${id}" d="M0 ${13-curve*10} Q60 ${13+curve*10} 120 ${13-curve*10}"/></defs>
@@ -170,9 +170,9 @@ export function addAtlas(map,data,renderer){
     const variant=short?`data-full="${escapeHTML(text)}" data-short="${escapeHTML(short)}"`:'';
     function nameIcon(rotation,curve,direction){
       const axis=kind==='river'?`data-direction="${direction??rotation}"`:'';
-      return L.divIcon({className:'atlas-label '+kind,iconSize:[170,32],
+      return L.divIcon({className:'atlas-label '+kind+(label.size?' sized':''),iconSize:[170,32],
         html:`${locator}<span data-lat="${lat}" data-lon="${lon}" data-id="${escapeHTML(id??text)}" data-priority="${priority}" data-rank="${-(elevationFt??0)}" data-tolerance="${tolerance}"
-          ${variant} ${axis} style="transform:rotate(${rotation}deg);color:${color||colors.baseLabel}">${labelMarkup({text,curve},index)}${height}</span>`});
+          ${variant} ${axis} style="${label.size?`--label-size:${label.size}px;`:''}transform:rotate(${rotation}deg);color:${color||colors.baseLabel}">${labelMarkup({text,curve},index)}${height}</span>`});
     }
     const regular=nameIcon(angle,label.curve);
     const small=compact&&nameIcon(compact.rotation,compact.curve,compact.direction);

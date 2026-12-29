@@ -200,8 +200,9 @@ test('empty catalog keeps homepage navigation usable',async({page})=>{
 test('expedition badges and story links open focused stages',async({page})=>{
   await openCanvas(page);
   const badges=page.locator('.day-label');
-  await expect(badges).toHaveCount(11);
-  await expect(page.locator('.trip-index a')).toHaveCount(11);
+  await expect(badges).toHaveCount(9);
+  await expect(page.locator('.day-label:visible')).toHaveCount(9);
+  await expect(page.locator('.trip-index a')).toHaveCount(9);
   const badge=page.locator('.day-label:visible').first();
   expect(await badge.evaluate(el=>parseFloat(getComputedStyle(el.querySelector('small')).fontSize)<parseFloat(getComputedStyle(el).fontSize))).toBe(true);
   const href=await badge.getAttribute('href');
@@ -1383,4 +1384,25 @@ test('each expedition stage exposes all its events and loads local detail on zoo
   )).toBe(true);
   await page.locator('#reset-map').click();
   await expect(page.locator('.atlas-tile')).toHaveCount(0);
+});
+
+test('one dated badge selects the three return routes and keeps old stage links usable',async({page,isMobile})=>{
+  await openCanvas(page);
+  const badge=page.locator('.day-label[href$="/divided_return/"]');
+  await expect(badge).toBeVisible();
+  await expect(badge.locator('small')).toHaveText('1806.07 ~ 1806.08');
+  await expect(page.locator('.badge-leader')).toHaveCount(9);
+  await expect.poll(async()=>await page.locator('.badge-leader circle:visible').count()).toBe(await page.locator('.day-label:visible').count());
+  if(!isMobile){
+    await badge.hover();
+    await expect(page.locator('.badge-leader.highlighted')).toHaveCount(1);
+    await expect(badge).toHaveClass(/highlighted/);
+  }
+  await badge.click();
+  await expect(page).toHaveURL(lewis+'divided_return/');
+  for(const id of ['marias','yellowstone','ordway']){
+    await page.goto(lewis+id+'/');
+    await expect(page).toHaveURL(lewis+'divided_return/');
+    await expect(page.locator('.note-title')).toHaveText('The Divided Return');
+  }
 });

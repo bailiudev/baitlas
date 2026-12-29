@@ -335,8 +335,15 @@ function offsetsWithin(tolerance){
   return offsets;
 }
 
-// Day badges have no leader. Search from the authored offset and keep a
-// visible segment of the associated line within 32 px of the badge.
+// Focused badges can reach farther because a leader identifies the exact anchor.
+function badgeEnds(point,box){
+  const y=clamp(point.y,box.top,box.bottom);
+  const x=clamp(point.x,box.left,box.right);
+  const ends=[{base:point,x,y}];
+  // A diagonal to either corner can clear an intervening badge.
+  if(y!==point.y)for(const edge of [box.left+5,box.right-5])ends.push({base:point,x:edge,y});
+  return ends;
+}
 function badgePosition(point,{area,occupied,leaders,routes}){
   const {width,height}=point.badge;
   const center={x:point.x+point.offset[0],y:point.y+point.offset[1]};
@@ -352,8 +359,17 @@ function badgePosition(point,{area,occupied,leaders,routes}){
     const expand=n=>({left:left-n,top:top-n,right:box.right+n,bottom:box.bottom+n});
     const padded=expand(gap+2);
     if(leaders.some(q=>intersects(padded,q.base,q))||nearby.some(([a,b])=>intersects(padded,a,b)))continue;
-    const reach=expand(point.badge.extended?72:32);
-    if(own.some(([a,b])=>intersects(reach,a,b)))return box;
+    if(point.badge.extended){
+      for(const end of badgeEnds(point,box)){
+        if(distance(point,end)<8||distance(point,end)>148)continue;
+        if(occupied.some(b=>intersects(b,point,end)))continue;
+        if(gap>1&&leaders.some(q=>crosses(point,end,q.base,q)))continue;
+        return {box,end};
+      }
+      continue;
+    }
+    const reach=expand(32);
+    if(own.some(([a,b])=>intersects(reach,a,b)))return {box};
   }
 }
 
@@ -490,9 +506,14 @@ export function layoutPoints({area,points,routes=new Map(),roads=[],leader=16}){
       }
     }
     for(const point of badges){
-      const box=badgePosition(point,preview)??badgePosition(point,space);
-      if(box){
-        result.set(point.id,{box});
+      const placement=badgePosition(point,preview)??badgePosition(point,space);
+      if(placement){
+        const {box,end}=placement;
+        if(end){
+          leaders.push(end);
+          preview.leaders.push(end);
+        }
+        result.set(point.id,placement);
         occupied.push({...box,margin:0.6});
         preview.occupied.push(box);
       }

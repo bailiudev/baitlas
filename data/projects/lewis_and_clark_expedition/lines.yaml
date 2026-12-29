@@ -2,7 +2,7 @@ lines:
 - id: preparation
   preset: route
   style:
-    color: mustard
+    color: slate
   source:
     type: inferred
     url: https://irma.nps.gov/DataStore/Reference/Profile/2309966
@@ -20,7 +20,7 @@ lines:
 - id: mandan
   preset: route
   style:
-    color: mustard
+    color: evergreen
   source:
     type: inferred
     url: https://irma.nps.gov/DataStore/Reference/Profile/2309966
@@ -29,7 +29,7 @@ lines:
 - id: portage
   preset: route
   style:
-    color: evergreen
+    color: slate
   source:
     type: inferred
     url: https://irma.nps.gov/DataStore/Reference/Profile/2309966
@@ -38,7 +38,7 @@ lines:
 - id: continental_divide
   preset: route
   style:
-    color: mustard
+    color: brick
   source:
     type: inferred
     url: https://irma.nps.gov/DataStore/Reference/Profile/2309966
@@ -47,7 +47,7 @@ lines:
 - id: pacific
   preset: route
   style:
-    color: slate
+    color: mustard
   source:
     type: inferred
     url: https://irma.nps.gov/DataStore/Reference/Profile/2309966
@@ -56,7 +56,7 @@ lines:
 - id: continental_divide_2
   preset: route
   style:
-    color: evergreen
+    color: slate
   source:
     type: inferred
     url: https://irma.nps.gov/DataStore/Reference/Profile/2309966
@@ -92,7 +92,7 @@ lines:
 - id: down_missouri
   preset: route
   style:
-    color: slate
+    color: evergreen
   source:
     type: inferred
     url: https://irma.nps.gov/DataStore/Reference/Profile/2309966

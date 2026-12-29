@@ -157,6 +157,15 @@ export async function readProject(dir){
     }
     pageIds.add(page.id);
   }
+  const redirects=new Map();
+  for(const {id,aliases=[]} of pages){
+    if(!Array.isArray(aliases))throw Error('Invalid aliases for '+id);
+    for(const alias of aliases){
+      if(!subpages||typeof alias!=='string'||!/^[a-z0-9_-]+$/.test(alias)||alias==='overview'||pageIds.has(alias)||redirects.has(alias))
+        throw Error('Invalid subpage alias '+alias);
+      redirects.set(alias,id);
+    }
+  }
   const cards=Object.create(null),photos=new Map();
   for(const [id,entry] of Object.entries(content.cards)){
     const card=typeof entry==='string'?{body:entry}:entry;
@@ -274,6 +283,6 @@ export async function readProject(dir){
   }
   if(detailPages.length)map.chapters=detailPages;
   const sharedRoad={gap:lineStyles.shared.gap,gapColor:color(lineStyles.shared.gapColor)};
-  return {project,map,terrain,labels,dayLabels,profiles,colors,sharedRoad,features:[...features,...routes,...areas],cards,
+  return {project,map,terrain,redirects,labels,dayLabels,profiles,colors,sharedRoad,features:[...features,...routes,...areas],cards,
     notes:markdown(content.notes,project.id),sources:{sources},timeline:{events:content.events??[]}};
 }

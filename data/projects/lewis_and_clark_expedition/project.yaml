@@ -1,7 +1,7 @@
 id: lewis_and_clark_expedition
 title: Lewis and Clark Expedition
 subtitle: Along the rivers. Across the divide.
-description: Eleven stages of the journey from the eastern seaboard to the Pacific and back.
+description: Nine stages of the journey from the eastern seaboard to the Pacific and back.
 period: May 1804 ~ Sept 1806
 category: Read
 region: Western North America
@@ -33,57 +33,48 @@ view:
 subpages:
 - id: preparation
   title: Preparation
-  period: Jan 1803 ~ May 1804
+  period: 1803.01 ~ 1804.05
   lines: [preparation]
   focus: true
 - id: up_missouri
   title: Up the Missouri River
-  period: May 1804 ~ Sept 1804
+  period: 1804.05 ~ 1804.09
   lines: [up_missouri]
   focus: true
 - id: mandan
   title: Fort Mandan
-  period: Sept 1804 ~ April 1805
+  period: 1804.09 ~ 1805.04
   lines: [mandan]
   focus: true
 - id: portage
   title: The Great Portage
-  period: April 1805 ~ July 1805
+  period: 1805.04 ~ 1805.07
   lines: [portage]
   focus: true
 - id: continental_divide
   title: Cross Continental Divide
-  period: July 1805 ~ October 1805
+  period: 1805.07 ~ 1805.10
   lines: [continental_divide]
   focus: true
 - id: pacific
   title: To Pacific
-  period: October 1805 ~ March 1806
+  period: 1805.10 ~ 1806.03
   lines: [pacific]
   focus: true
 - id: continental_divide_2
   title: Cross Continental Divide Again
-  period: March 1806 ~ July 1806
+  period: 1806.03 ~ 1806.07
   lines: [continental_divide_2]
   focus: true
-- id: marias
-  title: Lewis — The Marias River
-  period: July 3–28, 1806
-  lines: [marias]
+- id: divided_return
+  title: The Divided Return
+  lines: [marias, yellowstone, ordway]
+  aliases: [marias, yellowstone, ordway]
   focus: true
-- id: yellowstone
-  title: Clark — The Yellowstone River
-  period: July 3–August 12, 1806
-  lines: [yellowstone]
-  focus: true
-- id: ordway
-  title: Ordway — Down the Missouri
-  period: July 13–28, 1806
-  lines: [ordway]
-  focus: true
+  period: 1806.07 ~ 1806.08
 - id: down_missouri
   title: The Journey Home
-  period: July 28–September 23, 1806
+  period: 1806.07 ~ 1806.09
   lines: [down_missouri]
   focus: true
 sources:

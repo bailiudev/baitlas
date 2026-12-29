@@ -1,36 +1,48 @@
 places:
 - id: place_0
-  label: United States
+  label:
+    full: |-
+      United
+      States
+    size: 13
   preset: territory
-  position: [-83, 43]
+  tolerance: 18
+  position: [-82.8, 35.2]
   zoom:
     min: 3
     max: 7
 - id: place_1
-  label: Louisiana Purchase
+  label:
+    full: Louisiana Purchase
+    size: 13
+    rotation: 30
   preset: territory
-  position: [-101.5, 39.5]
+  tolerance: 18
+  position: [-100, 39.8]
   zoom:
     min: 3
     max: 7
 - id: place_2
-  label: Spanish Territory
+  label:
+    full: |-
+      Spanish
+      Territory
+    size: 13
   preset: territory
-  position: [-109, 35]
+  tolerance: 18
+  position: [-111.3, 31.9]
   zoom:
     min: 3
     max: 7
 - id: place_3
-  label: Oregon Country
+  label:
+    full: |-
+      Oregon
+      Country
+    size: 13
   preset: territory
-  position: [-120, 49.8]
-  zoom:
-    min: 3
-    max: 7
-- id: place_4
-  label: British North America
-  preset: territory
-  position: [-103, 52.5]
+  tolerance: 18
+  position: [-121, 51.2]
   zoom:
     min: 3
     max: 7
@@ -264,3 +276,24 @@ places:
   zoom:
     min: 5
     max: 10
+- id: branch_lewis
+  label: Lewis
+  preset: range
+  priority: 1
+  scope: divided_return
+  position: [-112.1, 49.05]
+  tolerance: 96
+- id: branch_clark
+  label: Clark
+  preset: range
+  priority: 1
+  scope: divided_return
+  position: [-106.5, 46.15]
+  tolerance: 96
+- id: branch_ordway
+  label: Ordway
+  preset: range
+  priority: 1
+  scope: divided_return
+  position: [-111.1, 46.3]
+  tolerance: 96

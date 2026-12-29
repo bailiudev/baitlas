@@ -60,7 +60,7 @@ const output=[];
 for(const entry of (await readdir(projectsDir,{withFileTypes:true})).sort((a,b)=>a.name.localeCompare(b.name))) {
   if(!entry.isDirectory()) continue;
   const id=entry.name, dir=path.join(projectsDir,id);
-  const {project,map,sources,timeline,features,cards,notes,colors,terrain,labels,dayLabels,profiles,sharedRoad}=await readProject(dir);
+  const {project,map,sources,timeline,features,cards,notes,redirects,colors,terrain,labels,dayLabels,profiles,sharedRoad}=await readProject(dir);
   if(project.id!==id || !projectIdPattern.test(id)) throw new Error(`Project ID must match its folder: ${id}`);
   if(reservedProjectIds.has(id)) throw new Error(`Project ID conflicts with a site path: ${id}`);
   validateContent(project,map,timeline,features,cards,sources,dayLabels);
@@ -109,7 +109,7 @@ for(const entry of (await readdir(projectsDir,{withFileTypes:true})).sort((a,b)=
     runtimeAssets.add(relative);
   }
   timeline.events.sort((a,b)=>a.date.localeCompare(b.date));
-  output.push({id,project,sources:sources.sources,map,basemap,timeline:timeline.events,features:{type:'FeatureCollection',features},cards,notes,profiles,runtimeAssets,dir});
+  output.push({id,project,redirects,sources:sources.sources,map,basemap,timeline:timeline.events,features:{type:'FeatureCollection',features},cards,notes,profiles,runtimeAssets,dir});
 }
 const published=output.filter(item=>!item.project.draft);
 validateDirectory(directory,published.map(item=>item.project));
@@ -159,6 +159,11 @@ for(const item of published) {
   if(item.map.subpages)for(const page of [...(item.map.chapters??[]),...(item.map.atlas?.dayLabels??[])]){
     const profile=page.target?undefined:item.profiles.get(page.features[0]);
     await writePage(`${item.id}/${page.target??page.id}/index.html`,'project',item,{...page,profile});
+  }
+  for(const [alias,target] of item.redirects){
+    const dir=path.join(dist,item.id,alias);
+    await mkdir(dir,{recursive:true});
+    await writeFile(path.join(dir,'index.html'),`<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=../${target}/"><a href="../${target}/">Continue to the new page</a>`);
   }
   console.log(`Built ${item.id}: ${item.timeline.length} events, ${item.features.features.length} features, ${Object.keys(item.cards).length} cards`);
 }

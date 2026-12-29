@@ -104,7 +104,23 @@ export function createMap(element,data,{onChapter,onPhoto}) {
     else highlighted.delete(id);
     for(const paint of trailLayers.get(id)??[])paint(active);
   }
+  // Paint selected lanes last, including when the return follows the outbound path.
+  const emphasis=L.layerGroup().addTo(map);
+  const lanesByRoute=[];
+  function highlightRoutes(ids){
+    emphasis.clearLayers();
+    const selected=lanesByRoute.filter(lane=>ids.includes(lane.route.id));
+    for(const {layer,route} of lanesByRoute)layer.setStyle({opacity:ids.length ? .45:route.style.opacity});
+    for(const casing of [true,false])for(const {path,route,offset} of selected){
+      new RoadLine(path.map(latLng),{
+        renderer:areaRenderer,interactive:false,simplify:true,offset,smoothFactor:0,
+        color:casing?atlas.colors.routeCasing:route.color,weight:route.style.width+(casing?6:1)
+      }).addTo(emphasis);
+    }
+  }
   const renderAreas=()=>{
+    lanesByRoute.length=0;
+    emphasis.clearLayers();
     trailLayers.clear();
     areas.clearLayers();
     // Keep the selected trail above any overlapping approach roads.
@@ -138,7 +154,8 @@ export function createMap(element,data,{onChapter,onPhoto}) {
     }).addTo(areas);
     for(const {path,lanes} of roads){
       for(const {route,offset} of lanes){
-        roadLine(path,areaStyle({properties:route}),offset);
+        const layer=roadLine(path,areaStyle({properties:route}),offset);
+        if(parallel.has(route.id))lanesByRoute.push({layer,path,route,offset});
       }
     }
     for(const kind of ['region','route']) L.geoJSON(ordered,{
@@ -165,6 +182,11 @@ export function createMap(element,data,{onChapter,onPhoto}) {
     routeMetrics=next;
     for(const {properties:p} of features.features){
       if(p.kind!=='route'||!['secondary-route','route'].includes(p.mode))continue;
+      if(data.trail?.focus&&data.trail.features.includes(p.id)){
+        p.style.width=next.hike+1;
+        p.style.outline={color:atlas.colors.routeCasing,width:2.5};
+        continue;
+      }
       p.style.width=p.mode==='route'?next.hike:next.drive;
       if(p.style.outline)p.style.outline.width=next.outline;
     }
@@ -353,7 +375,7 @@ export function createMap(element,data,{onChapter,onPhoto}) {
   map.on('zoomend',updateBounds);
   const observer=new ResizeObserver(()=>{map.invalidateSize({pan:false});});observer.observe(element);
   return {
-    map,layoutInput,renderPhotos,highlightTrail,setRouteMetrics,fit(){fitBounds(chapterBounds());},updateBounds,
+    map,layoutInput,renderPhotos,highlightTrail,highlightRoutes,setRouteMetrics,fit(){fitBounds(chapterBounds());},updateBounds,
     setChapter(next){
       if(chapter===next)return;
       chapter=next;

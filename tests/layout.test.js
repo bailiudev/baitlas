@@ -156,3 +156,13 @@ test('generated peaks yield to curated places and higher peaks win within P3',()
   assert.deepEqual([...layoutPoints({area,points:[low,high]}).keys()],['b']);
   assert.deepEqual([...layoutPoints({area,points:[low,high,manual]}).keys()],['c']);
 });
+
+test('focused badge leaders retain their route anchor and avoid intervening boxes',()=>{
+  const routes=new Map([['return',[{x:0,y:120},{x:200,y:120}]]]);
+  const badge={id:'return_label',x:100,y:120,route:'return',badge:{width:80,height:24,extended:true},offset:[0,-88],tolerance:0};
+  const obstacles=[{left:96,right:104,top:70,bottom:80}];
+  const {box,end}=layoutPoints({area:{...area,obstacles},routes,points:[badge]}).get(badge.id);
+  assert.equal(end.base,badge);
+  assert.equal(end.y,box.bottom);
+  assert.ok(Math.abs(end.x-badge.x)>10);
+});
