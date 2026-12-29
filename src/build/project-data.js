@@ -266,6 +266,7 @@ export async function readProject(dir){
     features.push({type:'Feature',properties,geometry});
   }
   const detailPages=[];
+  let stage=0;
   for(const page of pages){
     const p=anchors.get(page.id);
     if(!p?.label?.full||!page.lines.every(id=>lines.has(id)))throw Error('Missing page label or line for '+page.id);
@@ -278,6 +279,11 @@ export async function readProject(dir){
     const period=page.period??(date?new Date(date).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}):p.label.subtitle);
     if(p.preset==='badge'){
       const badge=dayLabels.find(b=>b.target===id);
+      if(page.preferredSide!==undefined){
+        if(!page.focus||!['north','south'].includes(page.preferredSide))throw Error('Invalid preferredSide for '+id);
+        badge.preferredSide=page.preferredSide;
+      }
+      if(map.numberedLabels)badge.number=++stage;
       Object.assign(badge,{title,card,period,features:page.lines,focus:page.focus===true});
       continue;
     }

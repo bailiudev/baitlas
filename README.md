@@ -94,6 +94,10 @@ The content build checks schemas, coordinates, real calendar dates, duplicate ID
 
 ## Interaction
 
+Set `view.framing: routes` to fit the overview to the visible routes. The camera uses spare room for the area in `view.bounds` and reserves space for stage labels. The default `bounds` framing keeps the full area visible. Resizing or changing the story panel refits the overview until a manual pan or zoom. Reset restores automatic framing.
+
+With `view.numberedLabels: true`, badge numbers follow the order of `subpages`. On a focused subpage, set `preferredSide` to `north` or `south` to place its badge above or below the route. The layout can extend leaders beyond the initial search radius in tight views. For shared segments, set a side on each participating stage and use identical coordinates in either direction. The northern lane stays above the southern one as the map zooms.
+
 Select a route badge to open its story and map. The expedition overview includes a complete list of stages even when the screen only has room for some badges. Numbers on event markers indicate additional entries available in the popup.
 
 The homepage links each project card to its project page and overlays a square map on each cover. The decorative world map and project markers drift left at 10 CSS pixels per second and stay still when reduced motion is enabled. The checked-in `data/shared/maps/world.webp` uses Natural Earth 1:50m cross-blended relief and 1:10m land outlines. To regenerate it after changing the projection or palette, follow the commands in `src/build/world.js`.

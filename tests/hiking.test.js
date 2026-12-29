@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {layoutPoints} from '../src/app/layout.js';
 import {compileLine} from '../src/build/project-data.js';
-import {driveSections,driveLanes,offsetLane,driveWidth,hikingRouteStyle,rankPhotoStops} from '../src/app/hiking-route.js';
+import {driveSections,driveLanes,laneAxis,offsetLane,driveWidth,hikingRouteStyle,rankPhotoStops} from '../src/app/hiking-route.js';
 
 const cycle=['#BF8172','#7291AA','#C2A052','#739A80'];
 
@@ -261,4 +261,20 @@ test('only unplaced in-view photos join the closest visible GPS anchor',()=>{
   assert.deepEqual(layout.get('1').hiddenPhotos,['3']);
   const expanded=layoutPoints({area:{...area,bottom:260},points:points.slice(0,4).map(p=>({...p,y:130}))});
   for(const id of ['0','1','2','3'])assert.equal(expanded.get(id).hiddenPhotos,undefined);
+});
+
+test('north and south lanes keep their screen order through hairpins and reversed paths',()=>{
+  for(const delta of [{x:100,y:0},{x:-30,y:-110},{x:0,y:200}]){
+    const axis=laneAxis(delta);
+    assert.deepEqual(axis,laneAxis({x:-delta.x,y:-delta.y}));
+    for(const scale of [1,4,32]){
+      const line=[0,4,1,5].map((x,i)=>({x:x*scale,y:i*scale}));
+      const above=offsetLane(line,-2,axis);
+      const below=offsetLane([...line].reverse(),2,axis).reverse();
+      for(const [i,p] of above.entries()){
+        assert.ok(p.y<line[i].y&&line[i].y<below[i].y);
+        assert.ok(Math.abs(Math.hypot(p.x-below[i].x,p.y-below[i].y)-4)<1e-8);
+      }
+    }
+  }
 });

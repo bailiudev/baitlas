@@ -15,6 +15,30 @@ export function panelWidthFor(width,panel){
   return clamp(width*panel.fraction,panel.width);
 }
 
+// Coordinates are projected at zoom zero. Keep the journey inside the
+// free rectangle and spend spare space on the surrounding geography.
+export function routeFrame(route,context,width,height){
+  const span=route.getSize();
+  const margin=clamp(width*.025,[6,28]);
+  const vertical=Math.min(height*.31,Math.max(58,height*.19));
+  const scale=Math.min((width-2*margin)/span.x,(height-2*vertical)/span.y);
+  const center=route.getCenter(),target=context.getCenter();
+  for(const [axis,size] of [['x',width],['y',height]]){
+    const spare=(size/scale-span[axis])/2;
+    // Reserve space on both sides for leaders, especially in portrait.
+    if(axis==='y'){
+      // Six outbound badges may need several rows above the route on a
+      // small screen. Leave more of the slack there when height is tight.
+      const topShare=clamp(.94-height/1250,[.34,width>height*2 ? .6 : .71]);
+      center.y+=Math.min(spare*(1-2*topShare),Math.max(-spare,target.y-center.y));
+    }else{
+      const shift=Math.max(0,spare-margin/scale);
+      center.x+=clamp(target.x-center.x,[-shift,shift]);
+    }
+  }
+  return {center,zoom:Math.log2(scale)};
+}
+
 // Compare the two overview scales in projected space. Always use the original
 // project extent so selecting a trail or hiding the panel cannot flip the layout.
 export function panelLayout(width,height,[[west,south],[east,north]],panel){

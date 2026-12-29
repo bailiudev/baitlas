@@ -322,46 +322,68 @@ function labelPosition(point,anchor,space){
 
 // Cache only relative displacements, never a previous frame's placements.
 const grids=new Map();
-function offsetsWithin(tolerance){
-  if(grids.has(tolerance))return grids.get(tolerance);
+function offsetsWithin(tolerance,step=2){
+  const key=tolerance+':'+step;
+  if(grids.has(key))return grids.get(key);
   const offsets=[];
-  const limit=2*Math.floor(tolerance/2);
-  for(let x=-limit;x<=limit;x+=2)for(let y=-limit;y<=limit;y+=2){
+  const limit=step*Math.floor(tolerance/step);
+  for(let x=-limit;x<=limit;x+=step)for(let y=-limit;y<=limit;y+=step){
     const d=x*x+y*y;
     if(d<=tolerance*tolerance)offsets.push({x,y,d});
   }
   offsets.sort((a,b)=>a.d-b.d);
-  grids.set(tolerance,offsets);
+  grids.set(key,offsets);
   return offsets;
 }
 
 // Focused badges can reach farther because a leader identifies the exact anchor.
 function badgeEnds(point,box){
   const y=clamp(point.y,box.top,box.bottom);
-  const x=clamp(point.x,box.left,box.right);
+  const inset=point.badge.side?7:0;
+  const x=clamp(point.x,box.left+inset,box.right-inset);
   const ends=[{base:point,x,y}];
+  if(point.badge.side){
+    // An angled leader can leave room for a territorial name below it.
+    const middle=(box.left+box.right)/2;
+    ends.push({base:point,x:middle,y});
+  }
   // A diagonal to either corner can clear an intervening badge.
   if(y!==point.y)for(const edge of [box.left+5,box.right-5])ends.push({base:point,x:edge,y});
   return ends;
 }
-function badgePosition(point,{area,occupied,leaders,routes}){
+function badgePosition(point,{area,occupied,leaders,routes},fallback=false){
   const {width,height}=point.badge;
   const center={x:point.x+point.offset[0],y:point.y+point.offset[1]};
-  const nearby=nearbySegments(center,routes,point.tolerance+Math.max(width,height)/2+(point.badge.extended?72:32));
+  const side=point.badge.side;
+  const north=side==='north';
+  if(side){
+    // Tall views can use more space above and below the journey. On wide
+    // views prefer the authored offset so the leaders stay close to the line.
+    const room=north?point.y-area.top:area.bottom-point.y;
+    const stretch=clamp(2*((area.bottom-area.top)/(area.right-area.left)-.7),0,1);
+    const initial=Math.abs(point.offset[1]);
+    const reach=Math.min(room-height/2,initial+stretch*Math.max(0,(north?initial/145:.86)*room-initial));
+    center.y=point.y+(north?-1:1)*reach;
+    center.x=clamp(center.x,area.left+width/2,area.right-width/2);
+  }
+  const radius=fallback?Math.max(point.tolerance,2*width):point.tolerance;
+  const nearby=nearbySegments(center,routes,radius+Math.max(width,height)/2+distance(center,point));
   const own=nearby.filter(([a,b,id])=>id===point.route&&intersects(area,a,b));
   if(!own.length)return;
-  const candidates=offsetsWithin(point.tolerance);
-  const offsets=point.badge.extended?candidates.filter(({x,y})=>x%6===0&&y%6===0):candidates;
+  const offsets=offsetsWithin(radius,point.badge.extended?6:2);
   for(const gap of [3,1])for(const offset of offsets){
     const left=center.x+offset.x-width/2,top=center.y+offset.y-height/2;
     const box={left,top,right:left+width,bottom:top+height};
+    if(side&&(north?box.bottom>point.y-8:box.top<point.y+8)){
+      if(!fallback||gap>1||(north?box.bottom>point.y+height:box.top<point.y-height))continue;
+    }
     if(!inside(box,area)||occupied.some(b=>overlaps(box,b,gap)))continue;
     const expand=n=>({left:left-n,top:top-n,right:box.right+n,bottom:box.bottom+n});
     const padded=expand(gap+2);
     if(leaders.some(q=>intersects(padded,q.base,q))||nearby.some(([a,b])=>intersects(padded,a,b)))continue;
     if(point.badge.extended){
       for(const end of badgeEnds(point,box)){
-        if(distance(point,end)<8||distance(point,end)>148)continue;
+        if(distance(point,end)<8||(!side&&distance(point,end)>148))continue;
         if(occupied.some(b=>intersects(b,point,end)))continue;
         if(gap>1&&leaders.some(q=>crosses(point,end,q.base,q)))continue;
         return {box,end};
@@ -371,6 +393,31 @@ function badgePosition(point,{area,occupied,leaders,routes}){
     const reach=expand(32);
     if(own.some(([a,b])=>intersects(reach,a,b)))return {box};
   }
+}
+
+// A row of short leaders can block the next stage. Retry from the
+// opposite edge or the tightest anchor before giving up a badge.
+function directionalBadges(points,space){
+  const west=[...points].sort((a,b)=>a.x-b.x);
+  const room=p=>p.badge.side==='north'?p.y-space.area.top:space.area.bottom-p.y;
+  const tight=[...west].sort((a,b)=>room(a)-room(b));
+  let best=new Map();
+  const edge=p=>Math.min(p.x-space.area.left,space.area.right-p.x);
+  const edges=[...west].sort((a,b)=>edge(a)-edge(b));
+  for(const order of [west,edges,[...west].reverse(),tight,points]){
+    const trial={...space,occupied:[...space.occupied],leaders:[...space.leaders]};
+    const placed=new Map();
+    for(const point of order){
+      const item=badgePosition(point,trial)??badgePosition(point,trial,true);
+      if(!item)continue;
+      placed.set(point.id,item);
+      trial.occupied.push(item.box);
+      trial.leaders.push(item.end);
+    }
+    if(placed.size>best.size)best=placed;
+    if(best.size===points.length)break;
+  }
+  return best;
 }
 
 function hitsRoute(box,routes){
@@ -452,6 +499,7 @@ export function layoutPoints({area,points,routes=new Map(),roads=[],leader=16}){
         // A river along the lower edge may fit in empty space next to the
         // legend. Actual footer items and controls remain obstacles.
         let name=geographicPosition(point,space);
+        if(!name&&point.territory)name=geographicPosition(point,{...space,leaders:[]});
         if(!name&&point.direction!==undefined&&area.unreservedBottom>area.bottom){
           name=geographicPosition(point,{...space,area:{...area,bottom:area.unreservedBottom}});
         }
@@ -463,7 +511,8 @@ export function layoutPoints({area,points,routes=new Map(),roads=[],leader=16}){
       }
       if(!inside(square(point,0),area)||area.obstacles?.some(r=>inside(square(point,0),r)))continue;
       if(point.badge){
-        badges.push(point);
+        const anchor=point.badge.side&&sharedAnchor(point,roads);
+        badges.push(anchor?{...point,x:anchor.x,y:anchor.y}:point);
         continue;
       }
       if(point.thumbnail||point.groupable)thumbnails.push(point);
@@ -494,6 +543,14 @@ export function layoutPoints({area,points,routes=new Map(),roads=[],leader=16}){
     // Same-tier icons and names get first choice. Reserve badges before
     // lower-priority geographic text, without creating a phantom marker.
     if(!badges.length)continue;
+    if(badges.every(p=>p.badge.side&&p.badge.extended)){
+      for(const [id,item] of directionalBadges(badges,space)){
+        result.set(id,item);
+        occupied.push(item.box);
+        leaders.push(item.end);
+      }
+      continue;
+    }
     // Treat space for lower-priority photos as a preference only. If the
     // badge cannot fit, it takes precedence and photos adapt on their turn.
     const preview={...space,occupied:[...occupied],leaders:[...leaders]};

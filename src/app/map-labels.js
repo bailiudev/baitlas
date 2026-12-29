@@ -35,7 +35,7 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
       if(level<(zoom?.min??0)||level>(zoom?.max??Infinity))continue;
       const {x,y}=map.latLngToContainerPoint([lat,lon]);
       points.push({id,x,y,priority,route:line,offset,tolerance,
-        badge:{extended:point.focus,width:node.offsetWidth,height:node.offsetHeight}});
+        badge:{side:point.preferredSide,extended:point.focus,width:node.offsetWidth,height:node.offsetHeight}});
     }
     const pane=map.getContainer(),origin=pane.getBoundingClientRect();
     const names=pane.querySelectorAll('.atlas-label span,.geographic-label span');
@@ -81,7 +81,7 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
           fixed.push({text,dx,dy,box,caption});
         }
       }
-      points.push({id:'geo:'+id,priority:Number(priority),rank:Number(node.dataset.rank||0),fixed,summit,
+      points.push({id:'geo:'+id,territory:node.parentElement.classList.contains('territory'),priority:Number(priority),rank:Number(node.dataset.rank||0),fixed,summit,
         tolerance:locator?0:Number(node.dataset.tolerance||0),
         direction:direction===undefined?undefined:Number(direction)});
     }
@@ -191,7 +191,13 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
         node.className='day-label';
         node.style.visibility='hidden';
         node.style.setProperty('--day-color',point.label.color);
-        node.textContent=point.label.full;
+        if(point.number){
+          const number=document.createElement('span');
+          number.className='stage-number';
+          number.textContent=point.number;
+          node.append(number);
+        }
+        node.append(point.label.full);
         if(point.focus&&point.period){
           const period=document.createElement('small');
           period.textContent=point.period;
@@ -278,6 +284,11 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
     },
     select,
     place: schedule,
+    missingBadges(){
+      if(!days.length)return 0;
+      place();
+      return days.filter(({node})=>node.style.visibility==='hidden').length;
+    },
     focus(kind, id) {
       place();
       entries.find(entry => entry.kind === kind && entry.id === id)?.button.focus({preventScroll: true});

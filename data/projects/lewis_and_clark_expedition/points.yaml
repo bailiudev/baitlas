@@ -4,7 +4,7 @@ points:
   line: preparation
   position: [-79.72, 39.9]
   label: Preparation
-  offset: [0, -35]
+  offset: [24, -78]
   tolerance: 96
   action:
     target: preparation
@@ -69,7 +69,7 @@ points:
   line: up_missouri
   position: [-94.98199, 39.91657]
   label: Up the Missouri
-  offset: [47, 56]
+  offset: [42, -88]
   tolerance: 96
   action:
     target: up_missouri
@@ -150,7 +150,7 @@ points:
   line: mandan
   position: [-100.90494, 46.91066]
   label: Fort Mandan
-  offset: [64, -39]
+  offset: [64, -102]
   tolerance: 96
   action:
     target: mandan
@@ -215,7 +215,7 @@ points:
   line: portage
   position: [-105.98425, 48.00864]
   label: Great Portage
-  offset: [26, -46]
+  offset: [14, -86]
   tolerance: 96
   action:
     target: portage
@@ -296,7 +296,7 @@ points:
   line: continental_divide
   position: [-113.88124, 45.18238]
   label: Continental Divide
-  offset: [-5, 42]
+  offset: [6, -116]
   tolerance: 94
   action:
     target: continental_divide
@@ -385,7 +385,7 @@ points:
   line: pacific
   position: [-121.8634, 45.69266]
   label: To the Pacific
-  offset: [-16, -37]
+  offset: [-8, -106]
   tolerance: 96
   action:
     target: pacific
@@ -466,7 +466,7 @@ points:
   line: continental_divide_2
   position: [-122.58574, 45.6]
   label: Back across the Divide
-  offset: [-16, 80]
+  offset: [-15, 86]
   tolerance: 96
   action:
     target: continental_divide_2
@@ -528,10 +528,10 @@ points:
   location_note: Travelers’ Rest, Lolo, MT
 - id: divided_return_label
   preset: badge
-  line: marias
-  position: [-112.01318, 48.45269]
+  line: yellowstone
+  position: [-108.00143, 45.99792]
   label: The Divided Return
-  offset: [-27, -90]
+  offset: [8, 76]
   tolerance: 96
   action:
     target: divided_return
@@ -698,9 +698,9 @@ points:
 - id: down_missouri_label
   preset: badge
   line: down_missouri
-  position: [-97.89312, 42.84806]
+  position: [-91.84643, 38.66935]
   label: Journey Home
-  offset: [70, 0]
+  offset: [26, 84]
   tolerance: 96
   action:
     target: down_missouri

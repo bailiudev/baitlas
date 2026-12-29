@@ -144,10 +144,11 @@ export function renderProject(container,data) {
     root.classList.toggle('compact-controls',stacked&&area.bottom-area.top<3*controls.buttonSize+44);
     root.style.setProperty('--control-bottom',`${Math.max(12,height-area.bottom)}px`);
     footerSpace=footer ? Math.max(0,footer.layout(area.bottom-area.top)-14) : 0;
+    const inset=data.map.framing==='routes'&&!subpage?0:12;
     map.setPadding({
-      left:area.left+12,top:area.top+14,right:width-area.right+12,bottom:height-area.bottom+12+footerSpace
+      left:area.left+inset,top:area.top+14,right:width-area.right+inset,bottom:height-area.bottom+12+footerSpace
     });
-    if(cameraMode==='fit') map.fit();
+    if(cameraMode==='fit') map.fit(labels.missingBadges);
     else if(cameraMode==='place'&&shownCard.ids.length) map.focusPlace(shownCard.ids[0]);
     else map.updateBounds();
     if(shownCard.ids.length) map.ensureVisible(shownCard.ids[0],focusRect());

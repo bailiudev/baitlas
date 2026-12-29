@@ -47,8 +47,17 @@ export function driveLanes(routes,gap){
   });
 }
 
+// Positive offsets always point down, with an east/west component for
+// diagonal and nearly vertical journeys. Reversing a path preserves its axis.
+export function laneAxis({x,y}){
+  const slope=x?Math.max(-2,Math.min(2,y/x)):2;
+  const length=Math.hypot(slope,1);
+  return {x:-slope/length,y:1/length};
+}
+
 // Use the same vertex normals for the painted road and its leader anchors.
-export function offsetLane(line,offset){
+export function offsetLane(line,offset,axis){
+  if(axis)return line.map(p=>({x:p.x+axis.x*offset,y:p.y+axis.y*offset}));
   return line.map((point,i)=>{
     const prev=line[Math.max(0,i-1)],next=line[Math.min(line.length-1,i+1)];
     const dx=next.x-prev.x,dy=next.y-prev.y;

@@ -201,6 +201,8 @@ test('expedition badges and story links open focused stages',async({page})=>{
   await openCanvas(page);
   const badges=page.locator('.day-label');
   await expect(badges).toHaveCount(9);
+  await expect(badges.locator('.stage-number')).toHaveText(['1','2','3','4','5','6','7','8','9']);
+  await expect(page.locator('.trip-index a').first()).toContainText('1. Preparation');
   await expect(page.locator('.day-label:visible')).toHaveCount(9);
   await expect(page.locator('.trip-index a')).toHaveCount(9);
   const badge=page.locator('.day-label:visible').first();
@@ -214,6 +216,7 @@ test('expedition badges and story links open focused stages',async({page})=>{
   await expect(page).toHaveURL(lewis);
   await page.locator('.trip-index a[href$="/mandan/"]').click();
   await expect(page.locator('.note-title')).toHaveText('Fort Mandan');
+  await expect(page.locator('.note-title')).toHaveAttribute('data-stage','3');
   await page.locator('.drive-dot:has(.event-count)').first().click();
   const popup=page.locator('.marker-popup');
   await expect(popup).toBeVisible();
@@ -584,14 +587,42 @@ test('Emory Peak Loop refits as the available map height changes',async({page})=
 
 test('expedition overview labels clear the story and one another after resize',async({page})=>{
   await openCanvas(page);
-  for(const [width,height] of [[390,844],[844,390],[1440,1000]]){
+  for(const [width,height] of [[320,568],[568,320],[390,844],[844,390],[768,1024],[1440,1000]]){
     await page.setViewportSize({width,height});
     await expect.poll(()=>page.locator('.day-label:visible,#map-notes').evaluateAll(nodes=>{
       const boxes=nodes.map(n=>n.getBoundingClientRect());
-      return boxes.length>1&&boxes.every((a,i)=>boxes.slice(i+1).every(b=>
+      return boxes.length===10&&boxes.every((a,i)=>boxes.slice(i+1).every(b=>
         a.bottom<=b.top||a.top>=b.bottom||a.right<=b.left||a.left>=b.right));
     })).toBe(true);
   }
+});
+
+test('route framing reserves the story panel and respects manual zoom until reset',async({page})=>{
+  await openCanvas(page);
+  await expect(page.locator('.day-label:visible')).toHaveCount(9);
+  await expect.poll(()=>page.evaluate(()=>{
+    const rect=el=>el.getBoundingClientRect();
+    const panel=rect(document.querySelector('#map-notes'));
+    const width=document.querySelector('.project-canvas').dataset.layout==='side'?panel.left:innerWidth;
+    const map=rect(document.querySelector('.atlas-core'));
+    const project=lon=>map.left+(lon+129.375)*map.width/59.0625;
+    const coast=project(-124.7),east=project(-75.15);
+    const pins=document.querySelectorAll('.badge-leader circle');
+    return coast>=0&&coast<width*.06&&east<width&&east>width*.9&&
+      [...document.querySelectorAll('.day-label')].every((el,i)=>{
+        const box=rect(el),anchor=rect(pins[i]);
+        return i<6?box.bottom<anchor.top:box.top>anchor.bottom;
+      });
+  })).toBe(true);
+  const initial=await reliefWidth(page);
+  await page.locator('.leaflet-control-zoom-in').click();
+  await expect.poll(()=>reliefWidth(page)).toBeGreaterThan(initial*1.95);
+  await page.locator('.note-collapse').click();
+  await expect(page.locator('.project-canvas')).toHaveAttribute('data-note','hidden');
+  await expect.poll(()=>reliefWidth(page)).toBeGreaterThan(initial*1.95);
+  await page.locator('#reset-map').click();
+  await expect.poll(()=>reliefWidth(page)).toBeLessThan(initial*1.8);
+  await expect(page.locator('.day-label:visible')).toHaveCount(9);
 });
 
 test('atlas footer fits the map, keeps swatches outlined and opens source credits',async({page},testInfo)=>{

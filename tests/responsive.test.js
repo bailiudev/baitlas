@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {yaml} from '../src/build/content-utils.js';
-import {mapMetrics,panelLayout,trailThumbnail,thumbnailFan} from '../src/app/responsive.js';
+import {mapMetrics,panelLayout,routeFrame,trailThumbnail,thumbnailFan} from '../src/app/responsive.js';
 
 const settings=async name=>yaml(await readFile(new URL('../data/shared/layout/'+name+'.yaml',import.meta.url),'utf8'));
 const {shortEdge,panel,hiking}=await settings('responsive');
@@ -62,4 +62,18 @@ test('trail fans interpolate between each fitted zoom and the project maximum',(
   }
   assert.equal(thumbnailFan(16,16,16,settings),null);
   assert.equal(thumbnailFan(16,undefined,16,settings),null);
+});
+
+test('route framing keeps every edge inside the viewport even when the context is off center',()=>{
+  const context={getCenter:()=>({x:70,y:60})};
+  for(const [x,y] of [[45,10],[10,45]]){
+    const route={getCenter:()=>({x:35,y:41}),getSize:()=>({x,y})};
+    for(const [width,height] of [[300,260],[390,460],[960,820],[1800,720]]){
+      const {center,zoom}=routeFrame(route,context,width,height);
+      const scale=2**zoom;
+      assert.ok((Math.abs(center.x-35)+x/2)*scale<width/2);
+      assert.ok((Math.abs(center.y-41)+y/2)*scale<height/2);
+      if(x>y&&width<=960)assert.ok(x*scale>=width*.94);
+    }
+  }
 });

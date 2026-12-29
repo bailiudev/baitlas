@@ -13,7 +13,7 @@ export function projectPage({project,map,notes,cards},trail){
   if(trail)notes=cards[trail.card];
   const pages=map.atlas?.dayLabels?.filter(page=>page.focus);
   if(!trail&&pages?.length){
-    const links=pages.map(page=>`<a href="${h(project.id)}/${h(page.target)}/"><span>${h(page.title)}</span><small>${h(page.period)}</small></a>`);
+    const links=[...pages].sort((a,b)=>a.number-b.number).map(page=>`<a href="${h(project.id)}/${h(page.target)}/"><span>${page.number?page.number+'. ':''}${h(page.title)}</span><small>${h(page.period)}</small></a>`);
     const intro=notes.match(/<\/p>/i)?.index+4||notes.length;
     notes=notes.slice(0,intro)+`<nav class="trip-index" aria-label="Journey stages">${links.join('')}</nav>`+notes.slice(intro);
   }
@@ -30,7 +30,7 @@ export function projectPage({project,map,notes,cards},trail){
     <section id="map-notes" class="notes-section" aria-labelledby="note-title">
       <div class="note-toolbar">
         <a class="story-overview" href="${project.id+'/'}" aria-label="Back to overview" title="Back to overview" hidden>${toolbarIcon('M17 10H3m6-6-6 6 6 6')}</a>
-        <h1 id="note-title" class="note-title">${h(storyTitle)}</h1>
+        <h1 id="note-title" class="note-title"${trail?.number?` data-stage="${trail.number}"`:""}>${h(storyTitle)}</h1>
         <div>
           <button type="button" class="note-close" data-close-card aria-label="Close place card" hidden>${closeIcon}</button>
           <button type="button" class="note-expand" aria-controls="story-content" aria-label="Expand story">${toolbarIcon('M4 10h12M10 4v12')}</button>

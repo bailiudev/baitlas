@@ -1,9 +1,9 @@
 import {tripSymbol} from './trip-symbol.js';
-import {hikingRouteStyle,driveSections,driveLanes,driveWidth,offsetLane,rankPhotoStops} from './hiking-route.js';
+import {hikingRouteStyle,driveSections,driveLanes,driveWidth,laneAxis,offsetLane,rankPhotoStops} from './hiking-route.js';
 import L from 'leaflet';
 import {addAtlas} from './atlas.js';
 import 'leaflet/dist/leaflet.css';
-import {trailThumbnail,thumbnailFan} from './responsive.js';
+import {routeFrame,trailThumbnail,thumbnailFan} from './responsive.js';
 import responsive from '../../data/shared/layout/responsive.yaml';
 import {escapeHTML as h,versionedAsset} from './project-loader.js';
 const latLng=c=>[c[1],c[0]];
@@ -13,7 +13,7 @@ const RoadLine=L.Polyline.extend({
   _projectLatlngs(points,rings,bounds){
     const origin=this._map.getPixelOrigin();
     const line=points.map(p=>this._map.project(p).subtract(origin));
-    const ring=offsetLane(this.options.simplify?L.LineUtil.simplify(line,.65):line,this.options.offset).map(({x,y})=>{
+    const ring=offsetLane(this.options.simplify?L.LineUtil.simplify(line,.65):line,this.options.offset,this.options.axis).map(({x,y})=>{
       const p=L.point(x,y);
       bounds.extend(p);
       return p;
@@ -31,11 +31,12 @@ export function createMap(element,data,{onChapter,onPhoto}) {
   )}:data.features;
   const style=config.style;
   const atlas=config.atlas;
+  const fitRoutes=config.framing==='routes'&&!data.trail&&!data.day;
   const zoom=config.zoom||{min:3,max:9,selected:6};
   const extent=L.latLngBounds(config.extent.map(latLng));
   const region=atlas?.region;
   const coverage=region && L.latLngBounds([region[1],region[0]],[region[3],region[2]]);
-  const map=L.map(element,{zoomControl:false,attributionControl:!!(config.attribution||config.tileLayer),preferCanvas:true,minZoom:zoom.min,maxZoom:zoom.max,zoomSnap:0.25,maxBounds:extent,maxBoundsViscosity:coverage||config.tileLayer?1:0.8,scrollWheelZoom:!!config.photoMinZoom});
+  const map=L.map(element,{zoomControl:false,attributionControl:!!(config.attribution||config.tileLayer),preferCanvas:true,minZoom:zoom.min,maxZoom:zoom.max,zoomSnap:fitRoutes ? .01 : .25,maxBounds:extent,maxBoundsViscosity:coverage||config.tileLayer?1:0.8,scrollWheelZoom:!!config.photoMinZoom});
   if(atlas){
     element.style.setProperty('--atlas-exterior',atlas.colors.exteriorPaper);
   }
@@ -76,9 +77,19 @@ export function createMap(element,data,{onChapter,onPhoto}) {
   const parallel=new Set(atlas?.dayLabels?.filter(page=>page.focus).flatMap(page=>page.features));
   const isDrive=f=>atlas && config.subpages && (f.properties.mode==='secondary-route'||parallel.has(f.properties.id)) && f.geometry.type==='LineString';
   const projectMax=coords=>map.project(latLng(coords),zoom.max);
+  const sides=new Map(atlas?.dayLabels?.filter(p=>p.preferredSide).flatMap(p=>p.features.map(id=>[id,p.preferredSide])));
   const roads=driveSections(features.features.filter(isDrive)).map(({path,routes})=>({
     path,routes,projected:path.map(projectMax)
   }));
+  // Keep a single screen-space normal for a shared stage, independent of
+  // local bends, line simplification and the order in which edges were read.
+  for(const road of roads){
+    if(road.routes.length<2||!road.routes.every(r=>sides.has(r.id)))continue;
+    road.routes.sort((a,b)=>sides.get(a.id).localeCompare(sides.get(b.id)));
+    const coords=featureById.get(road.routes[0].id).geometry.coordinates;
+    const delta=projectMax(coords.at(-1)).subtract(projectMax(coords[0]));
+    road.axis=laneAxis(delta);
+  }
   const areaRenderer=L.canvas({tolerance:7});
   // A chapter may have several hiking tracks. Keep the existing canvas
   // layers and their draw order when highlighting a label or a track.
@@ -111,9 +122,9 @@ export function createMap(element,data,{onChapter,onPhoto}) {
     emphasis.clearLayers();
     const selected=lanesByRoute.filter(lane=>ids.includes(lane.route.id));
     for(const {layer,route} of lanesByRoute)layer.setStyle({opacity:ids.length ? .45:route.style.opacity});
-    for(const casing of [true,false])for(const {path,route,offset} of selected){
+    for(const casing of [true,false])for(const {path,route,offset,axis} of selected){
       new RoadLine(path.map(latLng),{
-        renderer:areaRenderer,interactive:false,simplify:true,offset,smoothFactor:0,
+        renderer:areaRenderer,interactive:false,simplify:true,offset,axis,smoothFactor:0,
         color:casing?atlas.colors.routeCasing:route.color,weight:route.style.width+(casing?6:1)
       }).addTo(emphasis);
     }
@@ -152,10 +163,10 @@ export function createMap(element,data,{onChapter,onPhoto}) {
       style:f=>areaStyle(f,f.properties.style.outline.color),
       onEachFeature:(f,layer)=>registerTrail(f,layer,true)
     }).addTo(areas);
-    for(const {path,lanes} of roads){
+    for(const {path,lanes,axis} of roads){
       for(const {route,offset} of lanes){
-        const layer=roadLine(path,areaStyle({properties:route}),offset);
-        if(parallel.has(route.id))lanesByRoute.push({layer,path,route,offset});
+        const layer=roadLine(path,{...areaStyle({properties:route}),axis},offset);
+        if(parallel.has(route.id))lanesByRoute.push({layer,path,route,offset,axis});
       }
     }
     for(const kind of ['region','route']) L.geoJSON(ordered,{
@@ -271,7 +282,7 @@ export function createMap(element,data,{onChapter,onPhoto}) {
     const screenPath=path=>L.LineUtil.simplify(path.map(scaled),.6);
     const screenRoads=roads.map(road=>{
       const path=parallel.size?screenPath(road.projected):road.projected.map(scaled);
-      return {path,lanes:road.lanes.map(lane=>({...lane,path:offsetLane(path,lane.offset)}))};
+      return {path,lanes:road.lanes.map(lane=>({...lane,path:offsetLane(path,lane.offset,road.axis)}))};
     });
     return {points:candidates,roads:screenRoads,routes:new Map([...routes].map(([id,path])=>[id,parallel.has(id)||data.trail?.focus?screenPath(path):path.map(scaled)]))};
   }
@@ -320,6 +331,10 @@ export function createMap(element,data,{onChapter,onPhoto}) {
     const {text,style}=feature.properties;
     L.marker(latLng(feature.geometry.coordinates),{interactive:false,keyboard:false,icon:L.divIcon({className:`geographic-label ${style}`,html:`<span data-id="${h(feature.properties.id)}" data-priority="${feature.properties.priority??2}">${h(text).replace(/\n/g,'<br>')}</span>`,iconSize:[160,30],iconAnchor:[80,15]})}).addTo(labelLayer);
   }
+  const journey=L.bounds([]);
+  if(fitRoutes)for(const f of features.features){
+    if(f.properties.kind==='route')for(const coord of f.geometry.coordinates)journey.extend(map.project(latLng(coord),0));
+  }
   let padding={top:90,right:35,bottom:90,left:35};
   const fitOptions=()=>({paddingTopLeft:[padding.left,padding.top],paddingBottomRight:[padding.right,padding.bottom],animate:false});
   function updateBounds() {
@@ -344,9 +359,9 @@ export function createMap(element,data,{onChapter,onPhoto}) {
       map.once('moveend',fit);
     }
   });
-  function fitBounds(bounds,maxZoom=zoom.max) {
+  function fitBounds(bounds,maxZoom=zoom.max,missingBadges) {
     if(zooming){
-      pendingFit=()=>fitBounds(bounds,maxZoom);
+      pendingFit=()=>fitBounds(bounds,maxZoom,missingBadges);
       return;
     }
     const {x,y}=map.getSize();
@@ -354,7 +369,31 @@ export function createMap(element,data,{onChapter,onPhoto}) {
     // The old zoom's bounds would constrain the new center before the fit can take effect.
     map.setMaxBounds([]);
     map.stop();
-    map.fitBounds(bounds,{...fitOptions(),maxZoom});
+    if(!chapter&&journey.isValid()){
+      const context=L.bounds(map.project(bounds.getNorthWest(),0),map.project(bounds.getSouthEast(),0));
+      const {left,right,top,bottom}=padding;
+      const frame=routeFrame(journey,context,x-left-right,y-top-bottom);
+      const show=(shift,delta)=>{
+        const level=Math.min(maxZoom,Math.max(map.getMinZoom(),frame.zoom+delta));
+        const offset=L.point((right-left)/2,(bottom-top)/2-shift);
+        map.setView(map.unproject(frame.center.add(offset.divideBy(2**level)),0),level,{animate:false});
+      };
+      show(0,0);
+      // Use measured badge boxes, including controls and the story panel.
+      // Try vertical slack before sacrificing width. Never retry a user pan.
+      let missing=missingBadges?.()??0;
+      if(missing){
+        const step=Math.min(24,(y-top-bottom)*.09);
+        let best=[0,0];
+        for(const candidate of [[step,0],[-step,0],[0,-.16],[step,-.16]]){
+          show(...candidate);
+          const count=missingBadges();
+          if(count<missing){best=candidate;missing=count;}
+          if(!missing)break;
+        }
+        if(missing)show(...best);
+      }
+    }else map.fitBounds(bounds,{...fitOptions(),maxZoom});
     if(data.trail&&maxZoom===zoom.max)fittedZoom=map.getZoom();
     updateBounds();
   }
@@ -375,7 +414,7 @@ export function createMap(element,data,{onChapter,onPhoto}) {
   map.on('zoomend',updateBounds);
   const observer=new ResizeObserver(()=>{map.invalidateSize({pan:false});});observer.observe(element);
   return {
-    map,layoutInput,renderPhotos,highlightTrail,highlightRoutes,setRouteMetrics,fit(){fitBounds(chapterBounds());},updateBounds,
+    map,layoutInput,renderPhotos,highlightTrail,highlightRoutes,setRouteMetrics,fit(missingBadges){fitBounds(chapterBounds(),zoom.max,missingBadges);},updateBounds,
     setChapter(next){
       if(chapter===next)return;
       chapter=next;
@@ -390,7 +429,11 @@ export function createMap(element,data,{onChapter,onPhoto}) {
       const span=map.project(coverage.getSouthEast(),0).subtract(map.project(coverage.getNorthWest(),0));
       const scale=Math.max((size.x+4)/span.x,(size.y+4)/span.y);
       const step=map.options.zoomSnap;
-      map.setMinZoom(Math.max(zoom.min,Math.ceil(Math.log2(scale)/step)*step));
+      const minimum=Math.max(zoom.min,Math.ceil(Math.log2(scale)/step)*step);
+      // setMinZoom otherwise queues an animated zoom on the next frame,
+      // overwriting the fit calculated for the new viewport.
+      if(fitRoutes&&map.getZoom()<minimum)map.setZoom(minimum,{animate:false});
+      map.setMinZoom(minimum);
     },
     photoElement(id){return photoMarkers.get(id)?.getElement();},
     thumbnailUrl,
