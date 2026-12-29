@@ -1,25 +1,25 @@
 title: Up the Missouri River
-period: 1804.05 ~ 1804.09
 
 label:
-  preset: badge
+  preset: numbered
   text: Up the Missouri
   position: [-94.98199, 39.91657]
   offset: [42, -88]
   side: north
 
-body: |-
-  On May 14, 1804, Clark leads three boats out of Camp Dubois. Lewis joins him at St. Charles. A good wind can carry the keelboat upstream under sail. On a still day the men lean into their poles or walk the bank with a towrope, hauling the boat past fallen trees and shifting bars of sand.
+info:
+  period: 1804.05 ~ 1804.09
+  body: |-
+    On May 14, 1804, Clark leads three boats out of Camp Dubois. Lewis joins him at St. Charles. A good wind can carry the keelboat upstream under sail. On a still day the men lean into their poles or walk the bank with a towrope, hauling the boat past fallen trees and shifting bars of sand.
 
-  At Council Bluff, Lewis offers medals to Otoe and Missouria leaders who have come to hear what the Louisiana Purchase will mean for trade. Farther upriver, the men bury Sergeant Charles Floyd on a bluff and give his name to a nearby stream. By the end of August, the captains are back in council, listening to Yankton Dakota leaders ask for ammunition and a steady supply of goods.
+    At Council Bluff, Lewis offers medals to Otoe and Missouria leaders who have come to hear what the Louisiana Purchase will mean for trade. Farther upriver, the men bury Sergeant Charles Floyd on a bluff and give his name to a nearby stream. By the end of August, the captains are back in council, listening to Yankton Dakota leaders ask for ammunition and a steady supply of goods.
 
-  In September the journals fill with buffalo and pronghorn. A prairie dog takes up a surprising amount of space, too. The men dig six feet into the ground and pour five barrels of water down a burrow in their efforts to catch one alive.
+    In September the journals fill with buffalo and pronghorn. A prairie dog takes up a surprising amount of space, too. The men dig six feet into the ground and pour five barrels of water down a burrow in their efforts to catch one alive.
 
-  At the mouth of the Bad River, a meeting with Teton Lakota leaders nearly ends in gunfire. The next evening Clark is carried into the council lodge on a buffalo robe. Two days later, Lakota men hold the boat’s cable until Black Buffalo hands out tobacco and frees the line.
+    At the mouth of the Bad River, a meeting with Teton Lakota leaders nearly ends in gunfire. The next evening Clark is carried into the council lodge on a buffalo robe. Two days later, Lakota men hold the boat’s cable until Black Buffalo hands out tobacco and frees the line.
 
-points:
+markers:
   - id: up_missouri_01
-    preset: marker
     position: [-90.48248, 38.77307]
     icon: architecture
     title: A change of trim
@@ -35,7 +35,6 @@ points:
     credit: "[Lewisandclark — Ethajek, Wikivoyage](<https://commons.wikimedia.org/wiki/File:Lewisandclark.JPG>) · Public domain"
 
   - id: up_missouri_02
-    preset: marker
     position: [-94.61, 39.115]
     icon: confluence
     title: Four days at Kaw Point
@@ -51,7 +50,6 @@ points:
     credit: "[Kaw Point overlook toward KCMO — Smuckola](<https://commons.wikimedia.org/wiki/File:Kaw_Point_overlook_toward_KCMO.jpg>) · [CC BY-SA 4.0](<https://creativecommons.org/licenses/by-sa/4.0>)"
 
   - id: up_missouri_03
-    preset: marker
     position: [-95.88798, 41.04219]
     icon: confluence
     title: A river of moving sand
@@ -67,7 +65,6 @@ points:
     credit: "[Platte River — Babymestizo](<https://commons.wikimedia.org/wiki/File:Platte_River.jpg>) · [CC BY-SA 3.0](<https://creativecommons.org/licenses/by-sa/3.0>)"
 
   - id: up_missouri_04
-    preset: marker
     position: [-96.01211, 41.45286]
     icon: journal
     title: The first council
@@ -83,7 +80,6 @@ points:
     credit: "[Jefferson peace medal dies — Johann Mathias Reich](<https://commons.wikimedia.org/wiki/File:Jefferson_peace_medal_dies.jpg>) · Public domain"
 
   - id: up_missouri_05
-    preset: marker
     position: [-96.37793, 42.46264]
     icon: journal
     title: A grave above the river
@@ -99,7 +95,6 @@ points:
     credit: "[Sgt Floyd Monument PA140783 (cropped) — Chris Light](<https://commons.wikimedia.org/wiki/File:Sgt_Floyd_Monument_PA140783_(cropped).JPG>) · [CC BY-SA 4.0](<https://creativecommons.org/licenses/by-sa/4.0>)"
 
   - id: up_missouri_06
-    preset: marker
     position: [-97.48, 42.86]
     icon: journal
     title: What the Yankton ask for
@@ -115,7 +110,6 @@ points:
     credit: "[Calumet Bluff, Nebraska — Edwin Grosvenor](<https://commons.wikimedia.org/wiki/File:Calumet_Bluff,_Nebraska.jpg>) · [CC BY-SA 4.0](<https://creativecommons.org/licenses/by-sa/4.0>)"
 
   - id: up_missouri_07
-    preset: marker
     position: [-97.89, 42.87]
     icon: plain
     title: Five barrels of water
@@ -131,7 +125,6 @@ points:
     credit: "[Prairie dog closeup (47707946862) — Jennifer Strickland, USFWS Mountain Prairie](<https://commons.wikimedia.org/wiki/File:Prairie_dog_closeup_(47707946862).jpg>) · Public domain"
 
   - id: up_missouri_08
-    preset: marker
     position: [-100.36921, 44.35296]
     icon: confluence
     title: A drawn sword
@@ -147,7 +140,6 @@ points:
     credit: "[South Dakota - Pierre — Unknown photographer, U.S. National Archives and Records Administration, 68148932](<https://commons.wikimedia.org/wiki/File:South_Dakota_-_Pierre_-_NARA_-_68148932_(cropped).jpg>) · Public domain"
 
   - id: up_missouri_09
-    preset: marker
     position: [-100.37975, 44.39338]
     icon: village
     title: Who controls the passage?
@@ -165,6 +157,7 @@ points:
 lines:
   - id: up_missouri
     preset: route
+    parallel: true
     style:
       color: brick
     source:

@@ -1513,3 +1513,38 @@ test('one dated badge selects the three return routes and keeps old stage links 
     await expect(page.locator('.note-title')).toHaveText('The Divided Return');
   }
 });
+
+test('Big Bend labels emphasize their routes and restore the other day on exit',async({page})=>{
+  await openCanvas(page,bigBend);
+  // Inspect actual Leaflet canvas strokes, including routes without a DOM path.
+  await page.evaluate(()=>{
+    const stroke=CanvasRenderingContext2D.prototype.stroke;
+    window.routeInk={};
+    CanvasRenderingContext2D.prototype.stroke=function(...args){
+      window.routeInk[this.strokeStyle]=this.globalAlpha;
+      return stroke.apply(this,args);
+    };
+  });
+  const blue=()=>page.evaluate(()=>window.routeInk['#7291aa']);
+  const day=page.locator('.day-label').first();
+  const trail=page.locator('[data-chapter="emory_peak"]');
+  await day.hover();
+  await expect(day).toHaveClass(/highlighted/);
+  await expect.poll(blue).toBeCloseTo(.45);
+  await page.mouse.move(0,0);
+  await expect.poll(blue).toBe(1);
+  await trail.focus();
+  await expect.poll(blue).toBeCloseTo(.45);
+  await expect.poll(()=>page.evaluate(()=>window.routeInk['#354b40'])).toBe(1);
+  await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+  await expect.poll(blue).toBe(1);
+  await expect(trail).not.toHaveClass(/highlighted/);
+});
+
+test('branch names stay on the Divided Return map',async({page})=>{
+  await openCanvas(page);
+  const names=page.locator('.atlas-label span').filter({hasText:/^(lewis|clark|ordway)$/i});
+  await expect(names).toHaveCount(0);
+  await page.goto(lewis+'divided_return/');
+  await expect(names).toHaveCount(3);
+});

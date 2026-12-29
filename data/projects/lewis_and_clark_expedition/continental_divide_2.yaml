@@ -1,23 +1,23 @@
 title: Cross Continental Divide Again
-period: 1806.03 ~ 1806.07
 
 label:
-  preset: badge
+  preset: numbered
   text: Back across the Divide
   position: [-122.58574, 45.6]
   offset: [-15, 86]
   side: south
 
-body: |-
-  In March the men point their canoes back up the Columbia. They have spent most of their trade goods, the salmon run is late, and they now have to climb every rapid they came down in the fall. At the Walla Walla villages, Yellept helps them find horses and a shorter way to the Clearwater.
+info:
+  period: 1806.03 ~ 1806.07
+  body: |-
+    In March the men point their canoes back up the Columbia. They have spent most of their trade goods, the salmon run is late, and they now have to climb every rapid they came down in the fall. At the Walla Walla villages, Yellept helps them find horses and a shorter way to the Clearwater.
 
-  The Nez Perce have been looking after the expedition’s horses all winter. They also know how long snow lingers on the ridges. The captains wait nearly a month near present-day Kamiah, then decide to try the crossing on their own.
+    The Nez Perce have been looking after the expedition’s horses all winter. They also know how long snow lingers on the ridges. The captains wait nearly a month near present-day Kamiah, then decide to try the crossing on their own.
 
-  Three days into the mountains, the men turn back. On their second attempt, three Nez Perce guides lead them across snow so deep that the trail itself is invisible. At Travelers’ Rest the captains make plans to go their separate ways.
+    Three days into the mountains, the men turn back. On their second attempt, three Nez Perce guides lead them across snow so deep that the trail itself is invisible. At Travelers’ Rest the captains make plans to go their separate ways.
 
-points:
+markers:
   - id: continental_divide_2_01
-    preset: marker
     position: [-123.88025, 46.13488]
     icon: camp
     title: Leaving the fort
@@ -33,7 +33,6 @@ points:
     credit: "[2018-01-14 Fort Clatsop -09 — Kingofthedead](<https://commons.wikimedia.org/wiki/File:2018-01-14_Fort_Clatsop_-09.jpg>) · [CC BY-SA 4.0](<https://creativecommons.org/licenses/by-sa/4.0>)"
 
   - id: continental_divide_2_02
-    preset: marker
     position: [-121.18785, 45.60686]
     icon: falls
     title: Changing over to horses
@@ -49,7 +48,6 @@ points:
     credit: "[Columbia River from Rowena Crest Viewpoint looking east — © Steven Pavlov / https://commons.wikimedia.org/wiki/User:Senapa](<https://commons.wikimedia.org/wiki/File:Columbia_River_from_Rowena_Crest_Viewpoint_looking_east.jpg>) · [CC BY-SA 4.0](<https://creativecommons.org/licenses/by-sa/4.0>)"
 
   - id: continental_divide_2_03
-    preset: marker
     position: [-118.91268, 46.06148]
     icon: village
     title: A white horse for Clark
@@ -65,7 +63,6 @@ points:
     credit: "[View from Wallula Main Street IMG 1480 — Williamborg](<https://commons.wikimedia.org/wiki/File:View_from_Wallula_Main_Street_IMG_1480.JPG>) · Public domain"
 
   - id: continental_divide_2_04
-    preset: marker
     position: [-116.02, 46.23]
     icon: camp
     title: Waiting for the snow
@@ -81,7 +78,6 @@ points:
     credit: "[HeartOfTheMonsterByPhilKonstantin — Phil Konstantin (Philkon)](<https://commons.wikimedia.org/wiki/File:HeartOfTheMonsterByPhilKonstantin.jpg>) · [CC BY-SA 3.0](<https://creativecommons.org/licenses/by-sa/3.0>)"
 
   - id: continental_divide_2_05
-    preset: marker
     position: [-115.92511, 46.34956]
     icon: plain
     title: A retreat from the ridge
@@ -97,7 +93,6 @@ points:
     credit: "[Weippe2 cropped — Blanche H. Schroer](<https://commons.wikimedia.org/wiki/File:Weippe2_cropped.jpg>) · Public domain"
 
   - id: continental_divide_2_06
-    preset: marker
     position: [-115.15273, 46.49101]
     icon: mountain
     title: Three guides in the snow
@@ -113,7 +108,6 @@ points:
     credit: "[Nez Perce Trail Historical Marker, Lolo Pass — John Manard](<https://commons.wikimedia.org/wiki/File:Nez_Perce_Trail_Historical_Marker,_Lolo_Pass.jpg>) · [CC BY-SA 2.0](<https://creativecommons.org/licenses/by-sa/2.0>)"
 
   - id: continental_divide_2_07
-    preset: marker
     position: [-114.08722, 46.74971]
     icon: camp
     title: A plan to divide the company
@@ -131,6 +125,7 @@ points:
 lines:
   - id: continental_divide_2
     preset: route
+    parallel: true
     style:
       color: slate
     source:

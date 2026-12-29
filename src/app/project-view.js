@@ -40,20 +40,20 @@ export function renderProject(container,data) {
   const collapse=root.querySelector('.note-collapse');
   const status=root.querySelector('.map-selection-status');
   const trip=data.map.subpages;
-  const defaultTitle=data.trail?(data.trail.storyTitle||project.title):(data.map.storyTitle||project.title);
+  const defaultTitle=noteTitle.textContent;
   const parentURL=new URL(project.id+'/',document.baseURI);
-  const subpage=data.trail||data.day;
+  const subpage=data.page?.parent;
   root.addEventListener('click',event=>{
     const link=event.target.closest('a.day-label');
     if(link)track('chapter_select',{chapter_id:link.pathname.split('/').filter(Boolean).at(-1)});
   });
   overviewLink.href=subpage?parentURL:overviewPath;
-  if(data.parentDay&&document.referrer){
+  if(data.parent&&document.referrer){
     const referrer=new URL(document.referrer);
-    const dayURL=new URL(data.parentDay.target+'/',parentURL);
-    if(referrer.origin===dayURL.origin&&referrer.pathname===dayURL.pathname){
-      overviewLink.href=dayURL;
-      overviewLink.title='Back to '+data.parentDay.label.full;
+    const parentPageURL=new URL(data.page.parent+'/',parentURL);
+    if(referrer.origin===parentPageURL.origin&&referrer.pathname===parentPageURL.pathname){
+      overviewLink.href=parentPageURL;
+      overviewLink.title='Back to '+(data.parent.label?.full??data.parent.title);
       overviewLink.setAttribute('aria-label',overviewLink.title);
     }
   }
@@ -105,7 +105,7 @@ export function renderProject(container,data) {
   });
   const popup=trip?createMarkerPopup(root,map,byId,cards):null;
   const chart=projectNote.querySelector('.trail-profile');
-  const profile=chart&&createProfile(chart,map.map,features.features.find(f=>f.properties.id===data.trail.features[0]));
+  const profile=chart&&createProfile(chart,map.map,features.features.find(f=>f.properties.id===data.page.profile));
   const footer=createAtlasFooter(root,data,refreshMap);
   let footerSpace=0;
   const labels=createMapLabels(labelLayer,map.map,focusRect,(kind,id)=>{
@@ -208,6 +208,7 @@ export function renderProject(container,data) {
     const placeIds=chapter?.places || (chapters.size?[]:[...byId.keys()].filter(id=>!byId.get(id).properties.photo));
     const items=chapter||!chapters.size?[]:[...chapters.values()].map(item=>({
       ...item,point:trip?byId.get(item.places[0])?.properties:null,
+      title:trip?byId.get(item.places[0])?.properties.label.full??item.title:item.title,
       period:trip?(item.trailStats??item.period):item.period,kind:'chapter',coordinates:item.anchor,color:areaColors.get(item.features[0])
     }));
     const visiblePlaces=new Set(placeIds);
@@ -338,7 +339,7 @@ export function renderProject(container,data) {
   }
 
   function selectChapter(id){
-    const next=chapters.get(id);
+    const next=data.entries?.get(id)??chapters.get(id);
     if(!next)return;
     track('chapter_select',{chapter_id:id});
     if(trip){location.assign(new URL(id+'/',parentURL));return;}
@@ -383,7 +384,7 @@ export function renderProject(container,data) {
 
   function showPhoto(id){
     if(popup){
-      if(popup.toggle(id))track('place_open',{place_id:id,chapter_id:data.trail?.id??data.day?.target});
+      if(popup.toggle(id))track('place_open',{place_id:id,chapter_id:subpage?data.page.id:undefined});
       return;
     }
     if(chapter?!chapterSelections.has(id):overviewSelection[0]!==id){

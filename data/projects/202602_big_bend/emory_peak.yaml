@@ -1,129 +1,153 @@
 title: Emory Peak Loop
-storyTitle: Emory Peak
-summary: The 16.7-mile loop climbs from Chisos Basin to Emory Peak, continues along the South Rim, and returns through Boot Canyon.
-date: 2026-02-21
-source: https://www.nps.gov/bibe/planyourvisit/mountain_hikes.htm
+
+contextLines: project
+defaults:
+  marker:
+    visibleOnAncestors: false
 
 label:
-  preset: subpage
+  preset: route
   short: Emory Peak
   subtitle: 16.7 mi · 3,241 ft
   position: [-103.30519, 29.24602]
 
-body: |
-  Overall a super nice trail!
+info:
+  title: Emory Peak
+  date: 2026-02-21
+  summary: The 16.7-mile loop climbs from Chisos Basin to Emory Peak, continues along the South Rim, and returns through Boot Canyon.
+  source: https://www.nps.gov/bibe/planyourvisit/mountain_hikes.htm
+  profile: emory
+  body: |
+    Overall a super nice trail!
 
-  - We arrived at the visitor at 7:50am, there are still 1/3 parking spots available.
+    - We arrived at the visitor at 7:50am, there are still 1/3 parking spots available.
 
-  - 0~2.5 mi: pleasant. If you start hiking in the morning, most likely this part is shaded.
+    - 0~2.5 mi: pleasant. If you start hiking in the morning, most likely this part is shaded.
 
-  - 2.5~5.1 mi: the trail becomes more exposed, but still not hard as the slope is smooth. Once you make into the turn for Emory Peak, the trail looks really nice with open view.
+    - 2.5~5.1 mi: the trail becomes more exposed, but still not hard as the slope is smooth. Once you make into the turn for Emory Peak, the trail looks really nice with open view.
 
-  - 5.1~5.4 mi: the hardest part of the whole trail. Steep, rocky. The final sprint requires climbing using both your hands. The view at top is mesmerizing. Absolutely worth it. But be cautious.
+    - 5.1~5.4 mi: the hardest part of the whole trail. Steep, rocky. The final sprint requires climbing using both your hands. The view at top is mesmerizing. Absolutely worth it. But be cautious.
 
-  - 5.4~9.6 mi: smooth down and smooth up. Not much view until you reach South Rim, which offers very nice open desert scene.
+    - 5.4~9.6 mi: smooth down and smooth up. Not much view until you reach South Rim, which offers very nice open desert scene.
 
-  - 9.6 mi~end: basically going down. Not hard but you're likely exhausted so it felt very long.
+    - 9.6 mi~end: basically going down. Not hard but you're likely exhausted so it felt very long.
 
-points:
+markers:
   - id: day1_emory_01
-    preset: photo
+    icon: camera
+    display: thumbnail
     title: Emory Peak · 01
     capturedAt: 2026-02-21T08:31:37.990-06:00
     position: [-103.296745, 29.263912]
 
   - id: day1_emory_02
-    preset: photo
+    icon: camera
+    display: thumbnail
     title: Emory Peak · 02
     capturedAt: 2026-02-21T09:14:29.299-06:00
     position: [-103.29892, 29.251453]
 
   - id: day1_emory_03
-    preset: photo
+    icon: camera
+    display: thumbnail
     title: Emory Peak · 03
     capturedAt: 2026-02-21T09:28:43.369-06:00
     position: [-103.296355, 29.248842]
 
   - id: day1_emory_04
-    preset: photo
+    icon: camera
+    display: thumbnail
     title: Emory Peak · 04
     capturedAt: 2026-02-21T09:34:34.296-06:00
     position: [-103.298395, 29.247278]
 
   - id: day1_emory_05
-    preset: photo
+    icon: camera
+    display: thumbnail
     title: Emory Peak · 05
     capturedAt: 2026-02-21T10:08:12.672-06:00
     position: [-103.305345, 29.246047]
 
   - id: day1_emory_06
-    preset: photo
+    icon: camera
+    display: thumbnail
     title: Emory Peak · 06
     capturedAt: 2026-02-21T10:10:12.724-06:00
     position: [-103.305328, 29.24607]
 
   - id: day1_emory_07
-    preset: photo
+    icon: camera
+    display: thumbnail
     title: Emory Peak · 07
     capturedAt: 2026-02-21T10:39:29.345-06:00
     position: [-103.305078, 29.24607]
 
   - id: day1_emory_08
-    preset: photo
+    icon: camera
+    display: thumbnail
     title: Emory Peak · 08
     capturedAt: 2026-02-21T11:51:14.055-06:00
     position: [-103.299408, 29.237933]
 
   - id: day1_emory_09
-    preset: photo
+    icon: camera
+    display: thumbnail
     title: Emory Peak · 09
     capturedAt: 2026-02-21T11:55:27.101-06:00
     position: [-103.29998, 29.235947]
 
   - id: day1_emory_10
-    preset: photo
+    icon: camera
+    display: thumbnail
     title: Emory Peak · 10
     capturedAt: 2026-02-21T12:16:01.877-06:00
     position: [-103.29728, 29.228175]
 
   - id: day1_emory_11
-    preset: photo
+    icon: camera
+    display: thumbnail
     title: Emory Peak · 11
     capturedAt: 2026-02-21T12:37:27.276-06:00
     position: [-103.297303, 29.2282]
 
   - id: day1_emory_12
-    preset: photo
+    icon: camera
+    display: thumbnail
     title: Emory Peak · 12
     capturedAt: 2026-02-21T12:52:03.686-06:00
     position: [-103.301828, 29.225522]
 
   - id: day1_emory_13
-    preset: photo
+    icon: camera
+    display: thumbnail
     title: Emory Peak · 13
     capturedAt: 2026-02-21T12:58:06.646-06:00
     position: [-103.304795, 29.225197]
 
   - id: day1_emory_14
-    preset: photo
+    icon: camera
+    display: thumbnail
     title: Emory Peak · 14
     capturedAt: 2026-02-21T13:44:08.949-06:00
     position: [-103.309958, 29.241238]
 
   - id: day1_emory_15
-    preset: photo
+    icon: camera
+    display: thumbnail
     title: Emory Peak · 15
     capturedAt: 2026-02-21T13:56:13.704-06:00
     position: [-103.31095, 29.248087]
 
   - id: day1_emory_16
-    preset: photo
+    icon: camera
+    display: thumbnail
     title: Emory Peak · 16
     capturedAt: 2026-02-21T10:00:48.981-06:00
     position: [-103.305305, 29.246037]
 
   - id: day1_emory_17
-    preset: photo
+    icon: camera
+    display: thumbnail
     title: Emory Peak · 17
     capturedAt: 2026-02-21T10:17:48.340-06:00
     position: [-103.305337, 29.246042]
@@ -131,6 +155,7 @@ points:
 lines:
   - id: emory
     preset: route
+    link: true
     style:
       color: brick
     source:

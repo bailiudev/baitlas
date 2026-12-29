@@ -1,23 +1,23 @@
 title: The Journey Home
-period: 1806.07 ~ 1806.09
 
 label:
-  preset: badge
+  preset: numbered
   text: Journey Home
   position: [-91.84643, 38.66935]
   offset: [26, 84]
   side: south
 
-body: |-
-  At the mouth of the Marias, Lewis, Ordway and Gass open last year’s caches. The red pirogue is too rotten to float. The men pull a few nails from it and push off in the white pirogue and five canoes. They have hundreds of miles of river ahead and no way of knowing whether Clark is already waiting for them.
+info:
+  period: 1806.07 ~ 1806.09
+  body: |-
+    At the mouth of the Marias, Lewis, Ordway and Gass open last year’s caches. The red pirogue is too rotten to float. The men pull a few nails from it and push off in the white pirogue and five canoes. They have hundreds of miles of river ahead and no way of knowing whether Clark is already waiting for them.
 
-  At the Yellowstone they find a scrap of a message. Clark has gone on ahead. For five days the two parties travel down the same river, one chasing the other. When they finally meet, Lewis has been shot and Clark takes over the journal.
+    At the Yellowstone they find a scrap of a message. Clark has gone on ahead. For five days the two parties travel down the same river, one chasing the other. When they finally meet, Lewis has been shot and Clark takes over the journal.
 
-  Downstream they meet more and more boats coming the other way. Trappers ask about beaver country. A trader brings news from the East. By September the men are recognizing individual bends in the river, a grave on a bluff and finally the houses of a village they last saw more than two years ago.
+    Downstream they meet more and more boats coming the other way. Trappers ask about beaver country. A trader brings news from the East. By September the men are recognizing individual bends in the river, a grave on a bluff and finally the houses of a village they last saw more than two years ago.
 
-points:
+markers:
   - id: down_missouri_01
-    preset: marker
     position: [-110.0425, 47.81546]
     icon: journal
     title: Towns in the cliffs
@@ -33,7 +33,6 @@ points:
     credit: "[-conservationlands15 Social Media Takeover, July 15th, Wild and Scenic Rivers (19863603006) — Bob Wick, Bureau of Land Management](<https://commons.wikimedia.org/wiki/File:-conservationlands15_Social_Media_Takeover,_July_15th,_Wild_and_Scenic_Rivers_(19863603006).jpg>) · Public domain"
 
   - id: down_missouri_02
-    preset: marker
     position: [-109.48, 47.73]
     icon: journal
     title: Seven miles an hour
@@ -49,7 +48,6 @@ points:
     credit: "[Cow Creek flows into Missouri, near Cow Island in Missouri Breaks, Blaine County, Montana — Montana Geographic Society](<https://commons.wikimedia.org/wiki/File:Cow_Creek_flows_into_Missouri,_near_Cow_Island_in_Missouri_Breaks,_Blaine_County,_Montana.JPG>) · [CC BY-SA 3.0](<https://creativecommons.org/licenses/by-sa/3.0>)"
 
   - id: down_missouri_03
-    preset: marker
     position: [-103.99, 47.96435]
     icon: confluence
     title: A scrap of a note
@@ -65,7 +63,6 @@ points:
     credit: "[Meriwether Lewis-Charles Willson Peale — Charles Willson Peale](<https://commons.wikimedia.org/wiki/File:Meriwether_Lewis-Charles_Willson_Peale.jpg>) · Public domain"
 
   - id: down_missouri_04
-    preset: marker
     position: [-103.4, 48.1]
     icon: journal
     title: A shot in the willows
@@ -81,7 +78,6 @@ points:
     credit: "[Jasper.Wapiti-Hirsch.P1033401 — Membeth](<https://commons.wikimedia.org/wiki/File:Jasper.Wapiti-Hirsch.P1033401.jpg>) · [CC0](<https://creativecommons.org/publicdomain/zero/1.0/>)"
 
   - id: down_missouri_05
-    preset: marker
     position: [-102.55169, 47.99401]
     icon: camp
     title: Together again
@@ -97,7 +93,6 @@ points:
     credit: "[The old bridge seen from Crow Flies High view point — Naawada2016](<https://commons.wikimedia.org/wiki/File:The_old_bridge_seen_from_Crow_Flies_High_view_point.jpg>) · [CC BY-SA 4.0](<https://creativecommons.org/licenses/by-sa/4.0>)"
 
   - id: down_missouri_06
-    preset: marker
     position: [-101.35, 47.3]
     icon: village
     title: Different directions
@@ -113,7 +108,6 @@ points:
     credit: "[Chief Shehaka — Unknown artist, McKenney & Hall](<https://commons.wikimedia.org/wiki/File:Chief_Shehaka.jpg>) · Public domain"
 
   - id: down_missouri_07
-    preset: marker
     position: [-96.37793, 42.46264]
     icon: journal
     title: Back at Floyd’s grave
@@ -129,7 +123,6 @@ points:
     credit: "[Sergeant Floyd Monument, sunset — Bkell](<https://commons.wikimedia.org/wiki/File:Sergeant_Floyd_Monument,_sunset.jpg>) · Public domain"
 
   - id: down_missouri_08
-    preset: marker
     position: [-90.48248, 38.77307]
     icon: architecture
     title: Familiar faces
@@ -145,7 +138,6 @@ points:
     credit: "[Missouri river at hwy 364 — Gvolk](<https://commons.wikimedia.org/wiki/File:Missouri_river_at_hwy_364.jpg>) · [CC BY-SA 3.0](<https://creativecommons.org/licenses/by-sa/3.0>)"
 
   - id: down_missouri_09
-    preset: marker
     position: [-90.18497, 38.62473]
     icon: architecture
     title: A salute at noon
@@ -163,6 +155,7 @@ points:
 lines:
   - id: down_missouri
     preset: route
+    parallel: true
     style:
       color: evergreen
     source:

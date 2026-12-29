@@ -14,7 +14,26 @@ home:
   anchor: [-103.31, 29.33]
   bounds: [[-103.782242, 28.9718876], [-102.839989, 29.6950912]]
 
-view:
+info:
+  title: Big Bend National Park (Feb 2026)
+  body: |
+    I've visited quite a few national parks since last March, but I hadn't done any substantial hiking, which always left me feeling a bit unfulfilled. This time at Big Bend, logging 33 miles over three days felt incredibly satisfying.
+
+    ![Santa Elena Canyon Overlook](images/day2_afternoon_drive_01.jpg)
+
+    The name "Big Bend" is straightforward, coming from the massive curve the Rio Grande takes along the US-Mexico border. This park is unbelievably remote—even after catching a connecting flight to El Paso, it’s still another five-hour drive. The vibe is also very Texas: sheer cliffs, dusty wastelands, and massive pickup trucks speeding past on the empty Highway 118.
+
+    ![Ross Maxwell Scenic Drive](images/day2_morning_drive_02.jpg)
+
+    It has two main claims to fame: it's reputed to be the most biodiverse national park in the US, and the absolute best for stargazing. As for the wildlife, I only managed to spot a single roadrunner this time. The stargazing lived up to the hype, though. Even in the not-completely-dark environment around the hotel, the Milky Way was faintly visible to the naked eye.
+
+    ![Santa Elena Canyon](images/day2_elena_06.jpg)
+
+pages:
+  - day1
+  - day2
+
+map:
   bounds: [[-103.782242, 28.9718876], [-102.839989, 29.6950912]]
   extent: [[-103.782242, 28.9718876], [-102.839989, 29.6950912]]
   zoom:
@@ -22,29 +41,304 @@ view:
     max: 16
     selected: 13
   photoMinZoom: 13
-  storyTitle: Big Bend National Park (Feb 2026)
   routeNote: Recorded GPS track
   regionNote: ""
   caption: BIG BEND NATIONAL PARK
   period: February 21–22, 2026
   disclaimer: Driving routes are estimated from road data and photo locations.
+  basemap: atlas
+  source:
+    title: Copernicus DEM GLO-30 and USGS 3DEP
+    url: https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM
+    license: Copernicus DEM public licence and USGS public domain
+    datasets:
+      - GLO-30
+      - GLO-90
+      - USGS-3DEP
+      - USGS-GNIS
+      - NHD
+      - TIGER-2025
+      - NPS-Trails
+    location: base/atlas/
+    note: Generalized landscape colors and shaded relief for storytelling. All views share the same illustrative landscape boundaries. Not for navigation.
+  style:
+    ocean: "#e8eadf"
+    land:
+      color: "#b9c2ad"
+      weight: 0.8
+      fillColor: "#f1f0e4"
+      fillOpacity: 1
+    lakes:
+      color: "#acc9cd"
+      weight: 0.5
+      fillColor: "#c7dcdf"
+      fillOpacity: 1
+    rivers:
+      color: "#9ebfc5"
+      weight: 0.85
+      opacity: 0.8
+  terrain:
+    gnis: https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames/DomesticNames/DomesticNames_TX_Text.zip
+    bounds:
+      - -103.999
+      - 28.775
+      - -102.591
+      - 29.915
+    mask: big-bend-national-park
+    legend:
+      - role: plain
+        label: Desert plains
+      - role: sand
+        label: Sandy lowlands
+      - role: clay
+        label: Rocky desert
+      - role: highland
+        label: Highlands
+      - role: riverWash
+        label: River
+        symbol: river
+    overview:
+      northBankWash: true
+      ground: plain
+      washes: washes.geojson
+      shadowStrength: 0.8
+      exteriorStrength: 1
+    cover:
+      "20": desert
+      "60": bareDesert
+    approachRoads:
+      - US Hwy 385
+      - State Hwy 118
+      - FM 170 Hwy
+      - Ranch Rd 170
+      - Marathon Rd
+      - Terlingua Ghost Town Rd
+    regionalRiver: https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/6/query?geometry=-107.5,27,-99,31.5&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&where=gnis_name%3D%27Rio%20Grande%27&outFields=gnis_name&outSR=4326&geometryPrecision=5&f=geojson
+    vectors:
+      road: https://www2.census.gov/geo/tiger/TIGER2025/ROADS/tl_2025_48043_roads.zip
+      river: https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/6/query?geometry=-103.99,28.87,-102.6,29.82&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&where=gnis_name%3D%27Rio%20Grande%27&outFields=gnis_name&outSR=4326&geometryPrecision=5&f=geojson
+      trail: https://mapservices.nps.gov/arcgis/rest/services/NationalDatasets/NPS_Public_Trails_Geographic/MapServer/0/query?geometry=-103.99,28.87,-102.6,29.82&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=*&outSR=4326&geometryPrecision=5&f=geojson
+    elevationSources:
+      - https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/current/n30w104/USGS_13_n30w104.tif
+      - https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/current/n30w103/USGS_13_n30w103.tif
+      - https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/current/n29w104/USGS_13_n29w104.tif
 
-body: |
-  I've visited quite a few national parks since last March, but I hadn't done any substantial hiking, which always left me feeling a bit unfulfilled. This time at Big Bend, logging 33 miles over three days felt incredibly satisfying.
+  places:
+    - id: texas-label
+      preset: territory
+      position: [-103.46, 29.59]
+      label: TEXAS
+      zoom:
+        max: 10.75
 
-  ![Santa Elena Canyon Overlook](images/day2_afternoon_drive_01.jpg)
+    - id: mexico-label
+      preset: territory
+      position: [-103.58, 29.052]
+      label:
+        full: MEXICO
+      zoom:
+        max: 10.75
 
-  The name "Big Bend" is straightforward, coming from the massive curve the Rio Grande takes along the US-Mexico border. This park is unbelievably remote—even after catching a connecting flight to El Paso, it’s still another five-hour drive. The vibe is also very Texas: sheer cliffs, dusty wastelands, and massive pickup trucks speeding past on the empty Highway 118.
+    - id: terlingua-label
+      preset: village
+      position: [-103.614, 29.32]
+      label: Terlingua
+      zoom:
+        min: 8.5
 
-  ![Ross Maxwell Scenic Drive](images/day2_morning_drive_02.jpg)
+    - id: big-bend-national-park-label
+      preset: park
+      position: [-103.16, 29.41]
+      label: |-
+        BIG BEND
+        NATIONAL PARK
+      zoom:
+        max: 11
 
-  It has two main claims to fame: it's reputed to be the most biodiverse national park in the US, and the absolute best for stargazing. As for the wildlife, I only managed to spot a single roadrunner this time. The stargazing lived up to the hype, though. Even in the not-completely-dark environment around the hotel, the Milky Way was faintly visible to the naked eye.
+    - id: rio-grande-label
+      preset: river
+      priority: 1
+      position: [-103.44, 28.986]
+      label:
+        full: RIO GRANDE
+        rotation: 21
+        curve: 1.25
+        # The southern bend spans more of the name at overview scale.
+        compact: {belowZoom: 10.25, rotation: -4, curve: 2, direction: 16}
 
-  ![Santa Elena Canyon](images/day2_elena_06.jpg)
+    - id: sierra-del-carmen-label
+      preset: range
+      position: [-102.87, 29.15]
+      label:
+        full: "SIERRA DEL\nCARMEN"
+        short: SIERRA DEL CARMEN
+        rotation: -57
+      zoom:
+        min: 9
 
-pages:
-  - day1
-  - day2
+    - id: chisos-mountains-label
+      preset: range
+      position: [-103.29, 29.21]
+      label:
+        full: CHISOS MOUNTAINS
+        rotation: -12
+      zoom:
+        min: 11
+        max: 12.75
+
+    - id: panther-junction-label
+      preset: town
+      position: [-103.206, 29.328]
+      label: Panther Junction
+      zoom:
+        min: 10
+
+    - id: castolon-label
+      preset: town
+      position: [-103.514, 29.138]
+      label: Castolon
+      zoom:
+        min: 11
+
+    - id: chisos-basin-label
+      preset: town
+      position: [-103.303, 29.276]
+      label: Chisos Basin
+      zoom:
+        min: 12
+
+    - id: south-rim-label
+      preset: terrain
+      position: [-103.296, 29.211]
+      label:
+        full: SOUTH RIM
+        rotation: -15
+      zoom:
+        min: 13
+
+    # Northern desert and western entrance. Coordinates from USGS GNIS and NPS park maps.
+
+    - id: christmas-mountains-label
+      preset: range
+      position: [-103.441554, 29.440641]
+      label:
+        rotation: -18
+        full: "CHRISTMAS\nMOUNTAINS"
+        short: CHRISTMAS MOUNTAINS
+      zoom: {min: 7}
+
+    - id: rosillos-mountains-label
+      preset: range
+      position: [-103.236367, 29.512945]
+      label:
+        rotation: -29
+        full: "ROSILLOS\nMOUNTAINS"
+        short: ROSILLOS MOUNTAINS
+      zoom: {min: 7}
+
+    - id: study-butte-label
+      preset: village
+      position: [-103.530739, 29.318253]
+      label: Study Butte
+      zoom: {min: 8}
+
+    # Western highlands and Ross Maxwell Scenic Drive
+
+    - id: sotol-vista-label
+      preset: vista
+      position: [-103.377175, 29.214675]
+      label: Sotol Vista
+
+    - id: sam-nail-ranch-label
+      preset: landmark
+      position: [-103.369492, 29.279495]
+      label: Sam Nail Ranch
+
+    - id: homer-wilson-ranch-label
+      preset: landmark
+      position: [-103.366436, 29.214383]
+      label: Homer Wilson Ranch
+
+    - id: gnis-1374890  # Mesa de Anguila in GNIS
+      preset: range
+      position: [-103.688511, 29.211029]
+      label:
+        rotation: -24
+        full: "SIERRA\nDE ANGUILA"
+        short: SIERRA DE ANGUILA
+      zoom: {min: 8}
+
+    - id: sierra-ponce-label
+      preset: range
+      position: [-103.621, 29.125]
+      label:
+        rotation: 16
+        full: SIERRA PONCE
+        short: "SIERRA\nPONCE"
+      zoom: {min: 7}
+
+    # Chisos Mountains
+
+    - id: boot-canyon-label
+      preset: terrain
+      position: [-103.295, 29.2448]
+      label:
+        rotation: -48
+        full: Boot Canyon
+      zoom: {min: 12}
+
+    - id: north-rim-label
+      preset: terrain
+      position: [-103.288, 29.237]
+      label:
+        rotation: -16
+        full: NORTH RIM
+      zoom: {min: 12}
+
+    - id: east-rim-label
+      preset: terrain
+      position: [-103.286, 29.232]
+      label:
+        rotation: -58
+        full: EAST RIM
+      zoom: {min: 12}
+
+    # Eastern desert and the Rio Grande
+
+    - id: boquillas-canyon-label
+      preset: terrain
+      position: [-102.886116, 29.211074]
+      label:
+        rotation: -31
+        full: Boquillas Canyon
+
+    - id: boquillas-del-carmen-label
+      preset: village
+      position: [-102.93674, 29.18825]
+      label: Boquillas del Carmen
+      zoom: {min: 9}
+
+    - id: rio-grande-village-label
+      preset: village
+      position: [-102.962107, 29.183261]
+      label: Rio Grande Village
+      zoom: {min: 8}
+
+    - id: mariscal-mountain-label
+      preset: range
+      # Center the range name inland, clear of the river bend.
+      position: [-103.137, 29.063]
+      label:
+        rotation: -68
+        full: "MARISCAL\nMOUNTAIN"
+      zoom: {min: 7}
+
+    - id: mariscal-canyon-label
+      preset: terrain
+      position: [-103.104529, 29.015911]
+      label:
+        rotation: 15
+        full: Mariscal Canyon
 
 sources:
   - title: Big Bend National Park mountain hikes — National Park Service

@@ -1,10 +1,10 @@
 const patterns={solid:null,dashed:'7 5',dotted:'1 4','dash-dot':'7 4 1 4'};
 
 export function hikingRouteStyle(route,muted,casingColor){
-  const {style,inactive}=route;
+  const {style,context}=route;
   const border=casingColor && style.outline ? style.outline.width : 0;
   return {color:casingColor||route.color,weight:style.width+2*border,
-    opacity:muted?inactive.opacity:style.opacity,dashArray:patterns[style.pattern]};
+    opacity:muted?context.opacity:style.opacity,dashArray:patterns[style.pattern]};
 }
 
 // Group identical road segments in either direction, including return trips.

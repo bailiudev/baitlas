@@ -50,9 +50,9 @@ data/
   shared/layout/                    Site header, responsive layout, typography and map presets
   projects/<id>/
     <id>.yaml                       Overview story, project settings, sources and page order
-    <slug>.yaml                     One subpage with its label, story, points and lines
-    base/                           config.yaml, regions.geojson and terrain assets
-      places.yaml                   Curated atlas names (P1 and P2)
+    <slug>.yaml                     One subpage with its label, info, markers and lines
+    base/                           Region geometry and terrain assets
+      atlas/lines.geojson           Base rivers, roads and boundaries
       atlas/places.geojson          Generated GNIS candidates
     images/                         Local article and card images
 dist/                               Complete deployable site; built locally and ignored by Git
@@ -79,24 +79,40 @@ The build compiles both collections into the same browser format. Track files ar
 
 - `data/pages/about.md`: all About copy. Use an introductory eyebrow paragraph, one H1, then the lead paragraph and article sections. The browser app supplies layout and typography. `build-content.js` sanitizes and embeds this into `dist/about/index.html`; rebuild after copy edits. Relative links resolve from the site root, including on repository subpaths.
 - Each content file in `data/projects/<id>/` corresponds to one URL. The overview is `<id>.yaml` at `/<id>/`. A sibling `<slug>.yaml` opens at `/<id>/<slug>/` regardless of nesting. Use lowercase letters, digits, hyphens and underscores. The filename supplies the ID.
-- The overview contains the title, subtitle, description, period, `category` (Read or Hike), `view` settings, `sources` with HTTPS URLs, and Markdown `body`. Set `draft: true` to omit a project from publication. Optional `home` settings include an anchor inside its bounds, a cover photo stem, title and subtitle. Order the homepage rows in `data/pages/directory.yaml`.
+- The overview contains the title, subtitle, description, period, `category` (Read or Hike), `map` settings, `sources` with HTTPS URLs, and Markdown `info.body`. Set `draft: true` to omit a project from publication. Optional `home` settings include an anchor inside its bounds, a cover photo stem, title and subtitle. Order the homepage rows in `data/pages/directory.yaml`.
 - List child slugs in `pages` in reading order. Reference each file exactly once. For example, Big Bend lists `day1` and `day2`. Day 1 lists `emory_peak` and `lost_mine`. Both hikes are clickable from the overview and Day 1. Each track and its stops are authored once in the file that owns them.
-- Each child has a `title`, `label`, Markdown `body` and `lines`. Optional `label.text` changes the map caption. A `badge` with children opens a group showing its own routes and child tracks. A badge without children opens a focused stage. A `subpage` label opens a detail page from its route. Use `storyTitle` for a different detail panel heading and `aliases` to redirect earlier URLs.
-- Place `points` in the owning page. Supply an ID, preset, title and WGS84 `position: [longitude, latitude]` or `position: {fraction: 0.35}` along the route. With multiple routes, give each point a `line` ID. The page label defaults to the first line. Override it with `label.line`.
-- A point's optional `body`, `alt` and Markdown `credit` belong beside its coordinates. The `photo` and `poi` presets use the point ID as the JPEG stem and title as fallback alt text. A `marker` can be text only. Supplying `alt` or `credit` gives it a same-name image. Set `photo` to override the stem. To reuse an existing card, supply only `action.target` in place of inline content.
+- Each page has a title and an `info.body` in Markdown. Set `info.title` to override the panel heading. Each child owns its entry `label` with a `badge`, `numbered` or `route` preset. The label text defaults to the page title. Use `aliases` to redirect earlier URLs.
+- Place `markers` on their owning page. Give each an ID, icon, title and WGS84 `position: [longitude, latitude]` or `position: {fraction: 0.35}` along a line. With multiple lines, supply the marker’s `line` ID. The label defaults to the first line unless you set `label.line`.
+- A marker owns its popup content. Use `body` for Markdown, `photo` for the JPEG stem, `alt` for an image description and `credit` for attribution. A timestamp, thumbnail, alt text or credit implies a same-ID photo by default. To reuse a card, set `action.target` instead of adding inline content.
 - Keep `lines` last. Each line has an `id`, a `preset` (`route` or `secondary-route`) and a single-line `path` of at least two coordinate pairs in travel order. Set `style.color` to a palette name or quoted hex. Record provenance in `source` with type `recorded`, `inferred` or `schematic`. Each optional `profile` sample corresponds to one vertex.
-- `base/config.yaml` contains the basemap source, license, styles and optional terrain. Choose `natural-earth`, `atlas` or a local file such as `base/custom.geojson` with land, lakes and rivers. Store closed Polygon features with unique property IDs in `base/regions.geojson`. Use an empty FeatureCollection for projects without regions.
-- Keep local Markdown image paths relative to the project root, e.g. `images/pacific_08.jpg`. The `photo` and `poi` presets require the original JPEG and its `thumb_` JPEG. The `marker` preset displays a symbol even when its card includes a photo. The build sanitizes Markdown, checks assets and generates 480px and 840px WebP previews with Sharp. Keep the originals in the project. The browser requests an original only when a reader opens the photo viewer. The build copies terrain files without re-encoding them.
+- The overview’s `map` contains the basemap source, license, styles and optional terrain. Choose `natural-earth`, `atlas` or a local file such as `base/custom.geojson` with land, lakes and rivers. Store closed Polygon features with unique property IDs in `base/regions.geojson`. Use an empty FeatureCollection for projects without regions.
+- Keep local Markdown image paths relative to the project root, e.g. `images/pacific_08.jpg`. Use `display: thumbnail` for a circular photo on the map. The default is `icon`. Supply a `thumb_` JPEG for thumbnails and timestamped photos. The build sanitizes Markdown, checks assets and generates 480px and 840px WebP previews with Sharp. Keep the originals in the project. The browser requests an original only when a reader opens the photo viewer. The build copies terrain files without re-encoding them.
 
-Shared settings in `data/shared/layout/` merge in order from defaults to preset to local fields. A local change to line width preserves the other stroke properties. Set `style.outline: false` to omit a casing. Supported patterns are solid, dashed, dotted and dash-dot. Arrows are reserved for future work. Atlas scopes include `overview`, `all`, a subpage ID or a list of IDs. The photo preset infers its page from the associated track. A lower priority number wins placement ties, from 0 for primary destinations through 1 for trip markers and major geographic names, 2 for ranges and 3 for local features.
+Shared settings in `data/shared/layout/` merge in order from defaults to preset to local fields. A local change to line width preserves the other stroke properties. Set `style.outline: false` to omit a casing. Supported patterns are solid, dashed, dotted and dash-dot. Arrows are reserved for future work. A geographic name in `map.places` can set `scope` to a page ID, a list of IDs, `overview` or `all`. A lower priority number wins placement ties, from 0 for primary destinations through 1 for trip markers and major geographic names, 2 for ranges and 3 for local features.
 
 The content build checks schemas, coordinates, real calendar dates, duplicate IDs, marker/card matches, region boundaries, and referenced images before emitting `dist/`. It generates the runtime basemap and copies only used images into the deployable site. Rebuild after editing authored content, then serve `dist/`.
 
+### Page visibility
+
+Each page shows its own info, markers and active lines. A label opens its page and appears on ancestors only. Markers, lines and labels are visible on ancestors by default. A page can change defaults for itself and all descendants. The nearest default wins, and an explicit element value wins over any default.
+
+```yaml
+defaults:
+  page:
+    contextLines: project
+  marker:
+    visibleOnAncestors: false
+```
+
+This example gives each expedition stage a dimmed project background and keeps its markers local. A single marker can opt back in with `visibleOnAncestors: true`. The same setting works under `defaults.line` and `defaults.label`.
+
+Set `contextLines` directly on a page to override its own background. Use `none` (default), `parent` for the parent’s active routes, or `project` for routes elsewhere in the project. Hidden descendant lines stay hidden. Background lines have no interaction, add no markers or labels and never affect initial framing. A line’s `context.opacity` and `context.priority` override its preset in `data/shared/layout/lines.yaml`. On a line, use `parallel: true` to separate shared segments or `link: true` to open the associated route page. Hovering or focusing a label emphasizes its active lines and dims the others.
+
 ## Interaction
 
-Set `view.framing: routes` to fit the overview to the visible routes. The camera uses spare room for the area in `view.bounds` and reserves space for stage labels. The default `bounds` framing keeps the full area visible. Resizing or changing the story panel refits the overview until a manual pan or zoom. Reset restores automatic framing.
+Set `map.framing: routes` to fit the overview to the visible routes. The camera uses spare room for the area in `map.bounds` and reserves space for stage labels. The default `bounds` framing keeps the full area visible. Resizing or changing the story panel refits the overview until a manual pan or zoom. Reset restores automatic framing.
 
-With `view.numberedLabels: true`, badge numbers follow the order of `pages`. On a focused subpage, set `label.side` to `north` or `south` to place its badge above or below the route. The layout can extend leaders beyond the initial search radius in tight views. For shared segments, set a side on each participating stage and use identical coordinates in either direction. The northern lane stays above the southern one as the map zooms.
+With `label.preset: numbered`, badge numbers follow the order of `pages`. On a focused subpage, set `label.side` to `north` or `south` to place its badge above or below the route. The layout can extend leaders beyond the initial search radius in tight views. For shared segments, set a side on each participating stage and use identical coordinates in either direction. The northern lane stays above the southern one as the map zooms.
 
 Select a route badge to open its story and map. The expedition overview pairs the narrative with photographs. Select the information icon on a photograph to read its credit. Put each event photo’s Markdown attribution in the point’s `credit` field. The event popup, enlarged photo and any standalone reuse of the same image in the overview body share this attribution. Numbers on event markers indicate additional entries available in the popup.
 
@@ -110,7 +126,7 @@ Each stage has a reloadable URL such as `/lewis_and_clark_expedition/pacific/`. 
 
 Expedition stories and events follow the project notes based on *Undaunted Courage*, with linked journal entries for Ordway. Each photograph has a caption and a Wikimedia Commons source and license on its point. The overview includes credit for the cover.
 
-Routes are approximate reconstructions based on NPS historic trail data and landmarks, including the three routes in The Divided Return. Its `aliases` in `divided_return.yaml` redirect the former individual pages to the combined stage. The relief uses modern Mapzen elevation data. Color washes and dotted outlines illustrate selected territorial claims and Indigenous homelands around 1804. These schematic areas do not establish precise borders. The prepared WebP overview and region use the bounds in `base/config.yaml`. Sparse `base/atlas/tiles/z-x-y.webp` levels follow Web Mercator tile coordinates. Vector rivers and outlines are in `base/linework.yaml`.
+Routes are approximate reconstructions based on NPS historic trail data and landmarks, including the three routes in The Divided Return. Its `aliases` in `divided_return.yaml` redirect the former individual pages to the combined stage. The relief uses modern Mapzen elevation data. Color washes and dotted outlines illustrate selected territorial claims and Indigenous homelands around 1804. These schematic areas do not establish precise borders. The prepared WebP overview and region use the bounds in the overview’s `map`. Sparse `base/atlas/tiles/z-x-y.webp` levels follow Web Mercator tile coordinates. Vector rivers and outlines are in `base/atlas/lines.geojson`.
 
 ## GitHub Pages
 
@@ -136,23 +152,23 @@ Both Hike and Read use the `controls` section of `data/shared/layout/responsive.
 
 ## Hiking basemaps
 
-For a profile, supply an ISO `date`, a `label.subtitle` in the form `distance · gain`, and samples on the page’s first line. A simple page without a profile looks like this.
+For a profile, set `info.profile` to a line ID and supply its samples, an ISO `info.date` and a `label.subtitle` in the form `distance · gain`. A simple page without a profile looks like this.
 
 ```yaml
 # crossing.yaml
 title: Crossing
-period: July 3–28, 1806
 
 label:
-  preset: subpage
+  preset: route
   position: {fraction: 0.5}
 
-body: |
-  A journey across the ridge.
+info:
+  period: July 3–28, 1806
+  body: |
+    A journey across the ridge.
 
-points:
+markers:
   - id: field-note
-    preset: marker
     icon: journal
     position: [-111.4, 47.5]
     title: First camp
@@ -166,11 +182,11 @@ lines:
     path: [[-111.4,47.5],[-111.5,47.6]]
 ```
 
-Use `basemap: atlas` and a nested `terrain` section in `base/config.yaml`. The palette in `data/shared/colors/hiking.json` maps semantic roles to pigments. Shared secondary-route segments use separate lanes per route ID in YAML order, even for identical colors. Selecting a trail dims drives to 22% and other hikes to 26%. Regenerate terrain when changing its pigments, source data, mask or bounds.
+Use `basemap: atlas` and a nested `terrain` section in the overview’s `map`. The palette in `data/shared/colors/hiking.json` maps semantic roles to pigments. Shared secondary-route segments use separate lanes per route ID in YAML order, even for identical colors. Selecting a trail dims drives to 22% and other hikes to 26%. Regenerate terrain when changing its pigments, source data, mask or bounds.
 
 Atlas geographic names use Source Serif 4 and the `baseLabel` color. Trail labels use Inter and the route color for both title and statistics, with a white outline. The `interactiveHover` role in `data/shared/colors/hiking.json` links the hover states of trail labels, tracks, markers, leaders and day badges. The point presets in `data/shared/layout/points.yaml` select these palette roles. The WOFF2 files in `data/shared/fonts/` are Latin subsets of Source Serif 4 Regular and Inter Regular and SemiBold from Google Fonts. The app build publishes them with their SIL Open Font Licenses. For other scripts the browser uses the CSS fallback fonts.
 
-Geographic names are uppercase on the atlas. For atlas projects, put geographic names in the `places` list in `base/places.yaml` using point syntax. Keep trip markers and day labels in the relevant page file. Use P1 for the park, territories and defining rivers and P2 for ranges and selected landmarks. Only generated places receive P3. Both page files and `base/places.yaml` reject priority 3.
+Geographic names are uppercase on the atlas. For atlas projects, put geographic names in `map.places` using point syntax. Keep trip markers and day labels in the relevant page file. Use P1 for the park, territories and defining rivers and P2 for ranges and selected landmarks. Only generated places receive P3. Both page files and `map.places` reject priority 3.
 
 Set `terrain.gnis` to a USGS Domestic Names state text ZIP URL. Run `npm run prepare-maps -- --places-only 202602_big_bend` in the map environment to refresh just the candidates. Full map preparation also generates them. Commit the GeoJSON for offline builds. The generator selects named landforms within the terrain bounds. Summit heights approximate the highest cell within about 50 m along each axis of the GNIS point using 3DEP where available and GLO-30 elsewhere.
 
@@ -182,7 +198,7 @@ The shared `park`, `territory`, `river` and `range` presets allow 80, 100, 120 a
 
 Set `label.rotation` in clockwise degrees to align a name with a ridge. For a river, `label.curve` sets the signed rise in em units from each endpoint to the center of a quadratic baseline, between −2 and 2. Positive values bow down. Place the label at the center of the desired bend and set the angle along its course. The curve is authored in the project and scales with type size. River names move along their rotation axis. For wider views use an optional `label.compact` mapping with `belowZoom`, `curve`, `rotation` and `direction`. The last two specify the text angle and the movement axis in clockwise degrees so a broad bend can use a different baseline.
 
-Use `subpage` for a route label. Use `marker` with `camp`, `fort`, `journal`, `village` or `confluence` for an event. These markers default to `scope: related-subpage`. Set a `poi` icon to architecture, mountain, road, valley or plain. The `photo` preset uses a camera on overview and day maps. Trail subpages show circular photo thumbnails for markers with images. Each trail photo competes for its own slot, even at identical GPS coordinates. Above the fitted trail zoom, nearby photos are arranged together while other stops keep their slots. The shared `hiking.photoFan` settings in `responsive.yaml` specify proximity at maximum zoom and how far leaders may extend if a group cannot fit within 62 px. Unplaced photos inside the usable map area are accessible from the nearest visible trail thumbnail by GPS proximity. A +N badge counts extra photos. The popup opens on the cover. A horizontally scrollable strip shows the cover followed by the extra photos in capture order. Groups are rebuilt after placement, so a newly visible photo leaves its previous group. The diameter scales continuously from 30 to 38 CSS pixels with the shorter viewport edge. The layout reserves a 44 × 44 pixel hit area and keeps each leader attached to the original GPS location. The route supplies the default ink. The shared layout in `src/app/layout.js` recomputes from the current screen geometry and fixed controls on each pass. Selection changes highlighting and preserves the P0 through P3 order. Within each priority the layout reserves symbols before fitting labels. Photo order uses farthest-first spacing at maximum zoom with ID tie breaks.
+Use `route` for a trail label. Marker icons include `camera`, `architecture`, `mountain`, `road`, `valley`, `plain`, `camp`, `fort`, `journal`, `village` and `confluence`. Each trail photo competes for its own slot, even at identical GPS coordinates. Above the fitted trail zoom, nearby photos are arranged together while other stops keep their slots. The shared `hiking.photoFan` settings in `responsive.yaml` specify proximity at maximum zoom and how far leaders may extend if a group cannot fit within 62 px. Unplaced photos inside the usable map area are accessible from the nearest visible trail thumbnail by GPS proximity. A +N badge counts extra photos. The popup opens on the cover. A horizontally scrollable strip shows the cover followed by the extra photos in capture order. Groups are rebuilt after placement, so a newly visible photo leaves its previous group. The diameter scales continuously from 30 to 38 CSS pixels with the shorter viewport edge. The layout reserves a 44 × 44 pixel hit area and keeps each leader attached to the original GPS location. The route supplies the default ink. The shared layout in `src/app/layout.js` recomputes from the current screen geometry and fixed controls on each pass. Selection changes highlighting and preserves the P0 through P3 order. Within each priority the layout reserves symbols before fitting labels. Photo order uses farthest-first spacing at maximum zoom with ID tie breaks.
 
 A group label takes its color from the linked line. Here is the navigation portion of `day1.yaml`.
 
@@ -196,13 +212,13 @@ label:
 pages: [emory_peak, lost_mine]
 ```
 
-The offset moves the label center from its anchor in CSS pixels, positive right and down. The shared default is `[0, -24]`. The layout searches within `tolerance` pixels of that center (default 48 for groups and 96 for focused badges, integer 0–96) on a two-pixel grid. Day labels have priority 0. Trail labels and photo markers connect directly to the route with a 1 px leader, with no visible dot. Hovering changes the leader color without changing its width. They try the full name with distance and ascent first, then the name alone, then an optional short name. After placing trail labels, the layout prefers a spot that leaves room for photos. If none fits, the day label takes precedence over photos and geographic text. The label hides if its anchor leaves the available area or no position fits. Day labels have no leader and appear only on the overview. The group’s own lines and its child tracks determine the extent, visible stops and page links.
+The offset moves the label center from its anchor in CSS pixels, positive right and down. The shared default is `[0, -24]`. The layout searches within `tolerance` pixels of that center (default 48 for groups and 96 for focused badges, integer 0–96) on a two-pixel grid. Day labels have priority 0. Trail labels and photo markers connect directly to the route with a 1 px leader, with no visible dot. Hovering changes the leader color without changing its width. They try the full name with distance and ascent first, then the name alone, then an optional short name. After placing trail labels, the layout prefers a spot that leaves room for photos. If none fits, the day label takes precedence over photos and geographic text. The label hides if its anchor leaves the available area or no position fits. Day labels have no leader and appear only on the overview. The group’s active lines determine the extent. Marker and label visibility follow the page defaults and local overrides.
 
 Leader placement keeps the geographic point for navigation. On shared roads, the visual anchor follows the painted lane of the associated route ID and the icon stays on its outward side. If that side is blocked the icon can disappear. On loops, a leader starts at the last crossing of its own route within 10 CSS pixels. If a loop encloses a trail link and no position fits, the layout retries up to 32 CSS pixels along the same route.
 
 For each label, try comfortable spacing first and then tighter spacing without overlapping occupied boxes. Try the full label, title alone and optional short title in order. A symbol can remain without its label. Area names hide if no candidate fits. There is no score, previous-position preference or fixed marker count.
 
-To add a map footer, list the landscape colors in display order under `terrain` in `base/config.yaml`. Each role comes from the shared hiking palette. Use `symbol: river` for a curved river sample.
+To add a map footer, list the landscape colors in display order under `terrain` in the overview’s `map`. Each role comes from the shared hiking palette. Use `symbol: river` for a curved river sample.
 
 ```yaml
 legend:
@@ -223,7 +239,7 @@ npm run build
 
 Omit the project ID to regenerate all configured maps. The first preparation uses curl and caches downloads by URL in ignored `.atlas-cache/`. Keep the generated `base/atlas/` assets with the project. Refresh cached inputs when upstream data changes in place.
 
-The view in the project overview YAML determines the area to frame. The bounds under `terrain` in `base/config.yaml` define the high-resolution artwork. The generator simulates phone, tablet and desktop views with the story and legend open and closed, then adds 15% on each side for the surrounding relief. Include Copernicus GLO-90 in the project credits. An optional `regionalRiver` ArcGIS GeoJSON query can extend the river beyond the artwork.
+The overview’s `map.bounds` sets the area to frame. The bounds under `map.terrain` define the high-resolution artwork. The generator simulates phone, tablet and desktop views with the story and legend open and closed, then adds 15% on each side for the surrounding relief. Include Copernicus GLO-90 in the project credits. An optional `regionalRiver` ArcGIS GeoJSON query can extend the river beyond the artwork.
 
 Run `npm run prepare-maps -- --region-only 202602_big_bend` to regenerate just `region.webp` and `region.json`, then run `npm run build`. Keep the viewport examples in `src/build/atlas_coverage.py` in sync with changes to the map layout.
 

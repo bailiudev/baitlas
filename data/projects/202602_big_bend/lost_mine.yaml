@@ -1,51 +1,63 @@
 title: Lost Mine Trail
-storyTitle: Lost Mine
-summary: A separate 5.1-mile out-and-back ends at an overlook above the Chisos Mountains. The trip photos catch the late light near the top.
-date: 2026-02-21
-source: https://www.nps.gov/bibe/planyourvisit/mountain_hikes.htm
+
+contextLines: project
+defaults:
+  marker:
+    visibleOnAncestors: false
 
 label:
-  preset: subpage
+  preset: route
   short: Lost Mine
   subtitle: 5.1 mi · 1,150 ft
   position: [-103.26667, 29.26703]
 
-body: |
-  - We passed by the trailhead at 7:40 am and the parking space was already full. When we passed by again at 3:40 pm there were a few spots available.
+info:
+  title: Lost Mine
+  date: 2026-02-21
+  summary: A separate 5.1-mile out-and-back ends at an overlook above the Chisos Mountains. The trip photos catch the late light near the top.
+  source: https://www.nps.gov/bibe/planyourvisit/mountain_hikes.htm
+  profile: lost
+  body: |
+    - We passed by the trailhead at 7:40 am and the parking space was already full. When we passed by again at 3:40 pm there were a few spots available.
 
-  - The trail itself is not hard. No steep slopes.
+    - The trail itself is not hard. No steep slopes.
 
-  - The top is quite windy, bring enough clothes.
+    - The top is quite windy, bring enough clothes.
 
-  - The view at the top is open and nice.
+    - The view at the top is open and nice.
 
-points:
+markers:
   - id: day1_mine_01
-    preset: photo
+    icon: camera
+    display: thumbnail
     title: Lost Mine Trail · 01
     capturedAt: 2026-02-21T16:09:52.535-06:00
     position: [-103.276337, 29.270313]
 
   - id: day1_mine_02
-    preset: photo
+    icon: camera
+    display: thumbnail
     title: Lost Mine Trail · 02
     capturedAt: 2026-02-21T16:24:14.735-06:00
     position: [-103.271278, 29.271187]
 
   - id: day1_mine_03
-    preset: photo
+    icon: camera
+    display: thumbnail
     title: Lost Mine Trail · 03
     capturedAt: 2026-02-21T16:45:49.063-06:00
     position: [-103.267303, 29.267588]
 
   - id: day1_mine_04
-    preset: photo
+    icon: camera
+    display: thumbnail
     title: Lost Mine Trail · 04
     capturedAt: 2026-02-21T16:47:58.614-06:00
     position: [-103.2667, 29.267033]
 
   - id: day1_mine_05
-    preset: photo
+    icon: camera
+    display: thumbnail
     title: Lost Mine Trail · 05
     capturedAt: 2026-02-21T17:04:27.441-06:00
     position: [-103.266692, 29.267062]
@@ -53,6 +65,7 @@ points:
 lines:
   - id: lost
     preset: route
+    link: true
     style:
       color: brick
     source:

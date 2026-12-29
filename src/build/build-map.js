@@ -1,5 +1,4 @@
 // Prepare a project's runtime basemap from shared Natural Earth data or its own GeoJSON.
-import {yaml} from './content-utils.js';
 import {coordinate} from './validate.js';
 import {read} from 'shapefile';
 import {bboxClip} from '@turf/bbox-clip';
@@ -14,19 +13,14 @@ const sets={land:'ne_10m_land',lakes:'ne_10m_lakes',rivers:'ne_10m_rivers_lake_c
 export async function prepareBasemap(projectDir,config) {
   let basemap;
   if(config.basemap==='atlas') {
-    const linework=await readFile(path.join(projectDir,'base/linework.yaml'),'utf8').catch(error=>{
-      if(error.code!=='ENOENT')throw error;
-    });
-    if(linework){
-      const {lines}=yaml(linework);
-      const features=lines.map(({kind,path:coordinates})=>{
-        if(!['regionalRiver','river','homeland'].includes(kind)||coordinates.length<2)throw Error('Invalid atlas line');
-        coordinates.forEach(coordinate);
-        return {type:'Feature',properties:{kind},geometry:{type:'LineString',coordinates}};
-      });
-      return {type:'FeatureCollection',features};
+    const data=JSON.parse(await readFile(path.join(projectDir,'base/atlas/lines.geojson'),'utf8'));
+    for(const {geometry:{type,coordinates},properties:{kind}} of data.features){
+      if(!['river','regionalRiver','homeland','trail','road','approach','context'].includes(kind))throw Error('Invalid atlas layer '+kind);
+      const paths=type==='LineString'?[coordinates]:type==='MultiLineString'?coordinates:[];
+      if(!paths.length||paths.some(line=>line.length<2))throw Error('Invalid atlas line');
+      for(const line of paths)line.forEach(coordinate);
     }
-    return JSON.parse(await readFile(path.join(projectDir,'base/atlas/lines.geojson'),'utf8'));
+    return data;
   }
   if(config.basemap==='natural-earth') {
     const [[west,south],[east,north]]=config.extent;

@@ -170,14 +170,19 @@ def regional_vectors(spec, bounds):
     return result
 
 
-for config in sorted((ROOT/'data').glob('projects/*/base/config.yaml')):
-    projects = [arg for arg in sys.argv[1:] if arg not in ('--region-only', '--places-only')]
-    if projects and config.parents[1].name not in projects:
+for project in sorted((ROOT/'data/projects').iterdir()):
+    overview = project / (project.name + '.yaml')
+    if not overview.is_file():
         continue
-    spec = yaml.safe_load(config.read_text()).get('terrain')
+    base = project / 'base'
+    projects = [arg for arg in sys.argv[1:] if arg not in ('--region-only', '--places-only')]
+    if projects and project.name not in projects:
+        continue
+    config = yaml.safe_load(overview.read_text())['map']
+    spec = config.get('terrain')
     if not spec or spec.get("levels"):  # Sparse terrain is supplied pre-rendered.
         continue
-    out = config.parent/'atlas'
+    out = base/'atlas'
     out.mkdir(exist_ok=True)
     if spec.get('gnis') and '--region-only' not in sys.argv:
         dems = spec.get('elevationSources', [])
@@ -186,13 +191,9 @@ for config in sorted((ROOT/'data').glob('projects/*/base/config.yaml')):
     if '--places-only' in sys.argv:
         continue
     if spec.get('mask'):
-        regions = json.loads((config.parent/'regions.geojson').read_text())['features']
+        regions = json.loads((base/'regions.geojson').read_text())['features']
         spec['boundary'] = next(r['geometry']['coordinates'][0] for r in regions if r['properties']['id'] == spec['mask'])
-    project = config.parents[1]
-    overview = project / (project.name + '.yaml')
-    if not overview.exists():
-        overview = project / 'project.yaml'
-    bounds = coverage_bounds(yaml.safe_load(overview.read_text())['view'], spec['bounds'])
+    bounds = coverage_bounds(config, spec['bounds'])
     regional_relief(bounds, tiles(bounds, 1, regional=True), out, spec.get('overview', {}), color)
     region = dict(bounds=bounds, features=regional_vectors(spec, bounds))
     (out/'region.json').write_text(json.dumps(region, separators=(',', ':'))+'\n')
@@ -201,7 +202,7 @@ for config in sorted((ROOT/'data').glob('projects/*/base/config.yaml')):
     vectors(spec, out)
     wide = spec.get('overview', {})
     if wide.get('washes'):
-        wide['washes'] = json.loads((config.parent/wide['washes']).read_text())['features']
+        wide['washes'] = json.loads((base/wide['washes']).read_text())['features']
     if wide.get('northBankWash'):
         terrain(spec, out, wide=True)
     terrain(spec, out)

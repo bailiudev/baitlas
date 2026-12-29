@@ -1,22 +1,22 @@
 title: Preparation
-period: 1803.01 ~ 1804.05
 
 label:
-  preset: badge
+  preset: numbered
   position: [-79.72, 39.9]
   offset: [24, -78]
   side: north
 
-body: |-
-  In January 1803, Thomas Jefferson asks Congress for $2,500 to explore a trading route to the Pacific. Meriwether Lewis spends the spring learning to find his position by the stars, preserve plant specimens and treat the sick. Back in Washington, he writes to an old army friend, William Clark, asking him to share command.
+info:
+  period: 1803.01 ~ 1804.05
+  body: |-
+    In January 1803, Thomas Jefferson asks Congress for $2,500 to explore a trading route to the Pacific. Meriwether Lewis spends the spring learning to find his position by the stars, preserve plant specimens and treat the sick. Back in Washington, he writes to an old army friend, William Clark, asking him to share command.
 
-  By the time the keelboat is ready in Pittsburgh, the Ohio has fallen so low that Lewis sends part of his cargo ahead by road. At the Falls of the Ohio he meets Clark, and together they recruit nine men. Where the Ohio empties into the Mississippi, the crew turns upstream for the long pull toward St. Louis.
+    By the time the keelboat is ready in Pittsburgh, the Ohio has fallen so low that Lewis sends part of his cargo ahead by road. At the Falls of the Ohio he meets Clark, and together they recruit nine men. Where the Ohio empties into the Mississippi, the crew turns upstream for the long pull toward St. Louis.
 
-  The captains spend much of the winter on opposite sides of the Mississippi. Clark builds Camp Dubois and drills the men while Lewis questions fur traders in St. Louis about the river ahead. In April, Clark’s commission finally arrives. It makes him a lieutenant, one rank below Lewis. The two agree to keep that detail to themselves. To the men, both will be captains.
+    The captains spend much of the winter on opposite sides of the Mississippi. Clark builds Camp Dubois and drills the men while Lewis questions fur traders in St. Louis about the river ahead. In April, Clark’s commission finally arrives. It makes him a lieutenant, one rank below Lewis. The two agree to keep that detail to themselves. To the men, both will be captains.
 
-points:
+markers:
   - id: preparation_01
-    preset: marker
     position: [-77.73, 39.32]
     icon: architecture
     title: A boat in pieces
@@ -32,7 +32,6 @@ points:
     credit: "[Overlooking the U.S. Armory (Musket Factory) archeology site, at sunset (22130382701) — NPS Photo/Hammer via HarpersFerryNPS](<https://commons.wikimedia.org/wiki/File:Overlooking_the_U.S._Armory_(Musket_Factory)_archeology_site,_at_sunset_(22130382701).jpg>) · [CC BY 2.0](<https://creativecommons.org/licenses/by/2.0>)"
 
   - id: preparation_02
-    preset: marker
     position: [-80.01282, 40.4419]
     icon: architecture
     title: Down the Ohio
@@ -48,7 +47,6 @@ points:
     credit: "[2019-12-28 - Point State Park in Pittsburgh PA US — © Matt Joseph / https://mattj.io](<https://commons.wikimedia.org/wiki/File:2019-12-28_-_Point_State_Park_in_Pittsburgh_PA_US.jpg>) · [CC BY-SA 4.0](<https://creativecommons.org/licenses/by-sa/4.0>)"
 
   - id: preparation_03
-    preset: marker
     position: [-85.76, 38.27]
     icon: falls
     title: Reunion with Clark
@@ -66,7 +64,6 @@ points:
     credit: "[2016WIK FallsOfTheOhioSP — Censusdata](<https://commons.wikimedia.org/wiki/File:2016WIK_FallsOfTheOhioSP.jpg>) · [CC BY-SA 4.0](<https://creativecommons.org/licenses/by-sa/4.0>)"
 
   - id: preparation_04
-    preset: marker
     position: [-88.71267, 37.1426]
     icon: architecture
     title: An interpreter joins
@@ -82,7 +79,6 @@ points:
     credit: "[Fort Massac IL 2 — Smallbones](<https://commons.wikimedia.org/wiki/File:Fort_Massac_IL_2.JPG>) · Public domain"
 
   - id: preparation_05
-    preset: marker
     position: [-89.13929, 36.98402]
     icon: confluence
     title: Taking sights together
@@ -98,7 +94,6 @@ points:
     credit: "[CairoIL from space annotated — ISS Crew Earth Observations experiment and the Image Science & Analysis Group, Johnson Space Center, NASA](<https://commons.wikimedia.org/wiki/File:CairoIL_from_space_annotated.jpg>) · Public domain"
 
   - id: preparation_06
-    preset: marker
     position: [-90.12391, 38.84857]
     icon: camp
     title: A winter across the river
@@ -116,7 +111,6 @@ points:
     credit: "[Camp Dubois reconstruction 034 — Kbh3rd](<https://commons.wikimedia.org/wiki/File:Camp_Dubois_reconstruction_034.jpg>) · [CC BY-SA 3.0](<https://creativecommons.org/licenses/by-sa/3.0>)"
 
   - id: preparation_07
-    preset: marker
     position: [-90.12391, 38.84857]
     icon: camp
     title: Into the Missouri
@@ -134,6 +128,7 @@ points:
 lines:
   - id: preparation
     preset: route
+    parallel: true
     style:
       color: lightOchre
     source:

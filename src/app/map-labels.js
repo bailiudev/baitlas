@@ -142,18 +142,32 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
     }
   }
 
+  let highlighted;
   function highlight(entry,active){
-    if(!entry||entry.active===active)return;
-    entry.active=active;
-    entry.button.classList.toggle('highlighted',active);
-    entry.line.classList.toggle('highlighted',active);
-    view.highlightTrail(entry.id,active);
+    if(!entry||(active?highlighted===entry:highlighted!==entry))return;
+    highlighted?.button.classList.remove('highlighted');
+    highlighted?.line?.classList.remove('highlighted');
+    highlighted=active?entry:null;
+    highlighted?.button.classList.add('highlighted');
+    highlighted?.line?.classList.add('highlighted');
+    view.highlightRoutes(highlighted?.features??[]);
   }
   function clearHover(){
-    for(const entry of entries)if(entry.active)highlight(entry,false);
+    highlight(highlighted,false);
+  }
+  function bindHighlight(entry,targets){
+    for(const target of targets){
+      // Restoring a page under the pointer can fire pointerenter without movement.
+      target.addEventListener('pointermove',event=>highlight(entry,event.pointerType!=='touch'));
+      target.addEventListener('pointerdown',()=>highlight(entry,true));
+      target.addEventListener('pointerleave',()=>highlight(entry,false));
+      target.addEventListener('pointercancel',()=>highlight(entry,false));
+    }
+    entry.button.addEventListener('focus',()=>highlight(entry,true));
+    entry.button.addEventListener('blur',()=>highlight(entry,false));
   }
   function trackHover({id,active}){
-    highlight(entries.find(entry=>entry.trail&&entry.id===id),active);
+    highlight(entries.find(entry=>entry.trail&&entry.id===id)??days.find(day=>day.point.target===id),active);
   }
   map.on('trailhover',trackHover);
 
@@ -211,18 +225,11 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
           leader.style.visibility='hidden';
           leader.append(document.createElementNS(svgNS,'path'),document.createElementNS(svgNS,'circle'));
           leaders.append(leader);
-          const highlight=active=>{
-            node.classList.toggle('highlighted',active);
-            leader.classList.toggle('highlighted',active);
-            view.highlightRoutes(active?point.features:[]);
-          };
-          node.addEventListener('pointerenter',()=>highlight(true));
-          node.addEventListener('pointerleave',()=>highlight(false));
-          node.addEventListener('focus',()=>highlight(true));
-          node.addEventListener('blur',()=>highlight(false));
         }
+        const entry={point,node,leader,button:node,line:leader,features:point.features};
+        bindHighlight(entry,[node]);
         container.append(node);
-        return {point,node,leader};
+        return entry;
       });
       entries = items.map(item => {
         const {id, title, period, kind, color} = item;
@@ -271,12 +278,7 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
           dot.classList.add('trail-anchor');
           dot.innerHTML=`<rect x="-${trailRadius}" y="-${trailRadius}" width="${2*trailRadius}" height="${2*trailRadius}" fill="transparent"/>`;
           for(const target of [dot,hit])target.addEventListener('click',()=>button.click());
-          for(const target of [button,dot,hit]){
-            target.addEventListener('pointermove',event=>highlight(entry,event.pointerType!=='touch'));
-            target.addEventListener('pointerleave',()=>highlight(entry,false));
-          }
-          button.addEventListener('focus',()=>highlight(entry,button.matches(':focus-visible')));
-          button.addEventListener('blur',()=>highlight(entry,false));
+          bindHighlight(entry,[button,dot,hit]);
         }
         return entry;
       });

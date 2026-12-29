@@ -62,7 +62,7 @@ test('both collections compile inline paths and aligned profile samples',async()
   const files=(await readdir(dir)).filter(n=>n.endsWith('.yaml'));
   const pages=await Promise.all(files.map(async name=>yaml(await readFile(path.join(dir,name),'utf8'))));
   assert.deepEqual(files.sort(),[id,...pages.flatMap(p=>p.pages??[])].map(slug=>slug+'.yaml').sort());
-  assert.ok(pages.every(p=>!Object.hasOwn(p,'id')&&p.body.trim()));
+  assert.ok(pages.every(p=>!Object.hasOwn(p,'id')&&p.info.body.trim()));
   const {features,labels,map,notes,sources,timeline}=await readProject(dir);
   assert.ok(notes.length&&sources.sources.length);
   if(id==='202602_big_bend')assert.equal(map.chapters.length,3);
@@ -166,8 +166,8 @@ test('custom basemaps in base load without accessing paths outside that folder',
 test('page and marker bodies compile into the shared card index',async()=>{
  const {cards}=await expedition;
  const stage=yaml(await readFile(new URL('data/projects/lewis_and_clark_expedition/pacific.yaml',root),'utf8'));
- assert.equal(cards.pacific,markdown(stage.body,'lewis_and_clark_expedition'));
- const point=stage.points.find(p=>p.id==='pacific_08');
+ assert.equal(cards.pacific,markdown(stage.info.body,'lewis_and_clark_expedition'));
+ const point=stage.markers.find(p=>p.id==='pacific_08');
  assert.equal(point.photo,undefined);
  assert.ok(point.alt&&point.credit&&point.body);
  assert.match(cards[point.id],/images\/pacific_08\.jpg/);
@@ -222,7 +222,7 @@ test('rejects malformed project sources and map provenance',async()=>{
  const b=await fixture();b[5].sources=[];
  assert.throws(()=>validateContent(...b),/lewis_and_clark_expedition\.yaml sources/);
  const c=await fixture();c[1].source.url='http://example.com';
- assert.throws(()=>validateContent(...c),/base\/config.yaml/);
+ assert.throws(()=>validateContent(...c),/lewis_and_clark_expedition\.yaml map/);
 });
 test('each project has exactly one Read or Hike category',async()=>{
  const [project,map,timeline,features,cards]=await fixture();
@@ -312,7 +312,8 @@ test('line presets require inline paths and merge explicit styles without a day'
  assert.equal(route.properties.style.width,5);
  assert.equal(route.properties.style.outline.width,.7);
  assert.equal(route.properties.style.pattern,'dotted');
- assert.equal(route.properties.inactive.opacity,.26);
+ assert.equal(route.properties.context.opacity,.26);
+ assert.deepEqual(compileLine({...line,context:{opacity:.18}}).properties.context,{priority:2,opacity:.18});
  assert.throws(()=>compileLine({...line,path:'tracks/../outside.geojson'}),/Invalid route/);
  assert.throws(()=>compileLine({...line,path:[[1,2],[200,0]]}),/Invalid coordinate/);
  assert.throws(()=>compileLine({...line,day:0}),/instead of day/);
@@ -410,12 +411,11 @@ test('atlas subpages support parallel journeys, shared geometry and historical m
   await mkdir(path.join(dir,'base'));
   const put=(name,value)=>writeFile(path.join(dir,name),JSON.stringify(value));
   const source=fileURLToPath(new URL('data/projects/202602_big_bend/',root));
-  const config=yaml(await readFile(path.join(source,'base/config.yaml'),'utf8'));
+  const {pages,info,map:{places,...config},...project}=yaml(await readFile(path.join(source,'202602_big_bend.yaml'),'utf8'));
   delete config.terrain.gnis;
   await put('base/config.yaml',config);
   await put('base/places.yaml',{places:[]});
   await put('base/regions.geojson',{type:'FeatureCollection',features:[]});
-  const {pages,body,...project}=yaml(await readFile(path.join(source,'202602_big_bend.yaml'),'utf8'));
   project.id='fixture';
   const period='July 3–28, 1806';
   project.category='Read';
@@ -478,8 +478,8 @@ test('page files enforce tree ownership and resolve inline and reused cards',asy
  const rootId='project_tree';
  const projectDir=path.join(dir,rootId);
  await mkdir(projectDir);
- const data={[rootId]:{body:'Overview',pages:['page']},page:{
-   title:'Trail',body:'Walk',label:{preset:'subpage',position:[0,0]},lines:[{id:'a'}]
+ const data={[rootId]:{info:{body:'Overview'},pages:['page']},page:{
+   title:'Trail',info:{body:'Walk'},label:{preset:'route',position:[0,0]},lines:[{id:'a'}]
  }};
  for(const id of Object.keys(data))await writeFile(path.join(projectDir,id+'.yaml'),'');
  const read=()=>readPages(projectDir,id=>structuredClone(data[id]));
@@ -491,19 +491,74 @@ test('page files enforce tree ownership and resolve inline and reused cards',asy
  await assert.rejects(read(),/Unreferenced page/);
  data[rootId].pages=['page'];
  data.page.lines.push({id:'b'});
- data.page.points=[{id:'camp',preset:'marker',body:'Camp'}];
+ data.page.markers=[{id:'camp',preset:'marker',body:'Camp'}];
  await assert.rejects(read(),/unknown line/);
- data.page.points[0].line='b';
- data.page.points.push(
-   {id:'photo',preset:'photo',line:'a',title:'View',photo:'custom'},
+ data.page.markers[0].line='b';
+ data.page.markers.push(
+   {id:'photo',display:'thumbnail',line:'a',title:'View',photo:'custom'},
    {id:'reuse',preset:'marker',line:'b',action:{target:'camp'}}
  );
- const [,points,,content]=await read();
+ const {points,content}=await read();
  assert.equal(content.cards.camp.body,'Camp');
  assert.equal(content.cards.photo.photo,'custom');
  assert.equal(content.cards.photo.alt,'View');
  assert.equal(content.cards.reuse,undefined);
- assert.equal(points.points.at(-1).action.target,'camp');
- data.page.points.at(-1).body='Conflicting content';
+ assert.equal(points.at(-1).action.target,'camp');
+ data.page.markers.at(-1).body='Conflicting content';
  await assert.rejects(read(),/Reused card/);
+});
+
+test('page defaults and overrides resolve visibility independently of context',async t=>{
+ const dir=await mkdtemp(path.join(tmpdir(),'baitlas-'));
+ t.after(()=>rm(dir,{recursive:true,force:true}));
+ const tree=path.join(dir,'overview_test');
+ await mkdir(tree);
+ const {readPages}=await import('../src/build/page-files.js');
+ const page=(id,extra={})=>({title:id,info:{body:id},label:{preset:'badge'},lines:[{id}],...extra});
+ const data={
+   overview_test:{info:{body:'root'},pages:['a','b'],defaults:{page:{contextLines:'project'},marker:{visibleOnAncestors:false}}},
+   a:page('a',{pages:['c','d'],defaults:{marker:{visibleOnAncestors:true}}}),
+   b:page('b',{markers:[{id:'private'},{id:'public',visibleOnAncestors:true}]}),
+   c:page('c',{contextLines:'parent',markers:[{id:'shared'},{id:'local',visibleOnAncestors:false}]}),
+   d:page('d',{label:{preset:'route',visibleOnAncestors:false},lines:[{id:'d',visibleOnAncestors:false}]})
+ };
+ for(const id of Object.keys(data))await writeFile(path.join(tree,id+'.yaml'),'');
+ const read=async()=>(await readPages(tree,id=>structuredClone(data[id]))).views;
+ const views=await read();
+ assert.deepEqual(views.overview_test.active,['a','c','b']);
+ assert.deepEqual(views.overview_test.context,[]);
+ assert.deepEqual(views.overview_test.markers,['shared','public']);
+ assert.deepEqual(views.overview_test.labels,['a','c','b']);
+ assert.deepEqual(views.a.context,['b']);
+ assert.deepEqual(views.a.labels,['c']);
+ assert.deepEqual(views.a.markers,['shared']);
+ assert.deepEqual(views.c.context,['a']);
+ assert.deepEqual(views.c.markers,['shared','local']);
+ assert.deepEqual(views.d.active,['d']);
+ assert.deepEqual(views.d.context,['a','c','b']);
+ data.a.contextLines='none';
+ assert.deepEqual((await read()).a.context,[]);
+ data.a.contextLines=true;
+ await assert.rejects(read(),/Invalid contextLines/);
+ delete data.a.contextLines;
+ data.a.defaults.marker.visibleOnAncestors='true';
+ await assert.rejects(read(),/Invalid visibleOnAncestors/);
+});
+
+test('published page maps keep navigation, foreground and background separate',async()=>{
+ const get=async id=>(await json('dist/resources/projects/'+id+'/project.json')).map.pages;
+ const big=await get('202602_big_bend');
+ assert.equal(big['202602_big_bend'].markers.length,15);
+ assert.deepEqual(big.day1.active,['drive-day1','emory','lost']);
+ assert.deepEqual(big.day1.context,[]);
+ assert.deepEqual(big.day1.labels,['emory_peak','lost_mine']);
+ assert.equal(big.emory_peak.parent,'day1');
+ assert.equal(big.emory_peak.markers.length,17);
+ assert.deepEqual(big.emory_peak.active,['emory']);
+ assert.equal(big.emory_peak.context.length,4);
+ const expedition=await get('lewis_and_clark_expedition');
+ assert.deepEqual(expedition.lewis_and_clark_expedition.markers,[]);
+ assert.equal(expedition.preparation.context.length,10);
+ assert.equal(expedition.divided_return.active.length,3);
+ assert.equal(expedition.divided_return.markers.length,20);
 });

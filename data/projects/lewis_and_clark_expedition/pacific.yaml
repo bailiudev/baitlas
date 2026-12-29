@@ -1,23 +1,23 @@
 title: To Pacific
-period: 1805.10 ~ 1806.03
 
 label:
-  preset: badge
+  preset: numbered
   text: To the Pacific
   position: [-121.8634, 45.69266]
   offset: [-8, -106]
   side: north
 
-body: |-
-  Once the canoes are afloat, the current that fought the men all the way up the Missouri is finally on their side. The Clearwater carries them into the Snake, and the Snake into the Columbia. At the great fishing grounds of Celilo Falls, they come upon a river crowded with people, drying racks and trade goods.
+info:
+  period: 1805.10 ~ 1806.03
+  body: |-
+    Once the canoes are afloat, the current that fought the men all the way up the Missouri is finally on their side. The Clearwater carries them into the Snake, and the Snake into the Columbia. At the great fishing grounds of Celilo Falls, they come upon a river crowded with people, drying racks and trade goods.
 
-  On November 7, Clark thinks he can see the ocean. The water ahead is still the Columbia, now so wide that a headwind can raise waves big enough to swamp a dugout. For days the men huddle against the cliffs on the north shore, trying to keep their boats from breaking up.
+    On November 7, Clark thinks he can see the ocean. The water ahead is still the Columbia, now so wide that a headwind can raise waves big enough to swamp a dugout. For days the men huddle against the cliffs on the north shore, trying to keep their boats from breaking up.
 
-  By the time they reach the coast, the question is where to spend the winter. Elk draw them to the south bank. At Fort Clatsop the men eat elk morning and evening, the salt makers boil seawater, and Clark fits the western half of the journey onto a map.
+    By the time they reach the coast, the question is where to spend the winter. Elk draw them to the south bank. At Fort Clatsop the men eat elk morning and evening, the salt makers boil seawater, and Clark fits the western half of the journey onto a map.
 
-points:
+markers:
   - id: pacific_01
-    preset: marker
     position: [-119.04277, 46.20536]
     icon: confluence
     title: A river full of salmon
@@ -33,7 +33,6 @@ points:
     credit: "[Chinook Salmon Adult Male — A. Hoen and Co.](<https://commons.wikimedia.org/wiki/File:Chinook_Salmon_Adult_Male.jpg>) · Public domain"
 
   - id: pacific_02
-    preset: marker
     position: [-120.96303, 45.64972]
     icon: falls
     title: Carrying around the falls
@@ -49,7 +48,6 @@ points:
     credit: "[Corps-engineers-archives celilo falls color — United States Army Corps of Engineers.](<https://commons.wikimedia.org/wiki/File:Corps-engineers-archives_celilo_falls_color.jpg>) · Public domain"
 
   - id: pacific_03
-    preset: marker
     position: [-122.02076, 45.62763]
     icon: mountain
     title: The tide reaches inland
@@ -65,7 +63,6 @@ points:
     credit: "[Beacon rock — U.S. Geological Survey](<https://commons.wikimedia.org/wiki/File:Beacon_rock.jpg>) · Public domain"
 
   - id: pacific_04
-    preset: marker
     position: [-123.67, 46.25]
     icon: journal
     title: Open water at last
@@ -81,7 +78,6 @@ points:
     credit: "[Pillar Rock Wa — Allynfolksjr](<https://commons.wikimedia.org/wiki/File:Pillar_Rock_Wa.jpg>) · [CC BY-SA 4.0](<https://creativecommons.org/licenses/by-sa/4.0>)"
 
   - id: pacific_05
-    preset: marker
     position: [-123.84131, 46.26207]
     icon: camp
     title: Pinned against the rocks
@@ -97,7 +93,6 @@ points:
     credit: "[DismalNitch — PortlandSaint](<https://commons.wikimedia.org/wiki/File:DismalNitch.jpg>) · [CC BY 4.0](<https://creativecommons.org/licenses/by/4.0>)"
 
   - id: pacific_06
-    preset: marker
     position: [-124.05258, 46.27585]
     icon: journal
     title: At the open Pacific
@@ -113,7 +108,6 @@ points:
     credit: "[Cape Disappointment and Cape Disappointment Light — Adbar](<https://commons.wikimedia.org/wiki/File:Cape_Disappointment_and_Cape_Disappointment_Light.jpg>) · [CC BY-SA 3.0](<https://creativecommons.org/licenses/by-sa/3.0>)"
 
   - id: pacific_07
-    preset: marker
     position: [-123.91004, 46.24618]
     icon: camp
     title: Where to spend the winter
@@ -129,7 +123,6 @@ points:
     credit: "[Cape Disappointment — United States Coast Guard, photographer not specified](<https://commons.wikimedia.org/wiki/File:USCG_Cape_Disappointment1.jpg>) · Public domain"
 
   - id: pacific_08
-    preset: marker
     position: [-123.88025, 46.13488]
     icon: camp
     title: A roof by Christmas
@@ -145,7 +138,6 @@ points:
     credit: "[Fort Clatsop replica 2007 — Glenn Scofield Williams from USA](<https://commons.wikimedia.org/wiki/File:Fort_Clatsop_replica_2007.jpg>) · [CC BY 2.0](<https://creativecommons.org/licenses/by/2.0>)"
 
   - id: pacific_09
-    preset: marker
     position: [-123.96426, 45.89761]
     icon: journal
     title: Sacagawea asks to see the whale
@@ -163,6 +155,7 @@ points:
 lines:
   - id: pacific
     preset: route
+    parallel: true
     style:
       color: lightOchre
     source:

@@ -315,7 +315,7 @@ body[data-page="home"] main{max-width:none;padding:0}
 }
 .event-count{position:absolute;top:-6px;right:-6px;color:white;font:600 10px/14px Inter,sans-serif;text-align:center;min-width:14px;border:1px solid white;border-radius:50%}
 a.day-label{pointer-events:auto;text-decoration:none;cursor:pointer}
-a.day-label:not(:has(small)):is(.pointer-hover :hover,:active,:focus-visible){background:var(--atlas-interactiveHover);outline:none}
+.map-labels a.day-label:not(:has(small)):is(.pointer-hover :hover,:active,:focus-visible,.highlighted){background:var(--atlas-interactiveHover);outline:none}
 .atlas-chapters circle{fill:rgb(var(--marker-rgb));stroke:var(--atlas-paper);stroke-width:1.5}
 .trail-anchor{pointer-events:visibleFill;cursor:pointer}
 .drive-dot:is(.pointer-hover :hover,:focus-visible,.selected) svg{color:var(--atlas-interactiveHover,var(--canvas-ink))}

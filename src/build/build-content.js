@@ -48,7 +48,7 @@ async function writePage(relative,page,item,trail) {
       const level=trail&&!trail.target&&!item.map.atlas.tiles?'detail':'overview';
       hints.push(`<link rel="preload" as="image" href="${basePath}maps/atlas/${level}.webp?v=${version}">`);
     }
-    html=html.replace('<body ', '<body class="project-page" ')
+    html=html.replace('<body ', `<body class="project-page" data-page-id="${trail?.target??trail?.id??project}" `)
       .replace('</head>',hints.join('\n  ')+'\n</head>')
       .replace(loading,()=>projectPage(item,trail));
   }
@@ -60,10 +60,11 @@ const output=[];
 for(const entry of (await readdir(projectsDir,{withFileTypes:true})).sort((a,b)=>a.name.localeCompare(b.name))) {
   if(!entry.isDirectory()) continue;
   const id=entry.name, dir=path.join(projectsDir,id);
-  const {project,map,sources,timeline,features,cards,notes,redirects,colors,terrain,labels,dayLabels,profiles,sharedRoad}=await readProject(dir);
+  const {project,map,views,sources,timeline,features,cards,notes,redirects,colors,terrain,labels,dayLabels,profiles,sharedRoad}=await readProject(dir);
   if(project.id!==id || !projectIdPattern.test(id)) throw new Error(`Project ID must match its folder: ${id}`);
   if(reservedProjectIds.has(id)) throw new Error(`Project ID conflicts with a site path: ${id}`);
   validateContent(project,map,timeline,features,cards,sources,dayLabels);
+  if(views)map.pages=views;
   const basemap=await prepareBasemap(dir,map);
   const runtimeAssets=new Set();
   if(project.home?.photo){
@@ -157,7 +158,8 @@ for(const item of published) {
   }
   await writePage(`${item.id}/index.html`,'project',item);
   if(item.map.subpages)for(const page of [...(item.map.chapters??[]),...(item.map.atlas?.dayLabels??[])]){
-    const profile=page.target?undefined:item.profiles.get(page.features[0]);
+    const line=item.map.pages?item.map.pages[page.target??page.id].profile:page.features[0];
+    const profile=item.profiles.get(line);
     await writePage(`${item.id}/${page.target??page.id}/index.html`,'project',item,{...page,profile});
   }
   for(const [alias,target] of item.redirects){

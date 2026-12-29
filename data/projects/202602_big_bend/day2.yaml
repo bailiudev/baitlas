@@ -7,25 +7,25 @@ label:
     fraction: 0.22694
   offset: [-39, -1]
 
-body: |
-  I slept well through the night, staying asleep until past 6:00 a.m. before drifting in and out and finally getting up after eight. Once I had packed my bags and turned in the keys, Tomás stayed back inside to finish writing postcards while the other four of us walked over to the Mexican restaurant next door. I ordered a burrito filled with spicy beef and egg, along with two fried eggs on the side. The burrito turned out really good. While waiting for our food, I headed over to a nearby mailbox to drop off my postcards.
+info:
+  body: |
+    I slept well through the night, staying asleep until past 6:00 a.m. before drifting in and out and finally getting up after eight. Once I had packed my bags and turned in the keys, Tomás stayed back inside to finish writing postcards while the other four of us walked over to the Mexican restaurant next door. I ordered a burrito filled with spicy beef and egg, along with two fried eggs on the side. The burrito turned out really good. While waiting for our food, I headed over to a nearby mailbox to drop off my postcards.
 
-  After swinging back to pick up Tomás, we set out on the Ross Maxwell Scenic Drive. Along the way, we pulled off at an old ranch where a single windmill—looking like it may have been restored at some point—was the only thing still in working order. As we kept driving, the terrain opened into a wide flat plain with Santa Elena Canyon coming into view ahead. The canyon trail itself wasn't difficult, and the scenery held up the whole way. Walking inside felt cool and comfortable, and there were several great spots to pause for photos. Heading back out, we stopped at a few more overlooks along the route; at the Santa Elena Canyon Overlook, Tommy managed to capture a great photo of me. Before leaving the park, I ducked into the visitor center store and grabbed some beef jerky and cashews for the road.
+    After swinging back to pick up Tomás, we set out on the Ross Maxwell Scenic Drive. Along the way, we pulled off at an old ranch where a single windmill—looking like it may have been restored at some point—was the only thing still in working order. As we kept driving, the terrain opened into a wide flat plain with Santa Elena Canyon coming into view ahead. The canyon trail itself wasn't difficult, and the scenery held up the whole way. Walking inside felt cool and comfortable, and there were several great spots to pause for photos. Heading back out, we stopped at a few more overlooks along the route; at the Santa Elena Canyon Overlook, Tommy managed to capture a great photo of me. Before leaving the park, I ducked into the visitor center store and grabbed some beef jerky and cashews for the road.
 
-  ![Santa Elena Canyon Overlook](images/day2_afternoon_drive_01.jpg)
+    ![Santa Elena Canyon Overlook](images/day2_afternoon_drive_01.jpg)
 
-  *The great photo credited to Tommy*
+    *The great photo credited to Tommy*
 
-  Passing through Alpine, we stopped by Panda Buffet to check it out. There wasn't actually a buffet running, though a few other tables were occupied, so we stayed and ordered off the menu anyway. It was classic American-Chinese fare: Szechuan beef, beef with edamame, Kung Pao chicken, and jalapeño chicken. The food took a long time to come out, though once it arrived, the taste was actually decent.
+    Passing through Alpine, we stopped by Panda Buffet to check it out. There wasn't actually a buffet running, though a few other tables were occupied, so we stayed and ordered off the menu anyway. It was classic American-Chinese fare: Szechuan beef, beef with edamame, Kung Pao chicken, and jalapeño chicken. The food took a long time to come out, though once it arrived, the taste was actually decent.
 
-  From Alpine, we pushed on toward Van Horn. Along the highway, we spotted a hot-air balloon floating in the sky and realized it was the same mysterious object we had seen parked on a landing pad on our drive in. Somewhere along that stretch, it also dawned on us that Prada Marfa actually sits closer to Van Horn than to Marfa itself. We made one final stop at a gas station for water; I picked up some oranges and a can of yellow peaches, then helped Georgiy carry the water out to the car.
+    From Alpine, we pushed on toward Van Horn. Along the highway, we spotted a hot-air balloon floating in the sky and realized it was the same mysterious object we had seen parked on a landing pad on our drive in. Somewhere along that stretch, it also dawned on us that Prada Marfa actually sits closer to Van Horn than to Marfa itself. We made one final stop at a gas station for water; I picked up some oranges and a can of yellow peaches, then helped Georgiy carry the water out to the car.
 
 pages:
   - santa_elena_canyon
 
-points:
+markers:
   - id: day2_morning_drive_01
-    preset: poi
     title: Sam Nail Ranch
     capturedAt: 2026-02-22T11:20:00.632-06:00
     position: [-103.369492, 29.279495]
@@ -34,7 +34,6 @@ points:
       A windmill rises above the cactus and brush at the old ranch site.
 
   - id: day2_morning_drive_02
-    preset: poi
     title: Ross Maxwell Scenic Drive
     capturedAt: 2026-02-22T11:45:55.737-06:00
     position: [-103.398758, 29.221655]
@@ -43,7 +42,6 @@ points:
       The pavement drops away toward a broad plain framed by distant ridges.
 
   - id: day2_morning_drive_03
-    preset: poi
     title: Tuff Canyon
     capturedAt: 2026-02-22T12:03:55.903-06:00
     position: [-103.487013, 29.1496]
@@ -52,7 +50,6 @@ points:
       A narrow channel cuts through pale rock below the overlook.
 
   - id: day2_morning_drive_04
-    preset: poi
     title: West of Castolon
     capturedAt: 2026-02-22T12:23:08.143-06:00
     position: [-103.538322, 29.146464]
@@ -61,7 +58,6 @@ points:
       Low brush stretches across the valley toward a long, flat ridge.
 
   - id: day2_morning_drive_05
-    preset: poi
     title: Dorgan House
     capturedAt: 2026-02-22T12:37:45.583-06:00
     position: [-103.579925, 29.154461]
@@ -70,7 +66,6 @@ points:
       Doorways and a few walls still stand on the hillside above the Rio Grande.
 
   - id: day2_afternoon_drive_01
-    preset: poi
     title: Santa Elena Canyon Overlook
     capturedAt: 2026-02-22T14:15:22.245-06:00
     position: [-103.604095, 29.168438]
@@ -79,7 +74,6 @@ points:
       From across the flats, the canyon looks like a narrow split in a single wall of rock.
 
   - id: day2_afternoon_drive_02
-    preset: poi
     title: Castolon
     capturedAt: 2026-02-22T14:38:37.574-06:00
     position: [-103.514747, 29.134114]
@@ -88,7 +82,6 @@ points:
       An interpretive sign and a low stone border mark the way to the remains of a building.
 
   - id: day2_afternoon_drive_03
-    preset: poi
     title: Mule Ears
     capturedAt: 2026-02-22T15:06:37.948-06:00
     position: [-103.435455, 29.166345]
@@ -97,7 +90,6 @@ points:
       Two dark spires rise side by side above the foothills.
 
   - id: day2_afternoon_drive_04
-    preset: poi
     title: Ross Maxwell Scenic Drive
     capturedAt: 2026-02-22T15:17:28.832-06:00
     position: [-103.430205, 29.180258]
@@ -106,7 +98,6 @@ points:
       Bands of purple and ochre follow the folds of the hills beside the road.
 
   - id: day2_afternoon_drive_05
-    preset: poi
     title: Sotol Vista
     capturedAt: 2026-02-22T15:30:41.336-06:00
     position: [-103.377175, 29.214675]
@@ -117,6 +108,7 @@ points:
 lines:
   - id: drive-day2
     preset: secondary-route
+    parallel: true
     style:
       color: slate
     source:

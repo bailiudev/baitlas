@@ -1,36 +1,36 @@
 title: The Divided Return
 aliases: ["marias", "yellowstone", "ordway"]
-period: 1806.07 ~ 1806.08
 
 label:
-  preset: badge
+  preset: numbered
   line: yellowstone
   position: [-108.00143, 45.99792]
   offset: [8, 76]
   side: south
 
-body: |-
-  At Travelers’ Rest the captains shake hands and part. Clark takes the horses south. Lewis follows a well-traveled Nez Perce route east along the Blackfoot River. In five days he crosses the divide and looks out toward the plains.
+info:
+  period: 1806.07 ~ 1806.08
+  body: |-
+    At Travelers’ Rest the captains shake hands and part. Clark takes the horses south. Lewis follows a well-traveled Nez Perce route east along the Blackfoot River. In five days he crosses the divide and looks out toward the plains.
 
-  The previous June, the captains had spent a week deciding whether to follow the Marias. Now Lewis wants to know how far north it runs. He hopes a northern tributary might strengthen an American claim to land near the Canadian fur trade. With George Drouillard and the brothers Joseph and Reubin Field, he rides toward the headwaters.
+    The previous June, the captains had spent a week deciding whether to follow the Marias. Now Lewis wants to know how far north it runs. He hopes a northern tributary might strengthen an American claim to land near the Canadian fur trade. With George Drouillard and the brothers Joseph and Reubin Field, he rides toward the headwaters.
 
-  Clouds settle over their northernmost camp. Lewis waits three days for a clear view of the sky, then turns back. On the Two Medicine River, the four travelers share a camp with eight young Blackfeet. By the following morning two young Blackfeet have been killed, and Lewis and his companions are riding for the Missouri.
+    Clouds settle over their northernmost camp. Lewis waits three days for a clear view of the sky, then turns back. On the Two Medicine River, the four travelers share a camp with eight young Blackfeet. By the following morning two young Blackfeet have been killed, and Lewis and his companions are riding for the Missouri.
 
-  On the morning of July 3, Clark turns south up the Bitterroot Valley with Sacagawea, her son and the rest of his party. They are looking for six canoes they sank in a river nearly eleven months ago. Beyond the divide, Sacagawea recognizes the country and points out the gap that leads back to the boats.
+    On the morning of July 3, Clark turns south up the Bitterroot Valley with Sacagawea, her son and the rest of his party. They are looking for six canoes they sank in a river nearly eleven months ago. Beyond the divide, Sacagawea recognizes the country and points out the gap that leads back to the boats.
 
-  At Three Forks, Clark hands the canoes over to Sergeant Ordway. He will have to make a new pair on the Yellowstone. For a week the riders follow the river, looking into each grove of cottonwoods for two trunks wide enough to hollow out.
+    At Three Forks, Clark hands the canoes over to Sergeant Ordway. He will have to make a new pair on the Yellowstone. For a week the riders follow the river, looking into each grove of cottonwoods for two trunks wide enough to hollow out.
 
-  Clark expects to find Lewis at the mouth of the Yellowstone. Instead he finds clouds of mosquitoes. He leaves a note at the junction and moves downstream. Over the next few days he keeps looking back up the Missouri for the first sign of a boat.
+    Clark expects to find Lewis at the mouth of the Yellowstone. Instead he finds clouds of mosquitoes. He leaves a note at the junction and moves downstream. Over the next few days he keeps looking back up the Missouri for the first sign of a boat.
 
-  After dinner at Three Forks, Sergeant John Ordway watches Clark’s party ride away. He and nine men have the canoes and a stretch of river they know well. A year ago they hauled the boats upstream through this canyon. Now a headwind can still stop them for half a day.
+    After dinner at Three Forks, Sergeant John Ordway watches Clark’s party ride away. He and nine men have the canoes and a stretch of river they know well. A year ago they hauled the boats upstream through this canyon. Now a headwind can still stop them for half a day.
 
-  At White Bear Islands, Sergeant Patrick Gass has four horses to pull the canoes around the falls. The first morning the men need them, all four disappear. Once they find the horses, the carts begin to come apart.
+    At White Bear Islands, Sergeant Patrick Gass has four horses to pull the canoes around the falls. The first morning the men need them, all four disappear. Once they find the horses, the carts begin to come apart.
 
-  On July 27 the men finally get the white pirogue and five canoes back on the Missouri. They expect to beat Lewis to the mouth of the Marias. Gass and Alexander Willard take the horses along the bank so they can pack in meat while the company waits.
+    On July 27 the men finally get the white pirogue and five canoes back on the Missouri. They expect to beat Lewis to the mouth of the Marias. Gass and Alexander Willard take the horses along the bank so they can pack in meat while the company waits.
 
-points:
+markers:
   - id: divided_return_01
-    preset: marker
     line: marias
     position: [-113.43, 46.98]
     icon: valley
@@ -47,7 +47,6 @@ points:
     credit: "[-mypubliclandsroadtrip 2016- Places to Drop a Line, Blackfoot River (27855593034) — Bureau of Land Management (mypubliclands)](<https://commons.wikimedia.org/wiki/File:-mypubliclandsroadtrip_2016-_Places_to_Drop_a_Line,_Blackfoot_River_(27855593034).jpg>) · Public domain"
 
   - id: divided_return_02
-    preset: marker
     line: marias
     position: [-111.27365, 47.47231]
     icon: camp
@@ -64,7 +63,6 @@ points:
     credit: "[Black Eagle Falls MT1 — Acroterion](<https://commons.wikimedia.org/wiki/File:Black_Eagle_Falls_MT1.jpg>) · [CC BY-SA 4.0](<https://creativecommons.org/licenses/by-sa/4.0>)"
 
   - id: divided_return_03
-    preset: marker
     line: marias
     position: [-112.22, 48.48]
     icon: journal
@@ -81,7 +79,6 @@ points:
     credit: "[Cut Bank Creek Montana — Royalbroil](<https://commons.wikimedia.org/wiki/File:Cut_Bank_Creek_Montana.jpg>) · [CC BY-SA 3.0](<https://creativecommons.org/licenses/by-sa/3.0>)"
 
   - id: divided_return_04
-    preset: marker
     line: marias
     position: [-112.81507, 48.66532]
     icon: camp
@@ -98,7 +95,6 @@ points:
     credit: "[Camp Disappointment — Roger Deschner](<https://commons.wikimedia.org/wiki/File:Camp_Disappointment.JPG>) · [CC BY-SA 4.0](<https://creativecommons.org/licenses/by-sa/4.0>)"
 
   - id: divided_return_05
-    preset: marker
     line: marias
     position: [-112.45947, 48.46153]
     icon: camp
@@ -115,7 +111,6 @@ points:
     credit: "[Falls of Two Medicine River. 28 — Walter McClintock, Beinecke Rare Book and Manuscript Library, Yale University](<https://commons.wikimedia.org/wiki/File:Falls_of_Two_Medicine_River._28.jpg>) · [CC BY 2.0](<https://creativecommons.org/licenses/by/2.0>)"
 
   - id: divided_return_06
-    preset: marker
     line: marias
     position: [-110.58, 47.88]
     icon: journal
@@ -132,7 +127,6 @@ points:
     credit: "[Loma, Montana — J.B. Chandler](<https://commons.wikimedia.org/wiki/File:Loma,_Montana.JPG>) · [CC BY-SA 3.0](<https://creativecommons.org/licenses/by-sa/3.0>)"
 
   - id: divided_return_07
-    preset: marker
     line: yellowstone
     position: [-114.15, 46.3]
     icon: valley
@@ -149,7 +143,6 @@ points:
     credit: "[Npnht-moonset-over-the-bitterroot-mountains-near-florence-montana-january-2012-rogermpeterson-011 (6819423440) — Roger Peterson, U.S. Forest Service Northern Region](<https://commons.wikimedia.org/wiki/File:Npnht-moonset-over-the-bitterroot-mountains-near-florence-montana-january-2012-rogermpeterson-011_(6819423440).jpg>) · Public domain"
 
   - id: divided_return_08
-    preset: marker
     line: yellowstone
     position: [-112.94731, 44.991]
     icon: camp
@@ -166,7 +159,6 @@ points:
     credit: "[Camp Fortunate Overlook — PA Uploader](<https://commons.wikimedia.org/wiki/File:Camp_Fortunate_Overlook.jpg>) · [CC0](<https://creativecommons.org/publicdomain/zero/1.0/>)"
 
   - id: divided_return_09
-    preset: marker
     line: yellowstone
     position: [-111.50436, 45.92714]
     icon: confluence
@@ -183,7 +175,6 @@ points:
     credit: "[JeffersonRiverNearParrotCastle — Mike Cline](<https://commons.wikimedia.org/wiki/File:JeffersonRiverNearParrotCastle.jpg>) · Public domain"
 
   - id: divided_return_10
-    preset: marker
     line: yellowstone
     position: [-110.79868, 45.66675]
     icon: mountain
@@ -200,7 +191,6 @@ points:
     credit: "[Bozeman Pass — Kjmoss1](<https://commons.wikimedia.org/wiki/File:Bozeman_Pass.JPG>) · [CC BY 3.0](<https://creativecommons.org/licenses/by/3.0>)"
 
   - id: divided_return_11
-    preset: marker
     line: yellowstone
     position: [-108.91666, 45.60635]
     icon: camp
@@ -217,7 +207,6 @@ points:
     credit: "[Eastern Cottonwood (Populus deltoides) - Flickr - Jay Sturner (1) — Jay Sturner from USA](<https://commons.wikimedia.org/wiki/File:Eastern_Cottonwood_(Populus_deltoides)_-_Flickr_-_Jay_Sturner_(1).jpg>) · [CC BY 2.0](<https://creativecommons.org/licenses/by/2.0>)"
 
   - id: divided_return_12
-    preset: marker
     line: yellowstone
     position: [-108.00531, 45.99537]
     icon: journal
@@ -234,7 +223,6 @@ points:
     credit: "[Pompeys Pillar NM (9424545304) — Bob Wick, Bureau of Land Management](<https://commons.wikimedia.org/wiki/File:Pompeys_Pillar_NM_(9424545304).jpg>) · Public domain"
 
   - id: divided_return_13
-    preset: marker
     line: yellowstone
     position: [-103.54, 48.11]
     icon: journal
@@ -251,7 +239,6 @@ points:
     credit: "[Mandan Bull Boats and Lodges- George Catlin — Karl Bodmer (attribution on Wikimedia Commons)](<https://commons.wikimedia.org/wiki/File:Mandan_Bull_Boats_and_Lodges-_George_Catlin.jpg>) · Public domain"
 
   - id: divided_return_14
-    preset: marker
     line: yellowstone
     position: [-102.55169, 47.99401]
     icon: camp
@@ -268,7 +255,6 @@ points:
     credit: "[Portrait of William Clark (cropped) — Attributed to John Wesley Jarvis](<https://commons.wikimedia.org/wiki/File:Portrait_of_William_Clark_(cropped).jpg>) · Public domain"
 
   - id: divided_return_15
-    preset: marker
     line: ordway
     position: [-111.50436, 45.92714]
     icon: confluence
@@ -287,7 +273,6 @@ points:
     credit: "[Three Forks — Sagredo](<https://commons.wikimedia.org/wiki/File:Three_Forks.JPG>) · Public domain"
 
   - id: divided_return_16
-    preset: marker
     line: ordway
     position: [-111.92058, 46.88855]
     icon: valley
@@ -306,7 +291,6 @@ points:
     credit: "[Gatesofmts — Geologyguy at the English-language Wikipedia](<https://commons.wikimedia.org/wiki/File:Gatesofmts.jpg>) · [CC BY-SA 3.0](<https://creativecommons.org/licenses/by-sa/3.0/>)"
 
   - id: divided_return_17
-    preset: marker
     line: ordway
     position: [-111.72, 47.2]
     icon: journal
@@ -325,7 +309,6 @@ points:
     credit: "[USGS ovis canadensis GNP bighorn rams 0 — Kim Keating, USGS photo](<https://commons.wikimedia.org/wiki/File:USGS_ovis_canadensis_GNP_bighorn_rams_0.jpg>) · [CC BY 3.0](<https://creativecommons.org/licenses/by/3.0>)"
 
   - id: divided_return_18
-    preset: marker
     line: ordway
     position: [-111.27365, 47.47231]
     icon: camp
@@ -344,7 +327,6 @@ points:
     credit: "[Giant Springs03 — Montanabw](<https://commons.wikimedia.org/wiki/File:Giant_Springs03.JPG>) · [CC BY-SA 3.0](<https://creativecommons.org/licenses/by-sa/3.0>)"
 
   - id: divided_return_19
-    preset: marker
     line: ordway
     position: [-111.16, 47.47]
     icon: falls
@@ -363,7 +345,6 @@ points:
     credit: "[Ryan Dam — SSgt. Lance Cheung, U.S. Air Force](<https://commons.wikimedia.org/wiki/File:Ryan_Dam.jpg>) · Public domain"
 
   - id: divided_return_20
-    preset: marker
     line: ordway
     position: [-110.58, 47.88]
     icon: journal
@@ -384,6 +365,7 @@ points:
 lines:
   - id: marias
     preset: route
+    parallel: true
     style:
       color: brick
     source:
@@ -394,6 +376,7 @@ lines:
 
   - id: yellowstone
     preset: route
+    parallel: true
     style:
       color: brick
     source:
@@ -404,6 +387,7 @@ lines:
 
   - id: ordway
     preset: route
+    parallel: true
     style:
       color: brick
     source:

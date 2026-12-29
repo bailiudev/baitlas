@@ -1,24 +1,24 @@
 title: Cross Continental Divide
-period: 1805.07 ~ 1805.10
 
 label:
-  preset: badge
+  preset: numbered
   text: Continental Divide
   position: [-113.88124, 45.18238]
   offset: [6, -116]
   tolerance: 94
   side: north
 
-body: |-
-  The Missouri narrows until men walking in the water can pull a canoe faster than the paddlers can drive it. At Three Forks the captains give three rivers new names. Sacagawea already knows this country. A little farther on she recognizes a rock shaped like a beaver’s head and tells the men they are close to her people.
+info:
+  period: 1805.07 ~ 1805.10
+  body: |-
+    The Missouri narrows until men walking in the water can pull a canoe faster than the paddlers can drive it. At Three Forks the captains give three rivers new names. Sacagawea already knows this country. A little farther on she recognizes a rock shaped like a beaver’s head and tells the men they are close to her people.
 
-  Lewis climbs to the divide hoping to see a route down to the Columbia. Range after range fills the view. A Shoshone trail takes him to the people who can supply horses, but their own winter depends on getting east to hunt buffalo. Every day spent helping the visitors costs them hunting time.
+    Lewis climbs to the divide hoping to see a route down to the Columbia. Range after range fills the view. A Shoshone trail takes him to the people who can supply horses, but their own winter depends on getting east to hunt buffalo. Every day spent helping the visitors costs them hunting time.
 
-  By September the company is on horseback. Snow hides the trail through the Bitterroots, and the hunters find almost nothing to eat. When the men reach the Nez Perce villages, they are too weak to go much farther. They will need food, time to recover and another fleet of canoes.
+    By September the company is on horseback. Snow hides the trail through the Bitterroots, and the hunters find almost nothing to eat. When the men reach the Nez Perce villages, they are too weak to go much farther. They will need food, time to recover and another fleet of canoes.
 
-points:
+markers:
   - id: continental_divide_01
-    preset: marker
     position: [-111.92058, 46.88855]
     icon: valley
     title: The river finds a way
@@ -34,7 +34,6 @@ points:
     credit: "[Gates of the Mountains3 — Montanabw](<https://commons.wikimedia.org/wiki/File:Gates_of_the_Mountains3.JPG>) · [CC BY-SA 3.0](<https://creativecommons.org/licenses/by-sa/3.0>)"
 
   - id: continental_divide_02
-    preset: marker
     position: [-111.50436, 45.92714]
     icon: confluence
     title: Three names and a memory
@@ -50,7 +49,6 @@ points:
     credit: "[MadisionJeffersonConfluence — Mike Cline](<https://commons.wikimedia.org/wiki/File:MadisionJeffersonConfluence.jpg>) · Public domain"
 
   - id: continental_divide_03
-    preset: marker
     position: [-112.45975, 45.3863]
     icon: journal
     title: A familiar landmark
@@ -66,7 +64,6 @@ points:
     credit: "[Detail Lewis & Clark at Three Forks — Edgar Samuel Paxson](<https://commons.wikimedia.org/wiki/File:Detail_Lewis_%26_Clark_at_Three_Forks.jpg>) · Public domain"
 
   - id: continental_divide_04
-    preset: marker
     position: [-113.44459, 44.97458]
     icon: mountain
     title: The view from the divide
@@ -82,7 +79,6 @@ points:
     credit: "[Lemhi Pass — United States Forest Service](<https://commons.wikimedia.org/wiki/File:Lemhi_Pass.jpg>) · Public domain"
 
   - id: continental_divide_05
-    preset: marker
     position: [-112.94731, 44.991]
     icon: camp
     title: A brother at the council
@@ -98,7 +94,6 @@ points:
     credit: "[Clark Canyon Reservoir — PA Uploader](<https://commons.wikimedia.org/wiki/File:Clark_Canyon_Reservoir.jpg>) · [CC0](<https://creativecommons.org/publicdomain/zero/1.0/>)"
 
   - id: continental_divide_06
-    preset: marker
     position: [-114.05, 45.33]
     icon: valley
     title: Clark scouts the Salmon
@@ -114,7 +109,6 @@ points:
     credit: "[Salmon-river-1 — Robbie L. Giles (Robbiegiles), © 2004](<https://commons.wikimedia.org/wiki/File:Salmon-river-1.jpg>) · [CC BY-SA 3.0](<https://creativecommons.org/licenses/by-sa/3.0>)"
 
   - id: continental_divide_07
-    preset: marker
     position: [-113.96676, 45.83245]
     icon: valley
     title: Five languages for one conversation
@@ -130,7 +124,6 @@ points:
     credit: "[Lewis and Clark Meeting the Flatheads in Ross Hole, September 4, 1805 — Charles Marion Russell](<https://commons.wikimedia.org/wiki/File:Lewis_and_Clark_Meeting_the_Flatheads_in_Ross_Hole,_September_4,_1805.jpg>) · Public domain"
 
   - id: continental_divide_08
-    preset: marker
     position: [-115.5, 46.4]
     icon: mountain
     title: Snow on the trail
@@ -146,7 +139,6 @@ points:
     credit: "[Bitterroot Mountains near Florence, Montana — Roger Peterson, U.S. Forest Service, Northern Region](<https://commons.wikimedia.org/wiki/File:Npnht-bitterroot-mountains-near-florence-mt-05092012-rogermpeterson_(7351628564).jpg>) · Public domain"
 
   - id: continental_divide_09
-    preset: marker
     position: [-115.92511, 46.34956]
     icon: village
     title: Food on the far side
@@ -162,7 +154,6 @@ points:
     credit: "[Camas blooming at Weippe Prairie NPS — National Park Service, Nez Perce National Historical Park](<https://commons.wikimedia.org/wiki/File:Camas_blooming_at_Weippe_Prairie_NPS.jpg>) · Public domain"
 
   - id: continental_divide_10
-    preset: marker
     position: [-116.59564, 46.5164]
     icon: camp
     title: Fire and cottonwood
@@ -180,6 +171,7 @@ points:
 lines:
   - id: continental_divide
     preset: route
+    parallel: true
     style:
       color: brick
     source:
