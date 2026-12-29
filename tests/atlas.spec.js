@@ -204,6 +204,11 @@ test('expedition badges open focused stages from the illustrated overview',async
   await expect(badges.locator('.stage-number')).toHaveText(['1','2','3','4','5','6','7','8','9']);
   await expect(page.locator('.trip-note img')).toHaveCount(3);
   await expect(page.locator('.day-label:visible')).toHaveCount(9);
+  const offsets=await badges.evaluateAll(labels=>labels.map(label=>{
+    const badge=label.getBoundingClientRect(),number=label.querySelector('.stage-number').getBoundingClientRect();
+    return Math.abs(number.top+number.height/2-badge.top-badge.height/2);
+  }));
+  expect(Math.max(...offsets)).toBeLessThan(0.5);
   await expect(page.locator('.trip-note nav')).toHaveCount(0);
   const badge=page.locator('.day-label:visible').first();
   expect(await badge.evaluate(el=>parseFloat(getComputedStyle(el.querySelector('small')).fontSize)<parseFloat(getComputedStyle(el).fontSize))).toBe(true);
