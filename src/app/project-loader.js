@@ -24,10 +24,11 @@ export async function loadProject(id) {
   const {map}=content;
   if(map.subpages){
     const slug=location.pathname.replace(/index\.html$/,'').split('/').filter(Boolean).at(-1);
-    const trail=map.chapters?.find(c=>c.id===slug);
-    content.trail=trail;
     const dayLabels=map.atlas?.dayLabels??[];
-    const day=dayLabels.find(label=>label.target===slug);
+    const badge=dayLabels.find(label=>label.target===slug);
+    const trail=badge?.focus?{...badge,id:slug}:map.chapters?.find(c=>c.id===slug);
+    content.trail=trail;
+    const day=badge?.focus?undefined:badge;
     content.day=day;
     const page=trail?.id??day?.target??'overview';
     const visible=p=>p.scope==='related-subpage'?trail?.features.includes(p.trail??p.route):
@@ -49,7 +50,7 @@ export async function loadProject(id) {
       content.project.title=day.title;
       fitRoutes(map,routes);
     }else if(trail){
-      content.parentDay=dayLabels.find(label=>label.features.some(id=>trail.features.includes(id)));
+      content.parentDay=dayLabels.find(label=>!label.focus&&label.features.some(id=>trail.features.includes(id)));
       content.notes=content.cards[trail.card];
       content.project.title=trail.title;
       const focus=content.features.features.filter(({properties:p})=>

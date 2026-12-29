@@ -43,6 +43,10 @@ export function renderProject(container,data) {
   const defaultTitle=data.trail?(data.trail.storyTitle||project.title):(data.map.storyTitle||project.title);
   const parentURL=new URL(project.id+'/',document.baseURI);
   const subpage=data.trail||data.day;
+  root.addEventListener('click',event=>{
+    const link=event.target.closest('a.day-label,.trip-index a');
+    if(link)track('chapter_select',{chapter_id:link.pathname.split('/').filter(Boolean).at(-1)});
+  });
   overviewLink.href=subpage?parentURL:overviewPath;
   if(data.parentDay&&document.referrer){
     const referrer=new URL(document.referrer);
@@ -378,7 +382,7 @@ export function renderProject(container,data) {
 
   function showPhoto(id){
     if(popup){
-      if(popup.toggle(id))track('place_open',{place_id:id});
+      if(popup.toggle(id))track('place_open',{place_id:id,chapter_id:data.trail?.id??data.day?.target});
       return;
     }
     if(chapter?!chapterSelections.has(id):overviewSelection[0]!==id){

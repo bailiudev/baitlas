@@ -45,7 +45,7 @@ async function writePage(relative,page,item,trail) {
     const hints=['project.json','maps/basemap.geojson'].map(file=>
       `<link rel="preload" as="fetch" crossorigin href="${basePath}${file}?v=${version}">`);
     if(item.map.atlas){
-      const level=trail&&!trail.target?'detail':'overview';
+      const level=trail&&!trail.target&&!item.map.atlas.tiles?'detail':'overview';
       hints.push(`<link rel="preload" as="image" href="${basePath}maps/atlas/${level}.webp?v=${version}">`);
     }
     html=html.replace('<body ', '<body class="project-page" ')
@@ -77,12 +77,19 @@ for(const entry of (await readdir(projectsDir,{withFileTypes:true})).sort((a,b)=
       if(!Object.hasOwn(colors,role)||typeof label!=='string'||!label.trim()||
          (symbol!==undefined && symbol!=='river'))throw new Error('Invalid atlas legend for '+id);
     }
-    const region=JSON.parse(await read(path.join(dir,'base/atlas/region.json')));
+    const region=terrain.region?{bounds:terrain.region,features:[]}:JSON.parse(await read(path.join(dir,'base/atlas/region.json')));
     basemap.features.push(...region.features);
     const grid=elevationSources?.length
       ?JSON.parse(await read(path.join(dir,'base/atlas/tiles/grid.json'))):null;
     map.atlas={colors,sharedRoad,bounds,region:region.bounds,labels,dayLabels,legend,grid};
-    const layers=['region.webp','overview.webp','detail.webp','contours-detail.webp',
+    const tiles=terrain.levels?(await readdir(path.join(dir,'base/atlas/tiles'))).sort().map(file=>{
+      if(!/^\d+-\d+-\d+\.webp$/.test(file))throw Error('Invalid terrain tile '+file);
+      const xyz=file.slice(0,-5).split('-').map(Number);
+      if(!terrain.levels.includes(xyz[0]))throw Error('Unexpected terrain level '+file);
+      return xyz;
+    }):null;
+    if(tiles)map.atlas.tiles=tiles;
+    const layers=['region.webp','overview.webp',...(tiles?tiles.map(xyz=>'tiles/'+xyz.join('-')+'.webp'):['detail.webp','contours-detail.webp']),
       ...Array.from({length:grid?grid.rows*grid.cols:0},(_,i)=>{
         const tile=`tiles/${i%grid.cols}-${Math.floor(i/grid.cols)}`;
         return [tile+'.webp',tile+'-facets.svg',tile+'-contours.svg'];

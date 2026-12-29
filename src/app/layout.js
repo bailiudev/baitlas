@@ -340,10 +340,11 @@ function offsetsWithin(tolerance){
 function badgePosition(point,{area,occupied,leaders,routes}){
   const {width,height}=point.badge;
   const center={x:point.x+point.offset[0],y:point.y+point.offset[1]};
-  const nearby=nearbySegments(center,routes,point.tolerance+Math.max(width,height)/2+32);
+  const nearby=nearbySegments(center,routes,point.tolerance+Math.max(width,height)/2+(point.badge.extended?72:32));
   const own=nearby.filter(([a,b,id])=>id===point.route&&intersects(area,a,b));
   if(!own.length)return;
-  const offsets=offsetsWithin(point.tolerance);
+  const candidates=offsetsWithin(point.tolerance);
+  const offsets=point.badge.extended?candidates.filter(({x,y})=>x%6===0&&y%6===0):candidates;
   for(const gap of [3,1])for(const offset of offsets){
     const left=center.x+offset.x-width/2,top=center.y+offset.y-height/2;
     const box={left,top,right:left+width,bottom:top+height};
@@ -351,7 +352,7 @@ function badgePosition(point,{area,occupied,leaders,routes}){
     const expand=n=>({left:left-n,top:top-n,right:box.right+n,bottom:box.bottom+n});
     const padded=expand(gap+2);
     if(leaders.some(q=>intersects(padded,q.base,q))||nearby.some(([a,b])=>intersects(padded,a,b)))continue;
-    const reach=expand(32);
+    const reach=expand(point.badge.extended?72:32);
     if(own.some(([a,b])=>intersects(reach,a,b)))return box;
   }
 }
@@ -449,7 +450,7 @@ export function layoutPoints({area,points,routes=new Map(),roads=[],leader=16}){
         badges.push(point);
         continue;
       }
-      if(point.thumbnail)thumbnails.push(point);
+      if(point.thumbnail||point.groupable)thumbnails.push(point);
       if(point.thumbnail?.progress>0)photos.push(point);
       const anchor=point.icon?iconPosition(point,space):{x:point.x,y:point.y,box:square(point,4)};
       if(!anchor)continue;

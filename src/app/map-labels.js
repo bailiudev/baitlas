@@ -35,7 +35,7 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
       if(level<(zoom?.min??0)||level>(zoom?.max??Infinity))continue;
       const {x,y}=map.latLngToContainerPoint([lat,lon]);
       points.push({id,x,y,priority,route:line,offset,tolerance,
-        badge:{width:node.offsetWidth,height:node.offsetHeight}});
+        badge:{extended:point.focus,width:node.offsetWidth,height:node.offsetHeight}});
     }
     const pane=map.getContainer(),origin=pane.getBoundingClientRect();
     const names=pane.querySelectorAll('.atlas-label span,.geographic-label span');
@@ -184,6 +184,11 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
         node.style.visibility='hidden';
         node.style.setProperty('--day-color',point.label.color);
         node.textContent=point.label.full;
+        if(point.focus&&point.period){
+          const period=document.createElement('small');
+          period.textContent=point.period;
+          node.append(period);
+        }
         container.append(node);
         return {point,node};
       });

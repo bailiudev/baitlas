@@ -11,32 +11,56 @@ import {prepareBasemap} from '../src/build/build-map.js';
 import {validateDirectory,mapThumbnail} from '../src/build/catalog.js';
 const root=new URL('../',import.meta.url);
 const json=async p=>JSON.parse(await readFile(new URL(p,root),'utf8'));
+const expedition=readProject(fileURLToPath(new URL('data/projects/lewis_and_clark_expedition/',root)));
 async function fixture(){
- const {project,map,timeline,features,cards,sources}=await readProject(fileURLToPath(new URL('data/projects/lewis_and_clark_expedition/',root)));
- timeline.events.sort((a,b)=>a.date.localeCompare(b.date));
- return [project,map,timeline,features,cards,sources];
+ const {project,map,timeline,features,cards,sources,dayLabels}=structuredClone(await expedition);
+ return [project,map,timeline,features,cards,sources,dayLabels];
 }
-test('compiled sample has valid coordinates, card references, and chronological events',async()=>{
+// Small synthetic fixtures still exercise the optional timeline and region schemas.
+async function annotated(){
+ const args=await fixture();
+ const [,map,timeline,features]=args;
+ delete map.subpages;
+ map.chapters=['preparation','portage'].map(id=>({id,title:id,anchor:[-100,44],features:[id],places:[]}));
+ timeline.events=[{id:'test',date:'1804-05-14',title:'Departure',marker:'preparation_01',summary:'',source:'https://www.nps.gov/'}];
+ features.push({type:'Feature',properties:{id:'caption',kind:'label',text:'River',style:'river'},geometry:{type:'Point',coordinates:[-100,44]}},
+  {type:'Feature',properties:{id:'area',kind:'region',color:'#abcdef'},geometry:{type:'Polygon',coordinates:[[[-101,44],[-100,44],[-101,45],[-101,44]]]}});
+ return args;
+}
+test('all expedition stages have dated badges, route colors and credited marker photos',async()=>{
  const args=await fixture();validateContent(...args);
- assert.equal(args[2].events.length,11);assert.equal(args[3].filter(f=>f.properties.kind==='marker').length,9);
- assert.equal(args[3].filter(f=>f.properties.kind==='label').length,4);
- const dates=args[2].events.map(e=>e.date);assert.deepEqual(dates,[...dates].sort());
+ const [,,,features,cards,,badges]=args;
+ assert.equal(badges.length,11);
+ const routes=features.filter(f=>f.properties.kind==='route');
+ assert.equal(new Set(routes.map(r=>r.properties.color)).size,4);
+ assert.equal(new Set(routes.filter(r=>['marias','ordway','yellowstone'].includes(r.properties.id)).map(r=>r.properties.color)).size,1);
+ const markers=features.filter(f=>f.properties.kind==='marker');
+ assert.equal(markers.length,87);
+ for(const {properties:p} of markers){
+  assert.ok(p.period&&p.image&&p.symbolOnly);
+  assert.match(cards[p.card],/href="https:\/\/commons.wikimedia.org/);
+ }
+ for(const badge of badges){
+  assert.ok(badge.focus&&badge.period&&cards[badge.card]);
+  assert.ok(markers.some(f=>badge.features.includes(f.properties.route)));
+  await readFile(new URL('dist/lewis_and_clark_expedition/'+badge.target+'/index.html',root));
+ }
 });
-test('rejects a broken event-to-marker link',async()=>{const a=await fixture();a[2].events[0].marker='missing';assert.throws(()=>validateContent(...a),/Missing marker/);});
-test('rejects impossible dates',async()=>{const a=await fixture();a[2].events[0].date='1804-02-31';assert.throws(()=>validateContent(...a),/Invalid date/);});
-test('rejects invalid and empty coordinates',async()=>{const a=await fixture();a[3][0].geometry.coordinates=[200,45];assert.throws(()=>validateContent(...a),/Invalid coordinate/);const b=await fixture();b[3][0].geometry.coordinates=[-90.1,null];assert.throws(()=>validateContent(...b),/Invalid coordinate/);});
-test('rejects missing cards and unclosed regions',async()=>{const a=await fixture();a[4]={};assert.throws(()=>validateContent(...a),/Missing card/);const b=await fixture();b[3].find(f=>f.properties.kind==='region').geometry.coordinates[0].pop();assert.throws(()=>validateContent(...b),/Unclosed region/);});
+test('rejects a broken event-to-marker link',async()=>{const a=await annotated();a[2].events[0].marker='missing';assert.throws(()=>validateContent(...a),/Missing marker/);});
+test('rejects impossible dates',async()=>{const a=await annotated();a[2].events[0].date='1804-02-31';assert.throws(()=>validateContent(...a),/Invalid date/);});
+test('rejects invalid and empty coordinates',async()=>{const a=await annotated();a[3][0].geometry.coordinates=[200,45];assert.throws(()=>validateContent(...a),/Invalid coordinate/);const b=await annotated();b[3][0].geometry.coordinates=[-90.1,null];assert.throws(()=>validateContent(...b),/Invalid coordinate/);});
+test('rejects missing cards and unclosed regions',async()=>{const a=await annotated();a[4]={};assert.throws(()=>validateContent(...a),/Missing card/);const b=await annotated();b[3].find(f=>f.properties.kind==='region').geometry.coordinates[0].pop();assert.throws(()=>validateContent(...b),/Unclosed region/);});
 test('both collections compile inline paths and aligned profile samples',async()=>{
  for(const id of ['lewis_and_clark_expedition','202602_big_bend']){
   const dir=fileURLToPath(new URL('data/projects/'+id,root));
   assert.deepEqual((await readdir(dir)).filter(n=>n.endsWith('.yaml')).sort(),['cards.yaml','lines.yaml','points.yaml','project.yaml']);
   const {features,labels,map,notes,sources,timeline}=await readProject(dir);
   assert.ok(notes.length&&sources.sources.length);
-  assert.equal(map.chapters.length,3);
+  if(id==='202602_big_bend')assert.equal(map.chapters.length,3);
   assert.equal(timeline.events.length,map.subpages?0:11);
   if(!map.subpages)assert.equal(labels.length,0);
   assert.ok(labels.every(label=>[1,2,3].includes(label.priority)));
-  if(map.subpages){
+  if(id==='202602_big_bend'){
     assert.deepEqual(labels.filter(l=>l.priority===1).map(l=>l.kind).sort(),['park','river','territory','territory']);
     assert.ok(labels.filter(l=>l.priority===1).every(l=>!l.min&&l.tolerance>=80));
     const local=labels.filter(l=>l.priority===3);
@@ -52,9 +76,10 @@ test('both collections compile inline paths and aligned profile samples',async()
     }
   }
   const routes=features.filter(f=>f.properties.kind==='route');
-  assert.equal(routes.length,map.subpages?5:3);
+  assert.equal(routes.length,id==='202602_big_bend'?5:11);
+  const authored=yaml(await readFile(path.join(dir,'lines.yaml'),'utf8')).lines;
   for(const route of routes){
-    const source=yaml(await readFile(path.join(dir,'lines.yaml'),'utf8')).lines.find(line=>line.id===route.properties.id);
+    const source=authored.find(line=>line.id===route.properties.id);
     assert.deepEqual(route.geometry,{type:'LineString',coordinates:source.path});
     if(source.profile)assert.equal(source.profile.length,source.path.length);
   }
@@ -87,9 +112,9 @@ test('removes executable Markdown',()=>{
 });
 test('basemap is generated only in dist and local photo remains in images',async()=>{
  const base=await json('dist/resources/projects/lewis_and_clark_expedition/maps/basemap.geojson');
- assert.deepEqual([...new Set(base.features.map(f=>f.properties.kind))].sort(),['lakes','land','rivers']);
+ assert.deepEqual([...new Set(base.features.map(f=>f.properties.kind))].sort(),['homeland','regionalRiver']);
  await assert.rejects(readFile(new URL('data/projects/lewis_and_clark_expedition/base/basemap.geojson',root)),/ENOENT/);
- assert.ok((await readFile(new URL('data/projects/lewis_and_clark_expedition/images/fort-clatsop.jpg',root))).length>1000);
+ assert.ok((await readFile(new URL('data/projects/lewis_and_clark_expedition/images/pacific_08.jpg',root))).length>1000);
 });
 test('custom basemaps in base load without accessing paths outside that folder',async()=>{
  const dir=await mkdtemp(path.join(tmpdir(),'baitlas-map-'));
@@ -108,20 +133,20 @@ test('cards are authored in one YAML file keyed by marker ID',async()=>{
  const project='data/projects/lewis_and_clark_expedition/';
  const source=yaml(await readFile(new URL(project+'cards.yaml',root),'utf8'));
  const points=yaml(await readFile(new URL(project+'points.yaml',root),'utf8'));
- assert.deepEqual(Object.keys(source.cards).sort(),points.points.filter(p=>p.preset==='place').map(point=>point.id).sort());
- assert.match(source.cards['fort-clatsop'],/images\/fort-clatsop.jpg/);
+ assert.deepEqual(Object.keys(source.cards).sort(),points.points.map(p=>p.action?.target??p.id).sort());
+ assert.equal(source.cards.pacific_08.photo,'pacific_08');
  const a=await fixture();a[4].unused='<p>Unused</p>';
  assert.throws(()=>validateContent(...a),/Card has no marker/);
 });
 
 test('map annotations validate coordinates, kinds, and marker references',async()=>{
- const a=await fixture();a[3].find(f=>f.properties.kind==='label').geometry.coordinates=[181,40];
+ const a=await annotated();a[3].find(f=>f.properties.kind==='label').geometry.coordinates=[181,40];
  assert.throws(()=>validateContent(...a),/Invalid coordinate/);
- const b=await fixture();b[1].chapters[0].anchor=[0,0];
+ const b=await annotated();b[1].chapters[0].anchor=[0,0];
  assert.throws(()=>validateContent(...b),/Chapter anchor outside overview/);
- const c=await fixture();c[3].find(f=>f.properties.kind==='label').properties.style='invalid';
+ const c=await annotated();c[3].find(f=>f.properties.kind==='label').properties.style='invalid';
  assert.throws(()=>validateContent(...c),/Invalid label/);
- const d=await fixture();d[3]=d[3].filter(f=>f.properties.kind!=='label');delete d[1].attribution;
+ const d=await annotated();d[3]=d[3].filter(f=>f.properties.kind!=='label');delete d[1].attribution;
  assert.doesNotThrow(()=>validateContent(...d));
 });
 test('sources in project.yaml compile into the existing runtime format',async()=>{
@@ -130,11 +155,11 @@ test('sources in project.yaml compile into the existing runtime format',async()=
  assert.deepEqual(Object.keys(compiled).sort(),['cards','features','map','notes','project','sources','timeline']);
  assert.equal(project.map,undefined);
  assert.equal(project.sources,undefined);
- assert.equal(map.caption,'THE WESTWARD PASSAGE');
- assert.equal(map.basemap,'natural-earth');
- assert.equal(map.source.title,'Natural Earth 1:10 million');
- assert.deepEqual(map.source.datasets,['ne_10m_land','ne_10m_lakes','ne_10m_rivers_lake_centerlines']);
- assert.equal(map.style.ocean,'#dce8e6');
+ assert.equal(map.caption,'LEWIS AND CLARK');
+ assert.equal(map.basemap,'atlas');
+ assert.equal(map.source.title,'Mapzen Terrain Tiles');
+ assert.deepEqual(map.source.datasets,['Mapzen Terrarium','Natural Earth','National Park Service']);
+ assert.equal(map.style.ocean,'#e8eadf');
  assert.deepEqual(compiled.project,project);
  assert.equal(compiled.project.map,undefined);
  assert.equal(compiled.project.sources,undefined);
@@ -146,10 +171,10 @@ test('sources in project.yaml compile into the existing runtime format',async()=
 });
 
 test('rejects ambiguous chapters and missing map references',async()=>{
- const invalid=await fixture();
+ const invalid=await annotated();
  invalid[1].chapters[0].places.push('unknown-place');
  assert.throws(()=>validateContent(...invalid),/Unknown place/);
- const duplicate=await fixture();
+ const duplicate=await annotated();
  duplicate[1].chapters[1].features.push(duplicate[1].chapters[0].features[0]);
  assert.throws(()=>validateContent(...duplicate),/belongs to more than one chapter/);
 });
@@ -235,7 +260,7 @@ test('dist contains every runtime asset without source-directory paths',async()=
   assert.doesNotMatch(inset,/<text|<circle/);
   if(map.atlas)assert.match(inset,/data:image\/webp;base64,/);
   assert.equal(features.type,'FeatureCollection');
-  assert.equal(timeline.length,metadata.category==='Read'?11:0);
+  assert.equal(timeline.length,0);
   for(const asset of [map.basemap,...[...Object.values(cards),notes].flatMap(html=>[...html.matchAll(/src="([^"]+)"/g)].map(match=>match[1]))]){
    assert.ok(asset.startsWith(`resources/projects/${id}/maps/`)||asset.startsWith(`resources/projects/${id}/images/`),`Unexpected runtime asset path: ${asset}`);
    await readFile(new URL(`dist/${asset}`,root));

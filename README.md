@@ -14,11 +14,11 @@ npm run serve
 
 Open **http://127.0.0.1:8000/** to browse projects and `/about/` for site information. The project URLs are `/lewis_and_clark_expedition/` and `/202602_big_bend/`. The former `/content/`, `/read/`, and `/hike/` routes have been retired. Use an HTTP server to load the JSON assets in browsers.
 
-The historical project uses locally bundled Leaflet, Natural Earth geography, and local media. Big Bend uses locally prepared shaded relief and vector linework. No API key or CDN is needed at runtime. Source links open the original references when clicked.
+Both projects use locally bundled Leaflet, shaded relief and vector linework. No API key or CDN is needed at runtime.
 
 ## Build and test
 
-The normal build generates historical geography from preserved shapefiles and packages the prepared hiking assets. No GIS dependencies or network access are required for a normal build.
+The normal build packages prepared geography and photographs without GIS dependencies or network access. The optional terrain preparation command skips projects with pre-rendered sparse levels.
 
 Build before running the content tests, which inspect `dist/`:
 
@@ -72,7 +72,7 @@ dist/                               Complete deployable site; built locally and 
       project.json                  Metadata, sources, map config/features, timeline, cards, notes
       thumbnail.svg                 Generated geographic card preview
       maps/basemap.geojson          Generated at build time
-      images/fort-clatsop.jpg
+      images/portage_04.jpg
 ```
 
 The build compiles both collections into the same browser format. Track files are bundled into `project.json`. The browser loads the basemap separately from the existing public `maps/` URLs. The shared page template supplies the project, home and About pages. Run `npm run build` after changes.
@@ -81,12 +81,12 @@ The build compiles both collections into the same browser format. Track files ar
 
 - `data/pages/about.md`: all About copy. Use an introductory eyebrow paragraph, one H1, then the lead paragraph and article sections. The browser app supplies layout and typography. `build-content.js` sanitizes and embeds this into `dist/about/index.html`; rebuild after copy edits. Relative links resolve from the site root, including on repository subpaths.
 - `project.yaml`: title, descriptive metadata, and one required `category: Read` or `category: Hike`. The category sets the note credits. The `id` must match the folder name and determines the project's root-level URL. Optional `region`, `published` date, `featured`, and `home` focus anchor/bounds feed the shared catalog. Set `draft: true` to exclude a project from the published site. A home anchor must lie inside its bounds. Set `home.photo` to the filename stem of a local `images/*.jpg` cover. Optional `home.title` and `home.subtitle` override only the directory captions. Each row in `data/pages/directory.yaml` lists ordered project IDs and is validated for unknown or duplicate entries.
-  Keep `sources` here as a list of titles and HTTPS URLs. The `view` section sets framing bounds, geographic extent and zoom limits. Use `subpages` for new atlas projects. The original history project still uses hash-based `chapters` with `regions` and `places`.
+  Keep source titles and HTTPS URLs in `sources`. The `view` section sets framing bounds, geographic extent and zoom limits. Each `subpages` entry references a card and lines. A badge normally opens a group overview. Set `focus: true` on the page to display its period under the badge, fit its route and show related markers.
 - `cards.yaml` holds the overview Markdown in `notes`, a `cards` mapping and optional legacy timeline `events`. A card accepts Markdown directly or a mapping with `body` (Markdown), `photo` (JPEG basename) and `alt` (required with a photo). Text-only cards work with the `marker` preset.
 - `points.yaml` holds a `points` list. Give each point an ID, preset and WGS84 `position: [longitude, latitude]`. Use a `line` ID and `position: {fraction: 0.35}` for an anchor along a track. A string label supplies `label.full`. An object also accepts `short`, `subtitle` and `rotation`. Use `zoom.min` and `zoom.max` for geographic labels. Link interactive destinations to a page using `action.target`. Card actions default to the point ID. Use `action.target` to reuse a card.
 - `lines.yaml` holds a `lines` list. Each item specifies `id`, `preset` and an inline `path` of at least two `[longitude, latitude]` pairs in travel order. Keep long paths on one line. Use `route` or `secondary-route` and set `style.color` to a palette name or quoted hex. Preserve provenance in `source` with type `recorded`, `inferred` or `schematic`. Optional `profile` samples correspond one-to-one to vertices.
 - `base/config.yaml` contains the basemap source, license, styles and optional terrain. Choose `natural-earth`, `atlas` or a local file such as `base/custom.geojson` with land, lakes and rivers. Store closed Polygon features with unique property IDs in `base/regions.geojson`. Use an empty FeatureCollection for projects without regions.
-- Keep local Markdown image paths relative to the project root, e.g. `images/fort-clatsop.jpg`. The `photo` and `poi` presets require a structured card photo and its `thumb_` JPEG. The `marker` preset displays a symbol even when its card includes a photo. The build sanitizes Markdown, checks assets and generates 480px and 840px WebP previews with Sharp. Keep the originals in the project. The browser requests an original only when a reader opens the photo viewer. The build copies terrain files without re-encoding them.
+- Keep local Markdown image paths relative to the project root, e.g. `images/pacific_08.jpg`. The `photo` and `poi` presets require a structured card photo and its `thumb_` JPEG. The `marker` preset displays a symbol even when its card includes a photo. The build sanitizes Markdown, checks assets and generates 480px and 840px WebP previews with Sharp. Keep the originals in the project. The browser requests an original only when a reader opens the photo viewer. The build copies terrain files without re-encoding them.
 
 Shared settings in `data/shared/layout/` merge in order from defaults to preset to local fields. A local change to line width preserves the other stroke properties. Set `style.outline: false` to omit a casing. Supported patterns are solid, dashed, dotted and dash-dot. Arrows are reserved for future work. Atlas scopes include `overview`, `all`, a subpage ID or a list of IDs. The photo preset infers its page from the associated track. A lower priority number wins placement ties, from 0 for primary destinations through 1 for trip markers and major geographic names, 2 for ranges and 3 for local features.
 
@@ -94,19 +94,19 @@ The content build checks schemas, coordinates, real calendar dates, duplicate ID
 
 ## Interaction
 
-Project pages open on a full-viewport overview with dated labels for a few routes and regions. Select a label or its map feature to fit the chapter and show its dated place labels. In the side layout, the history project panel shows the chapter introduction and expandable events below it. Several events can stay open together. In the bottom layout, the note initially shows the chapter introduction. The most recently selected marker replaces it with the place details in the same format. Deselecting markers returns to the previous place or the introduction. The bottom note starts at one-third of the screen. The map fits the space above the sheet. On Hike overview, day and trail pages, selecting a photo opens a floating map card without changing the story, scroll position or camera. Add an optional quoted ISO timestamp such as `capturedAt: "2026-02-21T07:34:41.836-06:00"` to a photo or POI in `points.yaml` to show the local capture time to the minute. Use **+** and **−** in the note header to switch between the default size, full height, and a header-only view. The top-right fit button and the **Back to overview** link both return from a chapter to the project-wide map and story, including **Key dates** and the shared references list. Maps support dragging, touch zoom, zoom buttons, and keyboard panning. Mouse-wheel zoom is enabled on the Hike map.
+Select a route badge to open its story and map. The expedition overview includes a complete list of stages even when the screen only has room for some badges. Numbers on event markers indicate additional entries available in the popup.
 
 The homepage links each project card to its project page and overlays a square map on each cover. The decorative world map and project markers drift left at 10 CSS pixels per second and stay still when reduced motion is enabled. The checked-in `data/shared/maps/world.webp` uses Natural Earth 1:50m cross-blended relief and 1:10m land outlines. To regenerate it after changing the projection or palette, follow the commands in `src/build/world.js`.
 
 The homepage shows History with Lewis & Clark and Bai's Journey: National Parks with Big Bend. The homepage has no footer. The logo and About link float above the project rows. References remain in the Project Note. Big Bend's three hike lines are simplified from personal AllTrails GPX activity recordings. The map reveals the 15 roadside photos and 29 trail photos as screen space permits. Short leaders connect symbols to their original coordinates. Stops that still collide reappear as the map zooms in. Photos too close to separate even at maximum zoom share a card. Select another symbol to switch photos or select the same symbol again to close the popup. Two driving routes are inferred from photo stops and National Park Service public road centerlines. The Hike map fades terrain beyond the National Park Service boundary.
 
-Chapters and places have reloadable URLs such as `/lewis_and_clark_expedition/#chapter=pacific&place=fort-clatsop`. Event links such as `/lewis_and_clark_expedition/#event=leave-clatsop` still open the corresponding place and dated event. Section and numbered reference links preserve the current project. Older home-page query and hash links redirect to the new project URLs. On GitHub Pages, directory routes use a trailing slash, and a request without it may redirect to the slash form.
+Each stage has a reloadable URL such as `/lewis_and_clark_expedition/pacific/`. The back arrow returns to the overview. On GitHub Pages directory routes use a trailing slash.
 
 ## Historical scope and provenance
 
-Historical text is summarized from the National Park Service and National Archives, with links in `project.yaml` and `cards.yaml`. The local photograph depicts a **modern Fort Clatsop reconstruction** and is credited to NPS in the notes. Map provenance is recorded in `base/config.yaml` and beside the shared shapefiles.
+Expedition stories and events follow the project notes based on *Undaunted Courage*, with linked journal entries for Ordway. Each photograph has a caption and a Wikimedia Commons source and license in `cards.yaml`. The overview includes credit for the cover.
 
-The supplied Natural Earth datasets are public domain and represent **generalized modern geography**, not the landscape in 1804. Coordinates are editorial approximations. Route segments are simplified outbound connections, not reconstructed daily tracks; the split 1806 return routes are intentionally omitted, while the return remains under **Key dates**. Regions are editorial focus areas, not Indigenous territories or historical political boundaries. Fort Mandan's original location is uncertain.
+Routes are approximate reconstructions based on NPS historic trail data and landmarks, including three separate return journeys. The relief uses modern Mapzen elevation data. Color washes and dotted outlines illustrate selected territorial claims and Indigenous homelands around 1804. These schematic areas do not establish precise borders. The prepared WebP overview and region use the bounds in `base/config.yaml`. Sparse `base/atlas/tiles/z-x-y.webp` levels follow Web Mercator tile coordinates. Vector rivers and outlines are in `base/linework.yaml`.
 
 ## GitHub Pages
 
@@ -118,7 +118,7 @@ Brand assets live in `data/shared/icons/` and are copied to `dist/resources/icon
 
 ## Map behavior
 
-`map-view.js` renders the compiled map and controls. The same point and line presets feed both collections. The reader uses chapter links while Hiking uses static subpage URLs. Neither view requires project-specific pixel offsets.
+`map-view.js` renders both collections from shared point and line presets. Both use static subpage URLs.
 
 ## Responsive layout
 

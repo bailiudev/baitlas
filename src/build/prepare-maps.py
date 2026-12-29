@@ -175,7 +175,7 @@ for config in sorted((ROOT/'data').glob('projects/*/base/config.yaml')):
     if projects and config.parents[1].name not in projects:
         continue
     spec = yaml.safe_load(config.read_text()).get('terrain')
-    if not spec:
+    if not spec or spec.get("levels"):  # Sparse terrain is supplied pre-rendered.
         continue
     out = config.parent/'atlas'
     out.mkdir(exist_ok=True)

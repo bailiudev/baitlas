@@ -89,7 +89,7 @@ export function compilePoint(raw,lines){
      Math.abs(compact.curve)>2))throw Error('Invalid compact river label for '+p.id);
   if(!p.action&&p.tolerance!==undefined&&(!Number.isInteger(p.tolerance)||p.tolerance<0||p.tolerance>256))
     throw Error('Invalid label tolerance for '+p.id);
-  if(p.icon&&!['camera','village','camp','journal','fort','confluence','trail','architecture','road','mountain','valley','plain','dot','diamond','triangle','square'].includes(p.icon.symbol))
+  if(p.icon&&!['camera','village','camp','journal','fort','falls','confluence','trail','architecture','road','mountain','valley','plain','dot','diamond','triangle','square'].includes(p.icon.symbol))
     throw Error('Unknown icon for '+p.id);
   if(p.label?.short!==undefined&&(typeof p.label.short!=='string'||!p.label.short.trim()))throw Error('Invalid short label for '+p.id);
   if(p.connector?.enabled===false)p.connector=false;
@@ -261,7 +261,7 @@ export async function readProject(dir){
     const period=page.period??(date?new Date(date).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}):p.label.subtitle);
     if(p.preset==='badge'){
       const badge=dayLabels.find(b=>b.target===id);
-      Object.assign(badge,{title,card,period,features:page.lines});
+      Object.assign(badge,{title,card,period,features:page.lines,focus:page.focus===true});
       continue;
     }
     const subtitle=page.subtitle??p.label.subtitle;

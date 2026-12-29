@@ -1,6 +1,7 @@
 // M3 pictograms share the route ink and a narrow, opaque paper edge.
 const shapes = {
   Village: 'M-7 0L-3-4 1 0H0V5H-6V0ZM1-1L4-4 7-1H6V4H2V-1Z',
+  Falls: 'M-7-5H2Q6-5 6-1V5H4V-1Q4-3 2-3H-7ZM-7-2H0Q3-2 3 1V6H1V1Q1 0 0 0H-7ZM-7 1H-2Q0 1 0 3V5H-2V3H-7Z',
   Fort: 'M-6-5H-3V-2H-1.5V-5H1.5V-2H3V-5H6V5H1.5V1H-1.5V5H-6Z',
   Camp: 'M-6 5L-1-3 -2.5-5 0-4 2.5-5 1-3 6 5ZM-2 4H2L0 0Z',
   Journal: 'M-6-5Q-3-6 0-4Q3-6 6-5V5Q3 4 0 6Q-3 4-6 5ZM-.5-3H.5V4H-.5Z',

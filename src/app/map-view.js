@@ -13,7 +13,7 @@ const RoadLine=L.Polyline.extend({
   _projectLatlngs(points,rings,bounds){
     const origin=this._map.getPixelOrigin();
     const line=points.map(p=>this._map.project(p).subtract(origin));
-    const ring=offsetLane(line,this.options.offset).map(({x,y})=>{
+    const ring=offsetLane(this.options.simplify?L.LineUtil.simplify(line,.65):line,this.options.offset).map(({x,y})=>{
       const p=L.point(x,y);
       bounds.extend(p);
       return p;
@@ -73,7 +73,8 @@ export function createMap(element,data,{onChapter,onPhoto}) {
     return hikingRouteStyle(p,muted);
   };
   const areas=L.layerGroup().addTo(map);
-  const isDrive=f=>atlas && config.subpages && f.properties.mode==='secondary-route' && f.geometry.type==='LineString';
+  const parallel=new Set(atlas?.dayLabels?.filter(page=>page.focus).flatMap(page=>page.features));
+  const isDrive=f=>atlas && config.subpages && (f.properties.mode==='secondary-route'||parallel.has(f.properties.id)) && f.geometry.type==='LineString';
   const projectMax=coords=>map.project(latLng(coords),zoom.max);
   const roads=driveSections(features.features.filter(isDrive)).map(({path,routes})=>({
     path,routes,projected:path.map(projectMax)
@@ -118,7 +119,7 @@ export function createMap(element,data,{onChapter,onPhoto}) {
     // Draw higher priority tracks last. Preserve author order within each tier.
     const ordered=[...features.features].sort((a,b)=>priority(b)-priority(a));
     const roadLine=(path,style,offset=0)=>new RoadLine(path.map(latLng),{
-      ...style,offset,renderer:areaRenderer,interactive:false,smoothFactor:0
+      ...style,offset,simplify:parallel.size>0,renderer:areaRenderer,interactive:false,smoothFactor:0
     }).addTo(areas);
     // One casing keeps the separators continuous even where parallel lanes bend.
     for(const {path,routes} of roads){
@@ -208,7 +209,7 @@ export function createMap(element,data,{onChapter,onPhoto}) {
     }
     return L.divIcon({
       className:'drive-dot',iconSize:[22,22],iconAnchor:[11,11],
-      html:`<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" color="${h(color)}">${leader}${tripSymbol(p.icon.symbol,p.icon.size)}</svg>`
+      html:`<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" color="${h(color)}">${leader}${tripSymbol(p.icon.symbol,p.icon.size)}</svg>${extra?`<b class="event-count" style="background:${h(color)}">${extra+1}</b>`:''}`
     });
   }
   const photoMinZoom=config.photoMinZoom??14;
@@ -242,13 +243,15 @@ export function createMap(element,data,{onChapter,onPhoto}) {
     }).map((stop,rank)=>{
       const p=featureById.get(stop.id).properties;
       return {id:stop.id,priority:p.priority,route:p.route??p.trail,
-        icon:true,photo:true,rank,thumbnail:p.symbolOnly?null:thumbnail,...scaled(stop)};
+        icon:true,photo:true,groupable:p.symbolOnly&&!!data.trail,rank,thumbnail:p.symbolOnly?null:thumbnail,...scaled(stop)};
     });
+    // Collision checks only need subpixel accuracy, even on continental tracks.
+    const screenPath=path=>L.LineUtil.simplify(path.map(scaled),.6);
     const screenRoads=roads.map(road=>{
-      const path=road.projected.map(scaled);
+      const path=parallel.size?screenPath(road.projected):road.projected.map(scaled);
       return {path,lanes:road.lanes.map(lane=>({...lane,path:offsetLane(path,lane.offset)}))};
     });
-    return {points:candidates,roads:screenRoads,routes:new Map([...routes].map(([id,path])=>[id,path.map(scaled)]))};
+    return {points:candidates,roads:screenRoads,routes:new Map([...routes].map(([id,path])=>[id,parallel.has(id)||data.trail?.focus?screenPath(path):path.map(scaled)]))};
   }
   function renderPhotos(layout){
     photoLayer.addTo(map);

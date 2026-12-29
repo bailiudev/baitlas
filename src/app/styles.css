@@ -288,6 +288,11 @@ body[data-page="home"] main{max-width:none;padding:0}
   font:600 var(--map-day)/15px Inter,Arial,sans-serif;color:white;background:var(--day-color);
   padding:var(--map-dayY,2px) var(--map-dayX,6px);border:1px solid white;border-radius:var(--map-dayRadius,5px);
 }
+.day-label small{display:block;font-size:.78em;line-height:1.25;font-weight:500}
+.day-label:has(small){text-align:center;padding-block:4px}
+.event-count{position:absolute;top:-6px;right:-6px;color:white;font:600 10px/14px Inter,sans-serif;text-align:center;min-width:14px;border:1px solid white;border-radius:50%}
+.trip-index a{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:5px 0}
+.trip-index small{flex:none;font-size:.75em}
 a.day-label{pointer-events:auto;text-decoration:none;cursor:pointer}
 a.day-label:is(.pointer-hover :hover,:active,:focus-visible){background:var(--atlas-interactiveHover);outline:none}
 .atlas-chapters circle{fill:rgb(var(--marker-rgb));stroke:var(--atlas-paper);stroke-width:1.5}

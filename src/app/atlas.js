@@ -68,6 +68,12 @@ export function addAtlas(map,data,renderer){
   const contours=terrainLayer('contours-detail.webp',[[south,west],[north,east]],'atlas-contours');
   const active=new Map();
   const cells=[];
+  // Sparse Web Mercator tiles refine the overview only where data exists.
+  const levels=data.map.atlas.tiles;
+  if(levels)for(const [z,x,y] of levels){
+    const corner=(x,y)=>map.unproject([x*256,y*256],z);
+    cells.push({z,id:`tiles/${z}-${x}-${y}`,bounds:L.latLngBounds(corner(x,y),corner(x+1,y+1))});
+  }
   let coverage;
   if(grid){
     const {bounds:[left,bottom,right,top],cols,rows}=grid;
@@ -108,6 +114,18 @@ export function addAtlas(map,data,renderer){
   }
   function updateTerrain(){
     const zoom=map.getZoom();
+    if(levels){
+      const view=map.getBounds();
+      for(const {id,bounds,z} of cells){
+        if(zoom>=z-1&&bounds.overlaps(view)){
+          if(!active.has(id))active.set(id,terrainLayer(id+'.webp',bounds,'atlas-tile').setZIndex(z).addTo(map));
+        }else if(active.has(id)){
+          active.get(id).remove();
+          active.delete(id);
+        }
+      }
+      return;
+    }
     // Interpolate between half-zoom stops, including quarter steps and pinch zoom.
     const stops=[0,.15,.4,.7,1];
     const position=Math.max(0,Math.min(4,(zoom-11.5)*2));
@@ -130,7 +148,7 @@ export function addAtlas(map,data,renderer){
   }
   map.on('moveend',updateTerrain);
   function relief(){
-    const level=map.getZoom()>=11?'detail':'overview';
+    const level=!levels&&map.getZoom()>=11?'detail':'overview';
     images[level]??=L.imageOverlay(versionedAsset(`resources/projects/${data.project.id}/maps/atlas/${level}.webp`),
       [[south,west],[north,east]],{pane:'atlas-relief',alt:'',className:'atlas-core'});
     images[level].addTo(map).bringToFront();
@@ -141,6 +159,8 @@ export function addAtlas(map,data,renderer){
       renderer,interactive:false,filter:f=>f.properties.kind===kind
     }).addTo(map);
   }
+  L.geoJSON(data.basemap,{renderer,interactive:false,filter:f=>f.properties.kind==='homeland',
+    style:{color:colors.boundary,weight:1.1,dashArray:'3 5',opacity:.5,fill:false}}).addTo(map);
   const wash=data.basemap.riverWash;
   const river=wash && riverOverlay(map,wash,[[south,west],[north,east]],colors);
   const names=labels.map((label,index)=>{
