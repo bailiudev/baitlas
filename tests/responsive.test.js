@@ -32,6 +32,14 @@ test('trail thumbnails interpolate by short edge without shrinking the hit targe
   }
 });
 
+test('regional river strokes scale smoothly with the shorter canvas edge',()=>{
+  const scale=(w,h)=>mapMetrics(w,h,hiking.shortEdge,hiking.linework).regionalRiverScale;
+  for(const [edge,expected] of [[320,.5],[360,.5],[564,.66],[768,.82],[924,.91],[1080,1],[1440,1]]){
+    assert.ok(Math.abs(scale(edge,1600)-expected)<1e-8);
+    assert.equal(scale(edge,1600),scale(1600,edge));
+  }
+});
+
 test('hiking labels and strokes use the same three reference sizes',()=>{
   const {shortEdge:stops,labels,routes}=hiking;
   assert.deepEqual(stops,[360,768,1080]);

@@ -1,5 +1,7 @@
 import L from 'leaflet';
 import {escapeHTML,versionedAsset} from './project-loader.js';
+import {mapMetrics} from './responsive.js';
+import responsive from '../../data/shared/layout/responsive.yaml';
 
 // A quadratic baseline in em units follows the general bend without making
 // letter spacing depend on the map zoom or every small turn of the river.
@@ -179,6 +181,13 @@ export function addAtlas(map,data,renderer){
     const marker=L.marker([lat,lon],{interactive:false,keyboard:false,pane:'shadowPane',icon:regular});
     return {marker,regular,small};
   });
+  function drawRegionalRivers(){
+    const {x,y}=map.getSize();
+    const {shortEdge,linework:widths}=responsive.hiking;
+    const {regionalRiverScale}=mapMetrics(x,y,shortEdge,widths);
+    const width=Math.min(10,Math.max(1.4,2.65*2**(map.getZoom()-10.5)));
+    linework.regionalRiver.setStyle({color:colors.riverEdge,weight:width*regionalRiverScale,opacity:.95});
+  }
   function draw(){
     if(!data.trail)relief();
     updateTerrain();
@@ -191,7 +200,7 @@ export function addAtlas(map,data,renderer){
     const overview=river ? Math.min(1,Math.max(0,12-zoom)) : 0;
     if(overview) river.setOpacity(overview).addTo(map);
     else river?.remove();
-    linework.regionalRiver.setStyle({color:colors.riverEdge,weight:Math.min(10,Math.max(1.4,2.65*2**(zoom-10.5))),opacity:.95});
+    drawRegionalRivers();
     linework.river.setStyle({color:river?colors.riverEdge:colors.river,
       weight:Math.min(10,Math.max(2.5,zoom-6)),opacity:.92*(1-overview)});
     drawNames();
@@ -219,6 +228,7 @@ export function addAtlas(map,data,renderer){
     map.on('unload',()=>cancelAnimationFrame(reliefFrame));
   }
   map.on('moveend resize',drawNames);
+  map.on('resize',drawRegionalRivers);
   map.on('zoomend',draw);
   map.whenReady(draw);
 }
