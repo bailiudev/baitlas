@@ -1,13 +1,25 @@
 notes: |-
-  The Lewis and Clark Expedition (Corps of Discovery) was a U.S. journey from May 14, 1804, to September 23, 1806, led by Meriwether Lewis and William Clark to map the 1803 Louisiana Purchase, reach the Pacific Ocean, and search for a practical water route across North America.
+  Fifteen months after setting out up the Missouri, Meriwether Lewis reaches a stream so small he can stand with one foot on either bank. It is August 1805. He has followed the river almost to its source.
 
-  Routes and event locations are approximate. The washes show generalized territorial claims around 1804, not control of the land. Dotted outlines suggest selected Indigenous homelands. These areas overlapped and changed over time and by season.
+  ![The Upper Missouri River winding between the bluffs of the Missouri Breaks in Montana](images/portage_04.jpg)
 
-  Route adapted from the [National Park Service](<https://irma.nps.gov/DataStore/Reference/Profile/2309966>). Relief adapted from [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) using USGS data. Water and coastlines from [Natural Earth](https://www.naturalearthdata.com/).
+  Back at Camp Dubois in May 1804, William Clark had set out with three boats. On still days the men walked along the bank, leaning into a rope to drag the keelboat against the current. With a good wind they could raise a sail and let the riverbanks slip past.
 
-  Territorial boundaries simplified from [Golbez’s March–October 1804 map](https://commons.wikimedia.org/wiki/File:United_States_1804-03-1804-10.png) · [CC BY 2.5](https://creativecommons.org/licenses/by/2.5/). The map omits most land beyond the present-day contiguous United States.
+  The farther they went, the more the captains depended on people who knew what lay around the next bend. At the Mandan and Hidatsa villages, they heard about a great waterfall upriver. Months later, when the river forked and the company disagreed about which branch to follow, the sound of those falls would tell them whether they had chosen well.
 
-  Cover photograph · [Upper Missouri Breaks NM (8915002992) — Bob Wick, Bureau of Land Management](<https://commons.wikimedia.org/wiki/File:Upper_Missouri_Breaks_NM_(8915002992).jpg>) · Public domain
+  ![Snow along the ridges of the Bitterroot Mountains near Florence, Montana](images/continental_divide_08.jpg)
+
+  At Lemhi Pass, Lewis climbs the last stretch above the little stream. He hopes to see a river valley leading down toward the Pacific. Instead, one snowcapped range rises behind another. The canoes will have to stay behind.
+
+  Sacagawea has already recognized a landmark in the valley below. Now the captains ask her to interpret as they negotiate with the Shoshone for horses. She recognizes their leader, Cameahwait. He is her brother. The two embrace before the talk turns back to horses.
+
+  The horses carry the company into the Bitterroots. Snow hides the trail. By the time Clark reaches Weippe Prairie, his men have gone hungry for days. Nez Perce families offer dried salmon and camas roots. The sudden change of diet makes many of the men ill. They rest, hollow out logs for a new fleet of canoes, and finally have the current on their side.
+
+  ![The Columbia River meets the Pacific at Cape Disappointment](images/pacific_07.jpg)
+
+  On November 7, Clark thinks he can see the ocean. He is still on the Columbia. Here the river is wide enough for a headwind to raise waves that could sink a canoe.
+
+  The following spring they turn the boats around. On the way home the captains split up, following different rivers across the plains. For five days in August, two parties travel down the Missouri, one trying to catch the other. On September 23, 1806, they reach St. Louis together.
 cards:
   preparation:
     body: |-
@@ -338,8 +350,8 @@ cards:
       Lewis climbs above the river and picks out a few white peaks on the western horizon. He has been looking for the Rockies for months. Within minutes his delight gives way to a calculation of how hard it will be to get the whole company across.
 
       *The Upper Missouri River Breaks. Regional view of the terrain Lewis climbed, not his exact lookout.*
-
-      [Upper Missouri Breaks NM (8915002992) — Bob Wick, Bureau of Land Management](<https://commons.wikimedia.org/wiki/File:Upper_Missouri_Breaks_NM_(8915002992).jpg>) · Public domain
+    credit: |-
+      [Upper Missouri River Breaks — Bob Wick, Bureau of Land Management](<https://commons.wikimedia.org/wiki/File:Upper_Missouri_Breaks_NM_(8915002992).jpg>) · Public domain
   portage_05:
     photo: portage_05
     alt: The Marias at Moffat Bridge, upstream of the junction. A view of the northern branch.
@@ -488,8 +500,8 @@ cards:
       After following the wrong ridge, the party climbs back toward the trail through fallen timber. Snow shaken from the branches soaks the riders. With game scarce, they kill colts for food. Clark soon rides ahead with six hunters to find help.
 
       *Bitterroot Mountains seen near Florence, Montana. Regional view of the range, not the Wendover Ridge campsite.*
-
-      [Npnht-bitterroot-mountains-near-florence-mt-05092012-rogermpeterson (7351628564) — Roger Peterson, U.S. Forest Service, Northern Region](<https://commons.wikimedia.org/wiki/File:Npnht-bitterroot-mountains-near-florence-mt-05092012-rogermpeterson_(7351628564).jpg>) · Public domain
+    credit: |-
+      [Bitterroot Mountains near Florence, Montana — Roger Peterson, U.S. Forest Service, Northern Region](<https://commons.wikimedia.org/wiki/File:Npnht-bitterroot-mountains-near-florence-mt-05092012-rogermpeterson_(7351628564).jpg>) · Public domain
   continental_divide_09:
     photo: continental_divide_09
     alt: Camas in bloom at Weippe Prairie. The expedition reached the prairie in autumn, after the bloom.
@@ -594,8 +606,8 @@ cards:
       Clark records the company’s views on where to winter, including those of York and Sacagawea. Food matters more than shelter alone. Reports of elk south of the Columbia persuade the captains to cross the estuary and look for a site.
 
       *Aerial view of the cape and estuary. Regional context for the choice of winter quarters at Station Camp.*
-
-      [USCG Cape Disappointment1 — United States Coast Guard, photographer not specified](<https://commons.wikimedia.org/wiki/File:USCG_Cape_Disappointment1.jpg>) · Public domain
+    credit: |-
+      [Cape Disappointment — United States Coast Guard, photographer not specified](<https://commons.wikimedia.org/wiki/File:USCG_Cape_Disappointment1.jpg>) · Public domain
   pacific_08:
     photo: pacific_08
     alt: Reconstructed Fort Clatsop, Oregon.

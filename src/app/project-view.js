@@ -44,7 +44,7 @@ export function renderProject(container,data) {
   const parentURL=new URL(project.id+'/',document.baseURI);
   const subpage=data.trail||data.day;
   root.addEventListener('click',event=>{
-    const link=event.target.closest('a.day-label,.trip-index a');
+    const link=event.target.closest('a.day-label');
     if(link)track('chapter_select',{chapter_id:link.pathname.split('/').filter(Boolean).at(-1)});
   });
   overviewLink.href=subpage?parentURL:overviewPath;
@@ -106,7 +106,7 @@ export function renderProject(container,data) {
   const popup=trip?createMarkerPopup(root,map,byId,cards):null;
   const chart=projectNote.querySelector('.trail-profile');
   const profile=chart&&createProfile(chart,map.map,features.features.find(f=>f.properties.id===data.trail.features[0]));
-  const footer=createAtlasFooter(root,data,refreshMap,()=>labels.place());
+  const footer=createAtlasFooter(root,data,refreshMap);
   let footerSpace=0;
   const labels=createMapLabels(labelLayer,map.map,focusRect,(kind,id)=>{
     if(kind==='chapter') selectChapter(id);
@@ -124,7 +124,7 @@ export function renderProject(container,data) {
     const bottom=layoutMode==='stack'?panel.top-bounds.top-10:bounds.height-Math.max(22,inset('bottom'));
     const overlays=[root.querySelector('.leaflet-control-zoom')];
     if(layoutMode==='side'&&sheetMode==='hidden') overlays.push(notePanel);
-    overlays.push(...root.querySelectorAll('#map-credits,.terrain-item,.legend-open,.credits-toggle,.leaflet-control-attribution,.leaflet-control-scale'));
+    overlays.push(...root.querySelectorAll('.terrain-item,.legend-open,.credits-toggle,.leaflet-control-attribution,.leaflet-control-scale'));
     const obstacles=overlays.filter(el=>el.getClientRects().length).map(el=>{
       const box=el.getBoundingClientRect();
       return {left:box.left-bounds.left,top:box.top-bounds.top,right:box.right-bounds.left,bottom:box.bottom-bounds.top};

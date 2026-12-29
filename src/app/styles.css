@@ -314,8 +314,6 @@ body[data-page="home"] main{max-width:none;padding:0}
   .day-label .stage-number{top:2px;left:4px;width:11px;height:11px;font-size:9px;line-height:11px}
 }
 .event-count{position:absolute;top:-6px;right:-6px;color:white;font:600 10px/14px Inter,sans-serif;text-align:center;min-width:14px;border:1px solid white;border-radius:50%}
-.trip-index a{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:5px 0}
-.trip-index small{flex:none;font-size:.75em}
 a.day-label{pointer-events:auto;text-decoration:none;cursor:pointer}
 a.day-label:not(:has(small)):is(.pointer-hover :hover,:active,:focus-visible){background:var(--atlas-interactiveHover);outline:none}
 .atlas-chapters circle{fill:rgb(var(--marker-rgb));stroke:var(--atlas-paper);stroke-width:1.5}
@@ -373,6 +371,19 @@ a.day-label:not(:has(small)):is(.pointer-hover :hover,:active,:focus-visible){ba
   }
 }
 .map-error{position:absolute;top:70px;left:16px;z-index:800;background:var(--canvas-surface);padding:10px}
+.story-photo{position:relative;margin:0 0 14px}
+.photo-view .story-photo{margin:0;width:min(100%,calc(100dvh * var(--photo-ratio)))}
+.photo-credit{position:absolute;inset:auto 0 0;color:#fff;font:400 12px/1.45 Inter,Arial,sans-serif}
+.photo-credit summary{position:absolute;right:0;bottom:0;width:44px;height:44px;display:grid;place-items:center;cursor:pointer;list-style:none}
+.photo-credit summary::-webkit-details-marker{display:none}
+.photo-credit summary span{
+  display:grid;place-items:center;width:19px;height:19px;border:1px solid white;
+  background:#17251ece;border-radius:50%;font:600 13px/1 Georgia,serif
+}
+.photo-credit div{position:absolute;bottom:6px;right:42px;max-width:calc(100% - 50px);width:max-content;
+  background:#17251ef2;border-radius:5px;padding:8px 10px;overflow-wrap:anywhere}
+.photo-credit div p{margin:0;max-width:38ch;font:inherit;color:inherit}
+.photo-credit div a{color:inherit;text-decoration:underline}
 .photo-open{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in}
 .photo-open img{display:block;max-width:100%;height:auto}
 .photo-view{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent}

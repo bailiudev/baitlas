@@ -11,12 +11,6 @@ export function projectPage({project,map,notes,cards},trail){
   const title=trail?.title??project.title;
   const storyTitle=(trail??map).storyTitle||title;
   if(trail)notes=cards[trail.card];
-  const pages=map.atlas?.dayLabels?.filter(page=>page.focus);
-  if(!trail&&pages?.length){
-    const links=[...pages].sort((a,b)=>a.number-b.number).map(page=>`<a href="${h(project.id)}/${h(page.target)}/"><span>${page.number?page.number+'. ':''}${h(page.title)}</span><small>${h(page.period)}</small></a>`);
-    const intro=notes.match(/<\/p>/i)?.index+4||notes.length;
-    notes=notes.slice(0,intro)+`<nav class="trip-index" aria-label="Journey stages">${links.join('')}</nav>`+notes.slice(intro);
-  }
   if(trail?.period&&!trail.profile)notes=`<p class="chapter-period">${h(trail.period)}</p>`+notes;
   if(trail?.profile){
     notes=`<div class="trail-profile" data-samples="${h(JSON.stringify(trail.profile))}" data-stats="${h(trail.trailStats)}">

@@ -174,10 +174,10 @@ export async function readProject(dir){
       redirects.set(alias,id);
     }
   }
-  const cards=Object.create(null),photos=new Map();
+  const cards=Object.create(null),photos=new Map(),credits=new Map();
   for(const [id,entry] of Object.entries(content.cards)){
     const card=typeof entry==='string'?{body:entry}:entry;
-    if(!/^[a-z0-9_-]+$/.test(id)||!object(card)||Object.keys(card).some(k=>!['body','photo','alt'].includes(k))||
+    if(!/^[a-z0-9_-]+$/.test(id)||!object(card)||Object.keys(card).some(k=>!['body','photo','alt','credit'].includes(k))||
        (card.body!==undefined&&typeof card.body!=='string')||(!card.photo&&!card.body?.trim()))throw Error('Invalid card '+id);
     let html='';
     if(card.photo!==undefined){
@@ -186,7 +186,13 @@ export async function readProject(dir){
       photos.set(id,image);
       html='<p><img src="resources/projects/'+project.id+'/'+image+'" alt="'+escapeHTML(card.alt)+'" loading="lazy" /></p>\n';
     }
-    cards[id]=html+markdown(card.body??'',project.id);
+    let credit='';
+    if(card.credit!==undefined){
+      if(!card.photo||typeof card.credit!=='string'||!card.credit.trim())throw Error('Invalid photo credit '+id);
+      credit=markdown(card.credit);
+      credits.set('resources/projects/'+project.id+'/'+photos.get(id),credit);
+    }
+    cards[id]=html+markdown(card.body??'',project.id)+credit;
   }
   const routes=lineFile.lines.map(compileLine);
   const profiles=new Map();
@@ -296,7 +302,16 @@ export async function readProject(dir){
       features:[...page.lines,...(page.regions??[])],places:subpages?[p.id]:page.places});
   }
   if(detailPages.length)map.chapters=detailPages;
+  // Standalone story images share their event card's attribution.
+  const notes=markdown(content.notes,project.id).replace(/<p>(<img src="([^"]+)"[^>]*>)<\/p>/g,(original,image,src)=>{
+    const credit=credits.get(src);
+    if(!credit)return original;
+    return `<figure class="story-photo">${image}<details class="photo-credit">
+      <summary aria-label="Photo credit"><span aria-hidden="true">i</span></summary>
+      <div>${credit}</div>
+    </details></figure>`;
+  });
   const sharedRoad={gap:lineStyles.shared.gap,gapColor:color(lineStyles.shared.gapColor)};
   return {project,map,terrain,redirects,labels,dayLabels,profiles,colors,sharedRoad,features:[...features,...routes,...areas],cards,
-    notes:markdown(content.notes,project.id),sources:{sources},timeline:{events:content.events??[]}};
+    notes,sources:{sources},timeline:{events:content.events??[]}};
 }

@@ -2,7 +2,7 @@ import {escapeHTML as h} from './project-loader.js';
 import {closeIcon} from './toolbar-icon.js';
 import './atlas-footer.css';
 
-function creditPanel(credits){
+function creditPanel(credits,note){
   const layers=new Map();
   for(const {mapCredit:{layer,label},url,title} of credits){
     if(!layers.has(layer))layers.set(layer,[]);
@@ -14,13 +14,14 @@ function creditPanel(credits){
       <button aria-label="Close map credits">${closeIcon}</button>
       <h2>Data sources</h2>
       <div class="credits-body">
+        ${note?`<p>${h(note)}</p>`:''}
         <dl>${[...layers].map(([layer,links])=>`<dt>${h(layer)}</dt><dd>${links.join('')}</dd>`).join('')}</dl>
         ${notices.length?`<h2>Copyright</h2>${notices.map(text=>`<small>${h(text)}</small>`).join('')}`:''}
       </div>
     </section>`;
 }
 
-export function createAtlasFooter(root,{map:{atlas},sources},refresh,relayout){
+export function createAtlasFooter(root,{map:{atlas,source},sources},refresh){
   const {colors,legend=[]}=atlas??{};
   const credits=sources.filter(source=>source.mapCredit)
     .sort((a,b)=>(a.mapCredit.order??Infinity)-(b.mapCredit.order??Infinity));
@@ -42,7 +43,7 @@ export function createAtlasFooter(root,{map:{atlas},sources},refresh,relayout){
         ${index===legend.length-1?'<button class="legend-close" aria-label="Collapse legend" aria-expanded="true"></button>':''}
       </span>`).join('')}
     </div>`:'';
-  footer.innerHTML=legendMarkup+(credits.length?creditPanel(credits):'');
+  footer.innerHTML=legendMarkup+(credits.length?creditPanel(credits,source?.note):'');
   root.append(footer);
   const key=footer.querySelector('#terrain-key');
   const open=footer.querySelector('.legend-open');
@@ -61,7 +62,6 @@ export function createAtlasFooter(root,{map:{atlas},sources},refresh,relayout){
     if(!panel)return;
     panel.hidden=!show;
     info.setAttribute('aria-expanded',String(show));
-    relayout();
     if(focus)(show?panel.querySelector('button'):info).focus({preventScroll:true});
   }
   if(info){

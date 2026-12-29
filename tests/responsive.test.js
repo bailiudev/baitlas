@@ -5,7 +5,7 @@ import {yaml} from '../src/build/content-utils.js';
 import {mapMetrics,panelLayout,routeFrame,trailThumbnail,thumbnailFan} from '../src/app/responsive.js';
 
 const settings=async name=>yaml(await readFile(new URL('../data/shared/layout/'+name+'.yaml',import.meta.url),'utf8'));
-const {shortEdge,panel,hiking}=await settings('responsive');
+const {shortEdge,panel,hiking,regional}=await settings('responsive');
 const type=await settings('typography');
 
 test('all map metrics clamp and interpolate independently of orientation',()=>{
@@ -32,11 +32,13 @@ test('trail thumbnails interpolate by short edge without shrinking the hit targe
   }
 });
 
-test('regional river strokes scale smoothly with the shorter canvas edge',()=>{
-  const scale=(w,h)=>mapMetrics(w,h,hiking.shortEdge,hiking.linework).regionalRiverScale;
-  for(const [edge,expected] of [[320,.5],[360,.5],[564,.66],[768,.82],[924,.91],[1080,1],[1440,1]]){
-    assert.ok(Math.abs(scale(edge,1600)-expected)<1e-8);
-    assert.equal(scale(edge,1600),scale(1600,edge));
+test('regional river and homeland strokes use the shorter canvas edge',()=>{
+  const widths=(w,h)=>mapMetrics(w,h,regional.shortEdge,regional.linework);
+  for(const [edge,river,homeland] of [[320,.3,.3],[390,.3,.3],[579,.725,.55],[768,1.15,.8],[1080,1.4,1.1],[1440,1.4,1.1]]){
+    const values=widths(edge,1600);
+    assert.ok(Math.abs(values.river-river)<1e-8);
+    assert.ok(Math.abs(values.homeland-homeland)<1e-8);
+    assert.deepEqual(values,widths(1600,edge));
   }
 });
 

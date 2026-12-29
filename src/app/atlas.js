@@ -161,8 +161,8 @@ export function addAtlas(map,data,renderer){
       renderer,interactive:false,filter:f=>f.properties.kind===kind
     }).addTo(map);
   }
-  L.geoJSON(data.basemap,{renderer,interactive:false,filter:f=>f.properties.kind==='homeland',
-    style:{color:colors.boundary,weight:1.1,dashArray:'3 5',opacity:.5,fill:false}}).addTo(map);
+  const homelands=L.geoJSON(data.basemap,{renderer,interactive:false,filter:f=>f.properties.kind==='homeland',
+    style:{color:colors.boundary,dashArray:'3 5',opacity:.5,fill:false}}).addTo(map);
   const wash=data.basemap.riverWash;
   const river=wash && riverOverlay(map,wash,[[south,west],[north,east]],colors);
   const names=labels.map((label,index)=>{
@@ -181,12 +181,14 @@ export function addAtlas(map,data,renderer){
     const marker=L.marker([lat,lon],{interactive:false,keyboard:false,pane:'shadowPane',icon:regular});
     return {marker,regular,small};
   });
-  function drawRegionalRivers(){
+  function drawRegionalLinework(){
     const {x,y}=map.getSize();
-    const {shortEdge,linework:widths}=responsive.hiking;
-    const {regionalRiverScale}=mapMetrics(x,y,shortEdge,widths);
-    const width=Math.min(10,Math.max(1.4,2.65*2**(map.getZoom()-10.5)));
-    linework.regionalRiver.setStyle({color:colors.riverEdge,weight:width*regionalRiverScale,opacity:.95});
+    const {shortEdge,linework:widths}=responsive.regional;
+    const weights=mapMetrics(x,y,shortEdge,widths);
+    const detail=2.65*2**(map.getZoom()-10.5);
+    const weight=Math.min(10,Math.max(weights.river,detail));
+    linework.regionalRiver.setStyle({color:colors.riverEdge,weight,opacity:.95});
+    homelands.setStyle({weight:weights.homeland});
   }
   function draw(){
     if(!data.trail)relief();
@@ -200,7 +202,7 @@ export function addAtlas(map,data,renderer){
     const overview=river ? Math.min(1,Math.max(0,12-zoom)) : 0;
     if(overview) river.setOpacity(overview).addTo(map);
     else river?.remove();
-    drawRegionalRivers();
+    drawRegionalLinework();
     linework.river.setStyle({color:river?colors.riverEdge:colors.river,
       weight:Math.min(10,Math.max(2.5,zoom-6)),opacity:.92*(1-overview)});
     drawNames();
@@ -228,7 +230,7 @@ export function addAtlas(map,data,renderer){
     map.on('unload',()=>cancelAnimationFrame(reliefFrame));
   }
   map.on('moveend resize',drawNames);
-  map.on('resize',drawRegionalRivers);
+  map.on('resize',drawRegionalLinework);
   map.on('zoomend',draw);
   map.whenReady(draw);
 }

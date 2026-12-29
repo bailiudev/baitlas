@@ -5,7 +5,7 @@ source:
   license: USGS public domain, Mapzen attribution
   datasets: [Mapzen Terrarium, Natural Earth, National Park Service]
   location: base/atlas/
-  note: Approximate historic routes and areas. Relief depicts present-day topography.
+  note: Routes and event locations are approximate. Relief depicts present-day topography. Colors show territorial claims around 1804. Dashed lines suggest selected Indigenous homelands, which overlapped and changed over time and by season. The map omits most land beyond the present-day contiguous United States.
 style:
   ocean: exteriorPaper
   land:

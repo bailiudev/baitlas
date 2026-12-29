@@ -22,7 +22,7 @@ test('production queues a single config and explicit interactions even if GA is 
   await page.locator('.note-collapse').click();
   await page.locator('.note-expand').click();
   // An ordinary link opens a new document, so observe the click before navigation.
-  const link=page.locator('.trip-index a[href$="/up_missouri/"]');
+  const link=page.locator('a.day-label[href$="/up_missouri/"]');
   await link.evaluate(el=>el.addEventListener('click',event=>event.preventDefault(),{once:true}));
   await link.click();
   expect(tags).toEqual(['https://www.googletagmanager.com/gtag/js?id=G-4EYYB4PNC5']);

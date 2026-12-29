@@ -11,11 +11,9 @@ shortEdge: [360, 1080]
 # Each row lists values at 360 / 768 / 1080 px. Between adjacent stops the
 # browser interpolates linearly. These are reference sizes, not device types.
 # Example at a 900 px short edge: hike = 3.5 + (900-768)/(1080-768) * 0.25.
-# To add a stop, insert a value in every row of labels, linework and routes.
+# To add a stop, insert a value in every row of labels and routes.
 hiking:
   shortEdge: [360, 768, 1080]
-  linework:
-    regionalRiverScale: [0.5, 0.82, 1]  # Multiplier for the river stroke at each zoom
   labels:
     # Override only these typography.yaml metrics. Trail names and stats use
     # their measured dimensions for placement and compact label fallback.
@@ -46,6 +44,13 @@ hiking:
     outline: [0.6, 0.7, 0.8]     # Outer white casing on EACH side
     gap: [0.6, 0.7, 0.8]         # Single white separator between adjacent lanes
     hoverOutline: [1.3, 1.5, 1.7] # Replaces outline on each side of a hovered hike
+
+# Regional overview stroke widths in CSS pixels.
+regional:
+  shortEdge: [390, 768, 1080]
+  linework:
+    river: [0.3, 1.15, 1.4]
+    homeland: [0.3, 0.8, 1.1]
 
 # Story placement uses available width and the projected map aspect ratio.
 # fraction and sheetFraction are proportions, not pixel measurements.

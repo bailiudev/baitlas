@@ -1,4 +1,17 @@
 export function enablePhotos(container){
+  document.addEventListener('pointerdown',event=>{
+    for(const panel of document.querySelectorAll('.photo-credit[open]')){
+      if(!panel.contains(event.target))panel.open=false;
+    }
+  });
+  document.addEventListener('keydown',event=>{
+    if(event.key!=='Escape')return;
+    const panel=document.querySelector('.photo-credit[open]');
+    if(!panel)return;
+    event.preventDefault();
+    panel.open=false;
+    panel.querySelector('summary').focus({preventScroll:true});
+  });
   container.addEventListener('click',event=>{
     const trigger=event.target.closest('.photo-open');
     if(!trigger)return;
@@ -12,7 +25,15 @@ export function enablePhotos(container){
     const preview=new Image();
     preview.src=thumb.currentSrc||thumb.src;
     preview.alt=thumb.alt;
-    dialog.append(preview);
+    const credit=trigger.closest('.story-photo')?.querySelector('.photo-credit');
+    if(credit){
+      const frame=document.createElement('div');
+      frame.className='story-photo';
+      credit.open=false;
+      const copy=credit.cloneNode(true);
+      frame.append(preview,copy);
+      dialog.append(frame);
+    }else dialog.append(preview);
     document.body.append(dialog);
     dialog.querySelector('button').onclick=()=>dialog.close();
     dialog.onclick=e=>{if(e.target===dialog)dialog.close();};

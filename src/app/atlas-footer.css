@@ -30,6 +30,7 @@
 /* Credits float over the controls without moving the map. */
 .atlas-footer:has(#map-credits:not([hidden])){z-index:1050}
 #map-credits{
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
   position:absolute;right:8px;bottom:100%;width:min(326px,calc(100% - 8px));max-height:var(--credits-room);
   overflow:hidden;pointer-events:auto;padding:0 16px;
   background:var(--canvas-glass);border:1px solid var(--canvas-line);border-radius:var(--card-radius);
@@ -39,6 +40,7 @@
 #map-credits h2{font:600 13px/18px Inter,Arial,sans-serif;margin:18px 0 7px}
 #map-credits>h2{margin:0;padding:14px 0 10px}
 #map-credits .credits-body{max-height:calc(var(--credits-room) - 44px);overflow:auto;overscroll-behavior:contain;padding-bottom:16px}
+#map-credits p{margin:0 0 12px}
 #map-credits dl{display:grid;grid-template-columns:34% minmax(0,1fr);gap:0 8px;margin:0;overflow-wrap:anywhere}
 #map-credits dt{color:#506054}
 #map-credits dd{margin:0}

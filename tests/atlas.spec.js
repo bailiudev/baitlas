@@ -197,14 +197,14 @@ test('empty catalog keeps homepage navigation usable',async({page})=>{
   await expect(page.getByRole('link',{name:'About',exact:true})).toBeVisible();
 });
 
-test('expedition badges and story links open focused stages',async({page})=>{
+test('expedition badges open focused stages from the illustrated overview',async({page})=>{
   await openCanvas(page);
   const badges=page.locator('.day-label');
   await expect(badges).toHaveCount(9);
   await expect(badges.locator('.stage-number')).toHaveText(['1','2','3','4','5','6','7','8','9']);
-  await expect(page.locator('.trip-index a').first()).toContainText('1. Preparation');
+  await expect(page.locator('.trip-note img')).toHaveCount(3);
   await expect(page.locator('.day-label:visible')).toHaveCount(9);
-  await expect(page.locator('.trip-index a')).toHaveCount(9);
+  await expect(page.locator('.trip-note nav')).toHaveCount(0);
   const badge=page.locator('.day-label:visible').first();
   expect(await badge.evaluate(el=>parseFloat(getComputedStyle(el.querySelector('small')).fontSize)<parseFloat(getComputedStyle(el).fontSize))).toBe(true);
   const href=await badge.getAttribute('href');
@@ -214,7 +214,7 @@ test('expedition badges and story links open focused stages',async({page})=>{
   await expect(page.locator('.project-note .chapter-period')).toBeVisible();
   await page.locator('.story-overview').click();
   await expect(page).toHaveURL(lewis);
-  await page.locator('.trip-index a[href$="/mandan/"]').click();
+  await page.locator('a.day-label[href$="/mandan/"]').click();
   await expect(page.locator('.note-title')).toHaveText('Fort Mandan');
   await expect(page.locator('.note-title')).toHaveAttribute('data-stage','3');
   await page.locator('.drive-dot:has(.event-count)').first().click();
@@ -683,6 +683,53 @@ test('atlas footer fits the map, keeps swatches outlined and opens source credit
   await page.goto(bigBend+'lost_mine/');
   await toggle.click();
   await expect(credits).toContainText('National Park Service');
+});
+
+test('map credits overlay the same labels and story photos keep their own credits',async({page,isMobile})=>{
+  await openCanvas(page);
+  await page.evaluate(()=>document.fonts.ready);
+  const geometry=()=>page.locator('.day-label:visible,.atlas-label span:visible,.atlas-core').evaluateAll(nodes=>
+    nodes.map(node=>node.getBoundingClientRect().toJSON()));
+  const original=await geometry();
+  await page.locator('.credits-toggle').click();
+  const credits=page.locator('#map-credits');
+  await expect(credits).toBeVisible();
+  await expect(credits).toContainText('Golbez');
+  await expect(credits.getByRole('link',{name:'CC BY 2.5'})).toBeVisible();
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  expect(await geometry()).toEqual(original);
+  await page.keyboard.press('Escape');
+  await expect(credits).toBeHidden();
+  expect(await geometry()).toEqual(original);
+  if(isMobile)await page.locator('.note-expand').click();
+  const photos=page.locator('.trip-note .story-photo');
+  await expect(photos).toHaveCount(3);
+  const authors=['Bob Wick','Roger Peterson','United States Coast Guard'];
+  for(const [i,author] of authors.entries()){
+    const photo=photos.nth(i);
+    const toggle=photo.locator('summary');
+    const credit=photo.locator('.photo-credit div');
+    await expect(credit).toBeHidden();
+    await toggle.scrollIntoViewIfNeeded();
+    const before=await photo.boundingBox();
+    await toggle.click();
+    await expect(credit).toBeVisible();
+    await expect(credit).toContainText(author);
+    await expect(credit).toContainText('Public domain');
+    await expect(credit.locator('a')).toHaveAttribute('href',/^https:\/\/commons\.wikimedia\.org\//);
+    expect(await photo.boundingBox()).toEqual(before);
+    await page.keyboard.press('Escape');
+    await expect(credit).toBeHidden();
+  }
+  await photos.last().locator('.photo-open').click();
+  const dialog=page.getByRole('dialog');
+  await dialog.locator('summary').click();
+  await expect(dialog.locator('.photo-credit div')).toContainText(authors[2]);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('.photo-credit div')).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
 });
 
 test('Read projects can opt into credits without a terrain legend or notices',async({page})=>{
