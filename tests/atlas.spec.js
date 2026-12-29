@@ -899,6 +899,8 @@ test('selecting and clearing a roadside photo leaves every icon and leader in pl
       const {x,y,width,height}=n.getBoundingClientRect();
       return [n.getAttribute('aria-label'),x,y,width,height];
     }));
+  // Inter can replace the fallback after the chapter labels first become visible.
+  await page.evaluate(()=>document.fonts.ready);
   const before=await geometry();
   const count=await dots.count();
   expect(count).toBeGreaterThan(0);
