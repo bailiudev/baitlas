@@ -24,14 +24,14 @@ export async function loadProject(id) {
   const {map}=content;
   if(map.subpages){
     const slug=location.pathname.replace(/index\.html$/,'').split('/').filter(Boolean).at(-1);
-    const trail=map.chapters.find(c=>c.id===slug);
+    const trail=map.chapters?.find(c=>c.id===slug);
     content.trail=trail;
     const dayLabels=map.atlas?.dayLabels??[];
     const day=dayLabels.find(label=>label.target===slug);
     content.day=day;
-    const page=trail?.id??'overview';
-    const visible=p=>p.scope==='related-subpage'?trail?.features.includes(p.trail):
-      !p.scope||p.scope==='all'||[p.scope].flat().includes(page);
+    const page=trail?.id??day?.target??'overview';
+    const visible=p=>p.scope==='related-subpage'?trail?.features.includes(p.trail??p.route):
+      !p.scope||p.scope==='all'||[p.scope].flat().some(id=>id===page||(day&&id==='overview'));
     if(map.atlas){
       map.atlas.labels=map.atlas.labels.filter(visible);
       map.atlas.dayLabels=day?[]:map.atlas.dayLabels?.filter(visible);
@@ -39,21 +39,21 @@ export async function loadProject(id) {
     content.features.features=content.features.features.filter(f=>visible(f.properties));
     if(day){
       // A day is an overview of just its own routes and roadside stops.
-      const routes=content.features.features.filter(({properties:p})=>p.kind==='route'&&p.day===day.day);
+      const routes=content.features.features.filter(({properties:p})=>p.kind==='route'&&day.features.includes(p.id));
       const ids=new Set(routes.map(f=>f.properties.id));
-      map.chapters=map.chapters.filter(c=>c.features.some(id=>ids.has(id)));
+      map.chapters=(map.chapters??[]).filter(c=>c.features.some(id=>ids.has(id)));
       content.features.features=content.features.features.filter(({properties:p})=>
         p.kind==='route'?ids.has(p.id):!p.route||ids.has(p.route));
+      content.notes=content.cards[day.card];
       map.storyTitle=day.title;
       content.project.title=day.title;
       fitRoutes(map,routes);
     }else if(trail){
-      const route=content.features.features.find(f=>trail.features.includes(f.properties.id));
-      content.parentDay=dayLabels.find(label=>label.target&&label.day===route?.properties.day);
-      content.notes=content.cards[trail.places[0]];
+      content.parentDay=dayLabels.find(label=>label.features.some(id=>trail.features.includes(id)));
+      content.notes=content.cards[trail.card];
       content.project.title=trail.title;
       const focus=content.features.features.filter(({properties:p})=>
-        trail.features.includes(p.id)||trail.features.includes(p.trail));
+        trail.features.includes(p.id)||trail.features.includes(p.trail??p.route));
       // Context tracks should not enlarge the selected trail's initial bounds.
       const context=content.features.features.filter(({properties:p})=>
         map.atlas && p.kind==='route' && !trail.features.includes(p.id));

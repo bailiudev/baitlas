@@ -36,6 +36,5 @@ export async function preparePhotos(item,dest,version) {
     });
   }
   item.notes=previews(item.notes);
-  for(const day of item.days)day.notes=previews(day.notes);
   for(const key of Object.keys(item.cards))item.cards[key]=previews(item.cards[key]);
 }

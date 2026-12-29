@@ -33,19 +33,28 @@ view:
   period: February 21–22, 2026
   disclaimer: Driving routes are estimated from road data and photo locations.
 subpages:
+  - id: day1
+    title: "Day 1: Basin in the Middle"
+    lines: [drive-day1, emory, lost]
+  - id: day2
+    title: "Day 2: Canyon in the South"
+    lines: [drive-day2, santa]
   - id: emory_peak
+    card: emory-peak
     lines: [emory]
     storyTitle: Emory Peak
     summary: The 16.7-mile loop climbs from Chisos Basin to Emory Peak, continues along the South Rim, and returns through Boot Canyon.
     date: 2026-02-21
     source: https://www.nps.gov/bibe/planyourvisit/mountain_hikes.htm
   - id: lost_mine
+    card: lost-mine
     storyTitle: Lost Mine
     lines: [lost]
     summary: A separate 5.1-mile out-and-back ends at an overlook above the Chisos Mountains. The trip photos catch the late light near the top.
     date: 2026-02-21
     source: https://www.nps.gov/bibe/planyourvisit/mountain_hikes.htm
   - id: santa_elena_canyon
+    card: santa-elena
     lines: [santa]
     summary: The 2.5-mile walk follows the Rio Grande into Santa Elena Canyon, where steep rock walls rise above the river.
     date: 2026-02-22

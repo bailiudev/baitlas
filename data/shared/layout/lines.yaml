@@ -4,7 +4,7 @@ defaults:
   priority: 0
   scope: all
   style:
-    color: day
+    color: brick
     opacity: 1
     pattern: solid
     outline: {color: routeCasing, width: 0.7}
@@ -12,10 +12,10 @@ defaults:
   inactive: {priority: 2}
 
 presets:
-  hike:
+  route:
     style: {width: 3.5}
     inactive: {opacity: 0.26}
-  drive:
+  secondary-route:
     style: {width: 2.6}
     inactive: {opacity: 0.22}
   expedition:

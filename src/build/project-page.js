@@ -10,7 +10,8 @@ function reading(notes,category){
 export function projectPage({project,map,notes,cards},trail){
   const title=trail?.title??project.title;
   const storyTitle=(trail??map).storyTitle||title;
-  if(trail)notes=cards[trail.places[0]];
+  if(trail)notes=cards[trail.card];
+  if(trail?.period&&!trail.profile)notes=`<p class="chapter-period">${h(trail.period)}</p>`+notes;
   if(trail?.profile){
     notes=`<div class="trail-profile" data-samples="${h(JSON.stringify(trail.profile))}" data-stats="${h(trail.trailStats)}">
       <time datetime="${h(trail.date)}">${h(trail.date.replaceAll('-','.'))}<span></span></time>

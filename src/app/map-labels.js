@@ -47,13 +47,22 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
       const style=getComputedStyle(node);
       const gap=parseFloat(style.getPropertyValue('--label-gap'))*parseFloat(style.fontSize)||0;
       const locator=node.previousElementSibling?.matches('.locator');
+      // A marker can still be between CSS transforms on zoomend. Measure
+      // the text relative to its icon and project the final geographic anchor.
+      let originX=-origin.left,originY=-origin.top;
+      if(node.dataset.lat!==undefined){
+        const center=map.latLngToContainerPoint([Number(node.dataset.lat),Number(node.dataset.lon)]);
+        const icon=node.parentElement.getBoundingClientRect();
+        originX=center.x-icon.left-icon.width/2;
+        originY=center.y-icon.top-icon.height/2;
+      }
       let summit;
       const fixed=[];
       for(const text of short?[full,short]:[null]){
         if(text)node.textContent=text;
         const r=(node.querySelector('text')||node).getBoundingClientRect();
         if(!r.width)continue;
-        const x=r.left-origin.left+r.width/2,y=r.top-origin.top+r.height/2;
+        const x=r.left+originX+r.width/2,y=r.top+originY+r.height/2;
         const w=r.width/2,h=r.height/2;
         // Only the name moves. Reserve both the ink and the geographic anchor.
         if(node.previousElementSibling?.matches('.triangle'))summit={x,y};
@@ -189,7 +198,7 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
         button.addEventListener('click', () => onSelect(kind, id));
         container.append(button);
         const line = document.createElementNS(svgNS, 'line');
-        const trail = item.point?.category==='Trail';
+        const trail = !!item.point?.subpage;
         if(trail){
           button.classList.add('trail-label');
           button.style.setProperty('--trail-color',item.point.label.color);

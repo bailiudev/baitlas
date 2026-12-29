@@ -151,7 +151,7 @@ export function addAtlas(map,data,renderer){
     function nameIcon(rotation,curve,direction){
       const axis=kind==='river'?`data-direction="${direction??rotation}"`:'';
       return L.divIcon({className:'atlas-label '+kind,iconSize:[170,32],
-        html:`${locator}<span data-id="${escapeHTML(id??text)}" data-priority="${priority}" data-rank="${-(elevationFt??0)}" data-tolerance="${tolerance}"
+        html:`${locator}<span data-lat="${lat}" data-lon="${lon}" data-id="${escapeHTML(id??text)}" data-priority="${priority}" data-rank="${-(elevationFt??0)}" data-tolerance="${tolerance}"
           ${variant} ${axis} style="transform:rotate(${rotation}deg);color:${color||colors.baseLabel}">${labelMarkup({text,curve},index)}${height}</span>`});
     }
     const regular=nameIcon(angle,label.curve);

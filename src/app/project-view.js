@@ -203,7 +203,7 @@ export function renderProject(container,data) {
     const placeIds=chapter?.places || (chapters.size?[]:[...byId.keys()].filter(id=>!byId.get(id).properties.photo));
     const items=chapter||!chapters.size?[]:[...chapters.values()].map(item=>({
       ...item,point:trip?byId.get(item.places[0])?.properties:null,
-      period:trip?item.trailStats:item.period,kind:'chapter',coordinates:item.anchor,color:areaColors.get(item.features[0])
+      period:trip?(item.trailStats??item.period):item.period,kind:'chapter',coordinates:item.anchor,color:areaColors.get(item.features[0])
     }));
     const visiblePlaces=new Set(placeIds);
     const selected=byId.get(overviewSelection[0]);

@@ -73,7 +73,7 @@ export function createMap(element,data,{onChapter,onPhoto}) {
     return hikingRouteStyle(p,muted);
   };
   const areas=L.layerGroup().addTo(map);
-  const isDrive=f=>atlas && config.subpages && f.properties.mode==='drive' && f.geometry.type==='LineString';
+  const isDrive=f=>atlas && config.subpages && f.properties.mode==='secondary-route' && f.geometry.type==='LineString';
   const projectMax=coords=>map.project(latLng(coords),zoom.max);
   const roads=driveSections(features.features.filter(isDrive)).map(({path,routes})=>({
     path,routes,projected:path.map(projectMax)
@@ -86,7 +86,7 @@ export function createMap(element,data,{onChapter,onPhoto}) {
   const trailLayers=new Map();
   function registerTrail(feature,layer,outline=false){
     const owner=chapterByFeature.get(feature.properties.id);
-    if(!owner||!atlas||feature.properties.mode!=='hike')return;
+    if(!owner||!atlas||feature.properties.mode!=='route')return;
     if(!trailLayers.has(owner.id))trailLayers.set(owner.id,[]);
     const {color,weight}=layer.options;
     trailLayers.get(owner.id).push(active=>layer.setStyle({
@@ -150,7 +150,7 @@ export function createMap(element,data,{onChapter,onPhoto}) {
         const owner=chapterByFeature.get(p.id);
         if(owner&&!chapter){
           registerTrail(feature,layer);
-          const caveat=kind==='region'?config.regionNote:atlas&&p.mode==='drive'?p.description:config.routeNote;
+          const caveat=kind==='region'?config.regionNote:atlas&&p.mode==='secondary-route'?p.description:config.routeNote;
           layer.bindTooltip(`${h(owner.title)}<br><small>${h(owner.trailStats||owner.period)}${caveat?` · ${h(caveat)}`:''}</small>`,{sticky:true});
           layer.on('click',()=>onChapter(owner.id));
         }else{
@@ -163,8 +163,8 @@ export function createMap(element,data,{onChapter,onPhoto}) {
     if(routeMetrics&&Object.keys(next).every(key=>next[key]===routeMetrics[key]))return;
     routeMetrics=next;
     for(const {properties:p} of features.features){
-      if(p.kind!=='route'||!['drive','hike'].includes(p.mode))continue;
-      p.style.width=next[p.mode];
+      if(p.kind!=='route'||!['secondary-route','route'].includes(p.mode))continue;
+      p.style.width=p.mode==='route'?next.hike:next.drive;
       if(p.style.outline)p.style.outline.width=next.outline;
     }
     // Painting and leader attachment must use exactly the same lane offsets.
@@ -212,7 +212,7 @@ export function createMap(element,data,{onChapter,onPhoto}) {
     });
   }
   const photoMinZoom=config.photoMinZoom??14;
-  const trails=(config.chapters||[]).filter(c=>config.subpages&&featureById.get(c.places[0])?.properties.category==='Trail');
+  const trails=(config.chapters||[]).filter(c=>config.subpages&&featureById.get(c.places[0])?.properties.subpage===c.id);
   const anchors=trails.map(c=>projectMax(c.anchor));
   const stops=rankPhotoStops(
     photoFeatures.map(f=>({id:f.properties.id,...projectMax(f.geometry.coordinates)})),
@@ -242,7 +242,7 @@ export function createMap(element,data,{onChapter,onPhoto}) {
     }).map((stop,rank)=>{
       const p=featureById.get(stop.id).properties;
       return {id:stop.id,priority:p.priority,route:p.route??p.trail,
-        icon:true,photo:true,rank,thumbnail,...scaled(stop)};
+        icon:true,photo:true,rank,thumbnail:p.symbolOnly?null:thumbnail,...scaled(stop)};
     });
     const screenRoads=roads.map(road=>{
       const path=road.projected.map(scaled);

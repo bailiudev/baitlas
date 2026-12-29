@@ -24,13 +24,13 @@
     "subpages":{"type":"boolean"},
     "chapters":{"type":"array","minItems":1,"items":{
       "type":"object","additionalProperties":false,
-      "required":["id","title","period","anchor","features","places","summary"],
+      "required":["id","title","anchor","features","places"],
       "properties":{
         "id":{"type":"string","pattern":"^[a-z0-9_-]+$"},
         "title":{"type":"string","minLength":1},
         "storyTitle":{"type":"string","minLength":1},
         "period":{"type":"string","minLength":1},
-        "priority":{"enum":[0,1,2]},"date":{"type":"string"},"source":{"type":"string","pattern":"^https://"},"trailStats":{"type":"string","minLength":1},
+        "card":{"type":"string","pattern":"^[a-z0-9_-]+$"},"priority":{"enum":[0,1,2]},"date":{"type":"string"},"source":{"type":"string","pattern":"^https://"},"trailStats":{"type":"string","minLength":1},
         "anchor":{"$ref":"#/definitions/pair"},
         "features":{"type":"array","minItems":1,"uniqueItems":true,"items":{"type":"string"}},
         "places":{"type":"array","uniqueItems":true,"items":{"type":"string"}},

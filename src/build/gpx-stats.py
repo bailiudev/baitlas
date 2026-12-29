@@ -49,9 +49,8 @@ def stats(path):
     return length / 1609.344, gain / 0.3048
 
 
-def profile(gpx, line):
+def profile(gpx, vertices):
     zone = ZoneInfo("America/Chicago")  # Big Bend local time
-    vertices = json.loads(line.read_text())["coordinates"]
     samples = []
     length = 0
     for segment in ET.parse(gpx).iterfind(".//{*}trkseg"):
@@ -74,15 +73,16 @@ def profile(gpx, line):
             elevation = statistics.median(p[2] for p in samples[max(0, i-10):i+11])
             result.append([round(metres, 1), round(elevation, 1), seconds])
     if len(result) != len(vertices) or result[-1][0] != round(length, 1):
-        raise ValueError(f"Track does not match {line}")
+        raise ValueError("GPX does not match the selected line")
     return result
 
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["--profile"]:
-        track, source = map(Path, sys.argv[2:])
-        data = json.dumps(profile(source, track), separators=(",", ":"))
-        track.with_suffix(".profile.json").write_text(data + "\n")
+        import yaml
+        lines, route, source = sys.argv[2:]
+        line = next(item for item in yaml.safe_load(Path(lines).read_text())["lines"] if item["id"] == route)
+        print("    profile: " + json.dumps(profile(Path(source), line["path"]), separators=(",", ":")))
     else:
         for file in map(Path, sys.argv[1:]):
             miles, feet = stats(file)

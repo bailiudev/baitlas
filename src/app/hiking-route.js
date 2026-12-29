@@ -8,7 +8,7 @@ export function hikingRouteStyle(route,muted,casingColor){
 }
 
 // Group identical road segments in either direction, including return trips.
-// A change in the set of travel days starts a new stretch of road.
+// A change in the set of route IDs starts a new stretch of road.
 export function driveSections(drives){
   const edges=new Map();
   for(const {geometry,properties} of drives){
@@ -18,14 +18,14 @@ export function driveSections(drives){
       const start=a.join(','),end=b.join(',');
       if(start===end)continue;
       const key=start<end?start+';'+end:end+';'+start;
-      if(!edges.has(key))edges.set(key,{a,b,days:new Map()});
-      edges.get(key).days.set(properties.day,properties);
+      if(!edges.has(key))edges.set(key,{a,b,lines:new Map()});
+      edges.get(key).lines.set(properties.id,properties);
     }
   }
   const sections=[];
-  for(const {a,b,days} of edges.values()){
+  for(const {a,b,lines} of edges.values()){
     const last=sections.at(-1);
-    const routes=[...days.values()].sort((a,b)=>a.day-b.day);
+    const routes=[...lines.values()];
     const key=routes.map(r=>r.id).join(',');
     if(last && last.key===key && last.path.at(-1)===a) last.path.push(b);
     else sections.push({key,path:[a,b],routes});

@@ -45,7 +45,7 @@ async function writePage(relative,page,item,trail) {
     const hints=['project.json','maps/basemap.geojson'].map(file=>
       `<link rel="preload" as="fetch" crossorigin href="${basePath}${file}?v=${version}">`);
     if(item.map.atlas){
-      const level=trail?'detail':'overview';
+      const level=trail&&!trail.target?'detail':'overview';
       hints.push(`<link rel="preload" as="image" href="${basePath}maps/atlas/${level}.webp?v=${version}">`);
     }
     html=html.replace('<body ', '<body class="project-page" ')
@@ -60,10 +60,10 @@ const output=[];
 for(const entry of (await readdir(projectsDir,{withFileTypes:true})).sort((a,b)=>a.name.localeCompare(b.name))) {
   if(!entry.isDirectory()) continue;
   const id=entry.name, dir=path.join(projectsDir,id);
-  const {project,map,sources,timeline,features,cards,notes,colors,terrain,labels,dayLabels,days,sharedRoad}=await readProject(dir);
+  const {project,map,sources,timeline,features,cards,notes,colors,terrain,labels,dayLabels,profiles,sharedRoad}=await readProject(dir);
   if(project.id!==id || !projectIdPattern.test(id)) throw new Error(`Project ID must match its folder: ${id}`);
   if(reservedProjectIds.has(id)) throw new Error(`Project ID conflicts with a site path: ${id}`);
-  validateContent(project,map,timeline,features,cards,sources);
+  validateContent(project,map,timeline,features,cards,sources,dayLabels);
   const basemap=await prepareBasemap(dir,map);
   const runtimeAssets=new Set();
   if(project.home?.photo){
@@ -92,9 +92,9 @@ for(const entry of (await readdir(projectsDir,{withFileTypes:true})).sort((a,b)=
       runtimeAssets.add('maps/atlas/'+layer);
     }
   }
-  for(const f of features)if(f.properties.photo)runtimeAssets.add(f.properties.thumbnail);
+  for(const f of features)if(f.properties.thumbnail)runtimeAssets.add(f.properties.thumbnail);
   map.basemap=`resources/projects/${id}/maps/basemap.geojson`;
-  for(const html of [...Object.values(cards),notes,...days.map(day=>day.notes)]) for(const m of html.matchAll(/src="([^"]+)"/g)) {
+  for(const html of [...Object.values(cards),notes]) for(const m of html.matchAll(/src="([^"]+)"/g)) {
     const prefix=`resources/projects/${id}/`;
     if(!m[1].startsWith(prefix))throw new Error(`Invalid image path: ${m[1]}`);
     const relative=m[1].slice(prefix.length);
@@ -102,7 +102,7 @@ for(const entry of (await readdir(projectsDir,{withFileTypes:true})).sort((a,b)=
     runtimeAssets.add(relative);
   }
   timeline.events.sort((a,b)=>a.date.localeCompare(b.date));
-  output.push({id,project,sources:sources.sources,map,basemap,timeline:timeline.events,features:{type:'FeatureCollection',features},cards,notes,days,runtimeAssets,dir});
+  output.push({id,project,sources:sources.sources,map,basemap,timeline:timeline.events,features:{type:'FeatureCollection',features},cards,notes,profiles,runtimeAssets,dir});
 }
 const published=output.filter(item=>!item.project.draft);
 validateDirectory(directory,published.map(item=>item.project));
@@ -149,24 +149,9 @@ for(const item of published) {
     await copyFile(path.join(item.dir,relative.replace(/^maps\//,'base/')),target);
   }
   await writePage(`${item.id}/index.html`,'project',item);
-  if(item.map.subpages) for(const chapter of item.map.chapters){
-    const route=chapter.features[0];
-    const file=path.join(item.dir,'tracks',route+'.profile.json');
-    const profile=await read(file).catch(error=>{
-      if(error.code!=='ENOENT')throw error;
-    });
-    const samples=profile&&JSON.parse(profile);
-    if(samples){
-      const line=item.features.features.find(f=>f.properties.id===route);
-      if(samples.length!==line.geometry.coordinates.length||samples.length<2||
-        samples.some(([d,z,t],i)=>!Number.isFinite(d)||!Number.isFinite(z)||!Number.isInteger(t)||t<0||t>=86400||
-          (i?d<=samples[i-1][0]||t<samples[i-1][2]:d!==0)))
-        throw Error('Invalid elevation profile '+file);
-    }
-    await writePage(`${item.id}/${chapter.id}/index.html`,'project',item,{...chapter,profile:samples});
-  }
-  for(const day of item.days){
-    await writePage(`${item.id}/${day.id}/index.html`,'project',{...item,notes:day.notes,map:{...item.map,storyTitle:day.title}});
+  if(item.map.subpages)for(const page of [...(item.map.chapters??[]),...(item.map.atlas?.dayLabels??[])]){
+    const profile=page.target?undefined:item.profiles.get(page.features[0]);
+    await writePage(`${item.id}/${page.target??page.id}/index.html`,'project',item,{...page,profile});
   }
   console.log(`Built ${item.id}: ${item.timeline.length} events, ${item.features.features.length} features, ${Object.keys(item.cards).length} cards`);
 }

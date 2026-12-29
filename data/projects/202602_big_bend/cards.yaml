@@ -11,10 +11,9 @@ notes: |
 
   ![Santa Elena Canyon](images/day2_elena_06.jpg)
 
-days:
+cards:
   day1:
-    title: "Day 1: Basin in the Middle"
-    notes: |
+    body: |
       I fell asleep fine the night before, though I woke up at 4:30 a.m. and couldn't drift back off. Just as I was finally starting to doze around 6:00, the alarm went off and pulled me up for good. We headed out right around 7:00 a.m.—I felt a little groggy on the drive, though nothing too bad. The Chisos Basin Visitor Center lot still had plenty of open spaces. I took a caffeine pill, packed my water, did a quick gear check, and stepped onto the trail.
 
       ![Big Bend National Park entrance](images/day1_morning_drive_01.jpg)
@@ -46,8 +45,7 @@ days:
       Afterward, we drove to a BBQ spot that looked like a converted auto garage—bare-bones tables and chairs, live music, unmistakably rural West Texas. I ordered pork ribs (pretty decent), while everyone else ordered portions meant for two. Back at the hotel, I showered and wrote a few postcards. Later, I stepped outside to check the sky; even around the rooms, the stars were clearly visible. I called everyone else out to take a look. A faint band of the Milky Way showed to the naked eye. I picked out Orion, Ursa Minor, Ursa Major, Sirius, and Jupiter on my own; the dimmer constellations were harder to trace, and it took a friend pointing it out for me to finally spot Cassiopeia.
 
   day2:
-    title: "Day 2: Canyon in the South"
-    notes: |
+    body: |
       I slept well through the night, staying asleep until past 6:00 a.m. before drifting in and out and finally getting up after eight. Once I had packed my bags and turned in the keys, Tomás stayed back inside to finish writing postcards while the other four of us walked over to the Mexican restaurant next door. I ordered a burrito filled with spicy beef and egg, along with two fried eggs on the side. The burrito turned out really good. While waiting for our food, I headed over to a nearby mailbox to drop off my postcards.
 
       After swinging back to pick up Tomás, we set out on the Ross Maxwell Scenic Drive. Along the way, we pulled off at an old ranch where a single windmill—looking like it may have been restored at some point—was the only thing still in working order. As we kept driving, the terrain opened into a wide flat plain with Santa Elena Canyon coming into view ahead. The canyon trail itself wasn't difficult, and the scenery held up the whole way. Walking inside felt cool and comfortable, and there were several great spots to pause for photos. Heading back out, we stopped at a few more overlooks along the route; at the Santa Elena Canyon Overlook, Tommy managed to capture a great photo of me. Before leaving the park, I ducked into the visitor center store and grabbed some beef jerky and cashews for the road.
@@ -60,7 +58,6 @@ days:
 
       From Alpine, we pushed on toward Van Horn. Along the highway, we spotted a hot-air balloon floating in the sky and realized it was the same mysterious object we had seen parked on a landing pad on our drive in. Somewhere along that stretch, it also dawned on us that Prada Marfa actually sits closer to Van Horn than to Marfa itself. We made one final stop at a gas station for water; I picked up some oranges and a can of yellow peaches, then helped Georgiy carry the water out to the car.
 
-cards:
   emory-peak: |
     Overall a super nice trail!
 
@@ -85,121 +82,165 @@ cards:
     - The view at the top is open and nice.
   santa-elena: |
     Iconic view. Mesmerizing. The parking lot at trailhead is small, yet you can park at road shoulder.
-  day1_emory_01: |
-    ![Emory Peak · 01](images/day1_emory_01.jpg)
-  day1_emory_02: |
-    ![Emory Peak · 02](images/day1_emory_02.jpg)
-  day1_emory_03: |
-    ![Emory Peak · 03](images/day1_emory_03.jpg)
-  day1_emory_04: |
-    ![Emory Peak · 04](images/day1_emory_04.jpg)
-  day1_emory_05: |
-    ![Emory Peak · 05](images/day1_emory_05.jpg)
-  day1_emory_06: |
-    ![Emory Peak · 06](images/day1_emory_06.jpg)
-  day1_emory_07: |
-    ![Emory Peak · 07](images/day1_emory_07.jpg)
-  day1_emory_08: |
-    ![Emory Peak · 08](images/day1_emory_08.jpg)
-  day1_emory_09: |
-    ![Emory Peak · 09](images/day1_emory_09.jpg)
-  day1_emory_10: |
-    ![Emory Peak · 10](images/day1_emory_10.jpg)
-  day1_emory_11: |
-    ![Emory Peak · 11](images/day1_emory_11.jpg)
-  day1_emory_12: |
-    ![Emory Peak · 12](images/day1_emory_12.jpg)
-  day1_emory_13: |
-    ![Emory Peak · 13](images/day1_emory_13.jpg)
-  day1_emory_14: |
-    ![Emory Peak · 14](images/day1_emory_14.jpg)
-  day1_emory_15: |
-    ![Emory Peak · 15](images/day1_emory_15.jpg)
-  day1_emory_16: |
-    ![Emory Peak · 16](images/day1_emory_16.jpg)
-  day1_emory_17: |
-    ![Emory Peak · 17](images/day1_emory_17.jpg)
-  day1_mine_01: |
-    ![Lost Mine Trail · 01](images/day1_mine_01.jpg)
-  day1_mine_02: |
-    ![Lost Mine Trail · 02](images/day1_mine_02.jpg)
-  day1_mine_03: |
-    ![Lost Mine Trail · 03](images/day1_mine_03.jpg)
-  day1_mine_04: |
-    ![Lost Mine Trail · 04](images/day1_mine_04.jpg)
-  day1_mine_05: |
-    ![Lost Mine Trail · 05](images/day1_mine_05.jpg)
-  day1_morning_drive_01: |
-    ![Maverick Junction](images/day1_morning_drive_01.jpg)
-
-    The Big Bend entrance sign stands against the last strip of gold before sunrise.
-  day1_morning_drive_02: |
-    ![West entrance road](images/day1_morning_drive_02.jpg)
-
-    The road almost disappears into the dark desert, with a thin line of light on the horizon.
-  day1_morning_drive_03: |
-    ![Chisos Basin Road](images/day1_morning_drive_03.jpg)
-
-    The road bends toward the Chisos Mountains as the first light reaches the cliffs.
-  day1_morning_drive_04: |
-    ![Chisos Mountains](images/day1_morning_drive_04.jpg)
-
-    A narrow band of sunlight picks out the tops of the cliffs above the shaded desert.
-  day1_morning_drive_05: |
-    ![The climb to the basin](images/day1_morning_drive_05.jpg)
-
-    The road threads between steep walls, still in shadow below the sunlit ridge.
-  day2_elena_01: |
-    ![Santa Elena Canyon · 01](images/day2_elena_01.jpg)
-  day2_elena_02: |
-    ![Santa Elena Canyon · 02](images/day2_elena_02.jpg)
-  day2_elena_03: |
-    ![Santa Elena Canyon · 03](images/day2_elena_03.jpg)
-  day2_elena_04: |
-    ![Santa Elena Canyon · 04](images/day2_elena_04.jpg)
-  day2_elena_05: |
-    ![Santa Elena Canyon · 05](images/day2_elena_05.jpg)
-  day2_elena_06: |
-    ![Santa Elena Canyon · 06](images/day2_elena_06.jpg)
-  day2_elena_07: |
-    ![Santa Elena Canyon · 07](images/day2_elena_07.jpg)
-  day2_morning_drive_01: |
-    ![Sam Nail Ranch](images/day2_morning_drive_01.jpg)
-
-    A windmill rises above the cactus and brush at the old ranch site.
-  day2_morning_drive_02: |
-    ![Ross Maxwell Scenic Drive](images/day2_morning_drive_02.jpg)
-
-    The pavement drops away toward a broad plain framed by distant ridges.
-  day2_morning_drive_03: |
-    ![Tuff Canyon](images/day2_morning_drive_03.jpg)
-
-    A narrow channel cuts through pale rock below the overlook.
-  day2_morning_drive_04: |
-    ![West of Castolon](images/day2_morning_drive_04.jpg)
-
-    Low brush stretches across the valley toward a long, flat ridge.
-  day2_morning_drive_05: |
-    ![Dorgan House](images/day2_morning_drive_05.jpg)
-
-    Doorways and a few walls still stand on the hillside above the Rio Grande.
-  day2_afternoon_drive_01: |
-    ![Santa Elena Canyon Overlook](images/day2_afternoon_drive_01.jpg)
-
-    From across the flats, the canyon looks like a narrow split in a single wall of rock.
-  day2_afternoon_drive_02: |
-    ![Castolon](images/day2_afternoon_drive_02.jpg)
-
-    An interpretive sign and a low stone border mark the way to the remains of a building.
-  day2_afternoon_drive_03: |
-    ![Mule Ears](images/day2_afternoon_drive_03.jpg)
-
-    Two dark spires rise side by side above the foothills.
-  day2_afternoon_drive_04: |
-    ![Ross Maxwell Scenic Drive](images/day2_afternoon_drive_04.jpg)
-
-    Bands of purple and ochre follow the folds of the hills beside the road.
-  day2_afternoon_drive_05: |
-    ![Sotol Vista](images/day2_afternoon_drive_05.jpg)
-
-    Layer after layer of low ridges fades into the blue distance.
+  day1_emory_01:
+    photo: day1_emory_01
+    alt: "Emory Peak · 01"
+  day1_emory_02:
+    photo: day1_emory_02
+    alt: "Emory Peak · 02"
+  day1_emory_03:
+    photo: day1_emory_03
+    alt: "Emory Peak · 03"
+  day1_emory_04:
+    photo: day1_emory_04
+    alt: "Emory Peak · 04"
+  day1_emory_05:
+    photo: day1_emory_05
+    alt: "Emory Peak · 05"
+  day1_emory_06:
+    photo: day1_emory_06
+    alt: "Emory Peak · 06"
+  day1_emory_07:
+    photo: day1_emory_07
+    alt: "Emory Peak · 07"
+  day1_emory_08:
+    photo: day1_emory_08
+    alt: "Emory Peak · 08"
+  day1_emory_09:
+    photo: day1_emory_09
+    alt: "Emory Peak · 09"
+  day1_emory_10:
+    photo: day1_emory_10
+    alt: "Emory Peak · 10"
+  day1_emory_11:
+    photo: day1_emory_11
+    alt: "Emory Peak · 11"
+  day1_emory_12:
+    photo: day1_emory_12
+    alt: "Emory Peak · 12"
+  day1_emory_13:
+    photo: day1_emory_13
+    alt: "Emory Peak · 13"
+  day1_emory_14:
+    photo: day1_emory_14
+    alt: "Emory Peak · 14"
+  day1_emory_15:
+    photo: day1_emory_15
+    alt: "Emory Peak · 15"
+  day1_emory_16:
+    photo: day1_emory_16
+    alt: "Emory Peak · 16"
+  day1_emory_17:
+    photo: day1_emory_17
+    alt: "Emory Peak · 17"
+  day1_mine_01:
+    photo: day1_mine_01
+    alt: "Lost Mine Trail · 01"
+  day1_mine_02:
+    photo: day1_mine_02
+    alt: "Lost Mine Trail · 02"
+  day1_mine_03:
+    photo: day1_mine_03
+    alt: "Lost Mine Trail · 03"
+  day1_mine_04:
+    photo: day1_mine_04
+    alt: "Lost Mine Trail · 04"
+  day1_mine_05:
+    photo: day1_mine_05
+    alt: "Lost Mine Trail · 05"
+  day1_morning_drive_01:
+    photo: day1_morning_drive_01
+    alt: "Maverick Junction"
+    body: |
+      The Big Bend entrance sign stands against the last strip of gold before sunrise.
+  day1_morning_drive_02:
+    photo: day1_morning_drive_02
+    alt: "West entrance road"
+    body: |
+      The road almost disappears into the dark desert, with a thin line of light on the horizon.
+  day1_morning_drive_03:
+    photo: day1_morning_drive_03
+    alt: "Chisos Basin Road"
+    body: |
+      The road bends toward the Chisos Mountains as the first light reaches the cliffs.
+  day1_morning_drive_04:
+    photo: day1_morning_drive_04
+    alt: "Chisos Mountains"
+    body: |
+      A narrow band of sunlight picks out the tops of the cliffs above the shaded desert.
+  day1_morning_drive_05:
+    photo: day1_morning_drive_05
+    alt: "The climb to the basin"
+    body: |
+      The road threads between steep walls, still in shadow below the sunlit ridge.
+  day2_elena_01:
+    photo: day2_elena_01
+    alt: "Santa Elena Canyon · 01"
+  day2_elena_02:
+    photo: day2_elena_02
+    alt: "Santa Elena Canyon · 02"
+  day2_elena_03:
+    photo: day2_elena_03
+    alt: "Santa Elena Canyon · 03"
+  day2_elena_04:
+    photo: day2_elena_04
+    alt: "Santa Elena Canyon · 04"
+  day2_elena_05:
+    photo: day2_elena_05
+    alt: "Santa Elena Canyon · 05"
+  day2_elena_06:
+    photo: day2_elena_06
+    alt: "Santa Elena Canyon · 06"
+  day2_elena_07:
+    photo: day2_elena_07
+    alt: "Santa Elena Canyon · 07"
+  day2_morning_drive_01:
+    photo: day2_morning_drive_01
+    alt: "Sam Nail Ranch"
+    body: |
+      A windmill rises above the cactus and brush at the old ranch site.
+  day2_morning_drive_02:
+    photo: day2_morning_drive_02
+    alt: "Ross Maxwell Scenic Drive"
+    body: |
+      The pavement drops away toward a broad plain framed by distant ridges.
+  day2_morning_drive_03:
+    photo: day2_morning_drive_03
+    alt: "Tuff Canyon"
+    body: |
+      A narrow channel cuts through pale rock below the overlook.
+  day2_morning_drive_04:
+    photo: day2_morning_drive_04
+    alt: "West of Castolon"
+    body: |
+      Low brush stretches across the valley toward a long, flat ridge.
+  day2_morning_drive_05:
+    photo: day2_morning_drive_05
+    alt: "Dorgan House"
+    body: |
+      Doorways and a few walls still stand on the hillside above the Rio Grande.
+  day2_afternoon_drive_01:
+    photo: day2_afternoon_drive_01
+    alt: "Santa Elena Canyon Overlook"
+    body: |
+      From across the flats, the canyon looks like a narrow split in a single wall of rock.
+  day2_afternoon_drive_02:
+    photo: day2_afternoon_drive_02
+    alt: "Castolon"
+    body: |
+      An interpretive sign and a low stone border mark the way to the remains of a building.
+  day2_afternoon_drive_03:
+    photo: day2_afternoon_drive_03
+    alt: "Mule Ears"
+    body: |
+      Two dark spires rise side by side above the foothills.
+  day2_afternoon_drive_04:
+    photo: day2_afternoon_drive_04
+    alt: "Ross Maxwell Scenic Drive"
+    body: |
+      Bands of purple and ochre follow the folds of the hills beside the road.
+  day2_afternoon_drive_05:
+    photo: day2_afternoon_drive_05
+    alt: "Sotol Vista"
+    body: |
+      Layer after layer of low ridges fades into the blue distance.

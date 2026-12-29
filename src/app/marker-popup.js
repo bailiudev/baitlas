@@ -95,11 +95,15 @@ export function createMarkerPopup(root,view,byId,cards){
       const button=document.createElement('button');
       button.type='button';
       button.setAttribute('aria-label',photo.title);
-      const image=document.createElement('img');
-      image.alt='';
-      image.draggable=false;
-      image.src=view.thumbnailUrl(photo);
-      button.append(image);
+      if(!photo.thumbnail){
+        button.textContent=String(i+1);
+      }else{
+        const image=document.createElement('img');
+        image.alt='';
+        image.draggable=false;
+        image.src=view.thumbnailUrl(photo);
+        button.append(image);
+      }
       button.onclick=()=>show(i);
       nav.append(button);
     });
@@ -116,15 +120,17 @@ export function createMarkerPopup(root,view,byId,cards){
   function show(i){
     layer.hidden=false;
     selectThumbnail(i);
-    const id=group[index],{title,capturedAt}=byId.get(id).properties;
+    const id=group[index],{title,capturedAt,period,card}=byId.get(id).properties;
     heading.textContent=title;
-    time.hidden=!capturedAt;
+    time.hidden=!capturedAt&&!period;
+    time.removeAttribute('datetime');
+    time.textContent=period??'';
     if(capturedAt){
       // Keep the photographer's wall clock regardless of the viewer's time zone.
       time.dateTime=capturedAt;
       time.textContent=capturedAt.slice(0,16).replaceAll('-','.').replace('T',' ');
     }
-    content.innerHTML=cards[id];
+    content.innerHTML=cards[card??id];
     body.scrollTop=0;
     place();
   }

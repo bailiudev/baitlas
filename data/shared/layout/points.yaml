@@ -2,13 +2,14 @@ defaults:
   priority: 2
   scope: all
 presets:
-  trail:
+  subpage:
     priority: 0
     scope: overview
     label: {color: line}
     connector: {color: line, width: 1}
     action: {type: subpage}
-  day-label:
+  badge:
+    action: {type: subpage}
     priority: 0
     scope: overview
     offset: [0, -24]
@@ -17,6 +18,12 @@ presets:
     priority: 0
     scope: overview
     label: {color: interactiveLabel}
+  marker:
+    priority: 1
+    scope: related-subpage
+    icon: {size: 14, color: line}
+    connector: {color: line, width: 1}
+    action: {type: card}
   poi:
     priority: 1
     scope: overview
