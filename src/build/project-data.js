@@ -1,3 +1,4 @@
+import {readGeography} from './build-map.js';
 import {readPages} from './page-files.js';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
@@ -106,36 +107,14 @@ export function compilePoint(raw,lines){
   return p;
 }
 
-const placeKey=text=>text.trim().replace(/\s+/g,' ').toLowerCase();
-
-export function compilePlaces(places,collection){
-  const lines=new Map();
-  const manual=places.map(item=>{
-    const point=compilePoint(item,lines);
-    if(point.action||![1,2].includes(point.priority)||!point.label?.full)throw Error('Invalid manual place '+point.id);
-    return point;
-  });
-  if(collection.type!=='FeatureCollection'||!Array.isArray(collection.features))throw Error('Invalid generated places');
-  const generated=[];
-  for(const {id,geometry,properties} of collection.features){
-    const {name,preset,elevationFt}=properties;
-    if(geometry.type!=='Point'||typeof name!=='string'||!['peak','terrain','landmark'].includes(preset)||
-       (preset==='peak'?!Number.isInteger(elevationFt):elevationFt!==undefined))throw Error('Invalid generated place '+id);
-    const position=geometry.coordinates;
-    coordinate(position);
-    // A range caption may be centered far from the gazetteer's anchor.
-    // An explicit source ID also matches a renamed or translated label.
-    if(manual.some(p=>{
-      if(p.id===id)return true;
-      if(![p.label.full,p.label.short].some(t=>t&&placeKey(t)===placeKey(name)))return false;
-      const [x,y]=position,[lon,lat]=p.position;
-      const km=111*Math.hypot((x-lon)*Math.cos(lat*Math.PI/180),y-lat);
-      return km<=(p.preset==='range'?40:5);
-    }))continue;
-    const point=compilePoint({id,preset,position,label:name,zoom:{min:preset==='peak'?11:12}},lines);
-    generated.push({...point,priority:3,elevationFt});
-  }
-  return [...manual,...generated];
+export function compilePlace({id,properties,geometry}){
+  const {kind,name,label,priority,elevationFt,...style}=properties;
+  if(typeof name!=='string'||!name.trim()||geometry.type!=='Point'||
+     (priority!==undefined&&![1,2,3].includes(priority))||
+     (elevationFt!==undefined&&!Number.isInteger(elevationFt)))throw Error('Invalid place '+id);
+  const point=compilePoint({...style,id,preset:kind,position:geometry.coordinates,label:{...label,full:name}},new Map());
+  if(point.action||point.priority===0)throw Error('Invalid place preset '+kind);
+  return {...point,priority:priority??point.priority,elevationFt};
 }
 
 function creditedPhoto(image,credit){
@@ -147,11 +126,13 @@ function creditedPhoto(image,credit){
 
 export async function readProject(dir){
   const load=name=>read(path.join(dir,name+'.yaml'));
-  const [files,regions]=await Promise.all([readPages(dir,load),json(path.join(dir,'base/regions.geojson'))]);
+  const files=await readPages(dir,load);
   const {project:{chapters,subpages,sources,...project},map:config,points:rawPoints,lines:rawLines,content,views}=files;
-  if(!object(config)||!Array.isArray(rawPoints)||!Array.isArray(rawLines)||regions.type!=='FeatureCollection')throw Error('Invalid map data in '+dir);
+  if(!object(config)||!Array.isArray(rawPoints)||!Array.isArray(rawLines))throw Error('Invalid map data in '+dir);
   if(!object(content.cards)||typeof content.notes!=='string'||Object.keys(content).some(k=>!['cards','notes','events'].includes(k)))throw Error('Invalid cards in '+dir);
-  const {terrain,places=[],...map}=config;
+  const {legend=[],...map}=config;
+  const {regions,places,basemap}=map.basemap==='atlas'?await readGeography(dir):
+    {regions:(await json(path.join(dir,'base/regions.geojson'))).features};
   if(map.basemap==='atlas'&&map.style){
     const {style}=map;
     style.ocean=color(style.ocean);
@@ -215,7 +196,7 @@ export async function readProject(dir){
     }))throw Error('Invalid elevation profile '+id);
     profiles.set(id,profile);
   }
-  const areas=regions.features.map(f=>({...f,properties:{...f.properties,kind:'region'}}));
+  const areas=regions.map(f=>({...f,properties:{...f.properties,kind:'region'}}));
   const colors=map.basemap==='atlas'?Object.fromEntries(Object.keys(palette.roles).map(key=>[key,color(key)])):null;
   if(colors)for(const area of areas)area.properties.color=colors.boundary;
   const lines=new Map(routes.map(f=>[f.properties.id,f]));
@@ -225,9 +206,8 @@ export async function readProject(dir){
   }
   const points=rawPoints.map(p=>compilePoint(p,lines));
   if(colors){
-    if(points.some(p=>!p.action&&p.preset!=='badge'))throw Error('Move geographic labels to map.places');
-    const generated=terrain?.gnis?await json(path.join(dir,'base/atlas/places.geojson')):{type:'FeatureCollection',features:[]};
-    points.push(...compilePlaces(places,generated));
+    if(points.some(p=>!p.action&&p.preset!=='badge'))throw Error('Move geographic labels to map/geography.geojson');
+    points.push(...places.map(compilePlace));
   }
   const ids=new Set([...lines.keys(),...areas.map(f=>f.properties.id)]);
   const labels=[],dayLabels=[],features=[],anchors=new Map();
@@ -333,6 +313,6 @@ export async function readProject(dir){
     return creditedPhoto(image,credit);
   });
   const sharedRoad={gap:lineStyles.shared.gap,gapColor:color(lineStyles.shared.gapColor)};
-  return {project,map,views,terrain,redirects,labels,dayLabels,profiles,colors,sharedRoad,features:[...features,...routes,...areas],cards,
+  return {project,map,views,legend,basemap,redirects,labels,dayLabels,profiles,colors,sharedRoad,features:[...features,...routes,...areas],cards,
     notes,sources:{sources},timeline:{events:content.events??[]}};
 }

@@ -18,7 +18,7 @@ Both projects use locally bundled Leaflet, shaded relief and vector linework. No
 
 ## Build and test
 
-The normal build packages prepared geography and photographs without GIS dependencies or network access. The optional terrain preparation command skips projects with pre-rendered sparse levels.
+The normal build packages prepared geography and photographs without GIS dependencies or network access. The optional GIS preparation command only processes projects with a `preparation` recipe in their GeoJSON.
 
 Build before running the content tests, which inspect `dist/`:
 
@@ -51,9 +51,9 @@ data/
   projects/<id>/
     <id>.yaml                       Overview story, project settings, sources and page order
     <slug>.yaml                     One subpage with its label, info, markers and lines
-    base/                           Region geometry and terrain assets
-      atlas/lines.geojson           Base rivers, roads and boundaries
-      atlas/places.geojson          Generated GNIS candidates
+    map/
+      geography.geojson             Places, boundaries, waterways and other geographic features
+      <z>-<x>-<y>.svg               Vector terrain in Web Mercator XYZ sheets
     images/                         Local article and card images
 dist/                               Complete deployable site; built locally and ignored by Git
   index.html
@@ -85,10 +85,10 @@ The build compiles both collections into the same browser format. Track files ar
 - Place `markers` on their owning page. Give each an ID, icon, title and WGS84 `position: [longitude, latitude]` or `position: {fraction: 0.35}` along a line. With multiple lines, supply the marker’s `line` ID. The label defaults to the first line unless you set `label.line`.
 - A marker owns its popup content. Use `body` for Markdown, `photo` for the JPEG stem, `alt` for an image description and `credit` for attribution. A timestamp, thumbnail, alt text or credit implies a same-ID photo by default. To reuse a card, set `action.target` instead of adding inline content.
 - Keep `lines` last. Each line has an `id`, a `preset` (`route` or `secondary-route`) and a single-line `path` of at least two coordinate pairs in travel order. Set `style.color` to a palette name or quoted hex. Record provenance in `source` with type `recorded`, `inferred` or `schematic`. Each optional `profile` sample corresponds to one vertex.
-- The overview’s `map` contains the basemap source, license, styles and optional terrain. Choose `natural-earth`, `atlas` or a local file such as `base/custom.geojson` with land, lakes and rivers. Store closed Polygon features with unique property IDs in `base/regions.geojson`. Use an empty FeatureCollection for projects without regions.
-- Keep local Markdown image paths relative to the project root, e.g. `images/pacific_08.jpg`. Use `display: thumbnail` for a circular photo on the map. The default is `icon`. Supply a `thumb_` JPEG for thumbnails and timestamped photos. The build sanitizes Markdown, checks assets and generates 480px and 840px WebP previews with Sharp. Keep the originals in the project. The browser requests an original only when a reader opens the photo viewer. The build copies terrain files without re-encoding them.
+- The overview’s `map` holds framing, source credits, styles and an optional legend. Both published projects use `basemap: atlas`. Atlas geography and drawings live in `map/`. The standalone `natural-earth` and local `base/custom.geojson` basemap options still use `base/regions.geojson`.
+- Keep local Markdown image paths relative to the project root, e.g. `images/pacific_08.jpg`. Use `display: thumbnail` for a circular photo on the map. The default is `icon`. Supply a `thumb_` JPEG for thumbnails and timestamped photos. The build sanitizes Markdown, checks assets and generates 480px and 840px WebP previews with Sharp. Keep the originals in the project. The browser requests an original only when a reader opens the photo viewer.
 
-Shared settings in `data/shared/layout/` merge in order from defaults to preset to local fields. A local change to line width preserves the other stroke properties. Set `style.outline: false` to omit a casing. Supported patterns are solid, dashed, dotted and dash-dot. Arrows are reserved for future work. A geographic name in `map.places` can set `scope` to a page ID, a list of IDs, `overview` or `all`. A lower priority number wins placement ties, from 0 for primary destinations through 1 for trip markers and major geographic names, 2 for ranges and 3 for local features.
+Shared settings in `data/shared/layout/` merge in order from defaults to preset to local fields. A local change to line width preserves the other stroke properties. Set `style.outline: false` to omit a casing. Supported patterns are solid, dashed, dotted and dash-dot. Arrows are reserved for future work. A Point in `map/geography.geojson` can set `scope` to a page ID, a list of IDs, `overview` or `all`. A lower priority number wins placement ties, from 0 for primary destinations through 1 for trip markers and major geographic names, 2 for ranges and 3 for local features.
 
 The content build checks schemas, coordinates, real calendar dates, duplicate IDs, marker/card matches, region boundaries, and referenced images before emitting `dist/`. It generates the runtime basemap and copies only used images into the deployable site. Rebuild after editing authored content, then serve `dist/`.
 
@@ -126,7 +126,7 @@ Each stage has a reloadable URL such as `/lewis_and_clark_expedition/pacific/`. 
 
 Expedition stories and events follow the project notes based on *Undaunted Courage*, with linked journal entries for Ordway. Each photograph has a caption and a Wikimedia Commons source and license on its point. The overview includes credit for the cover.
 
-Routes are approximate reconstructions based on NPS historic trail data and landmarks, including the three routes in The Divided Return. Its `aliases` in `divided_return.yaml` redirect the former individual pages to the combined stage. The relief uses modern Mapzen elevation data. Color washes and dotted outlines illustrate selected territorial claims and Indigenous homelands around 1804. These schematic areas do not establish precise borders. The prepared WebP overview and region use the bounds in the overview’s `map`. Sparse `base/atlas/tiles/z-x-y.webp` levels follow Web Mercator tile coordinates. Vector rivers and outlines are in `base/atlas/lines.geojson`.
+Routes are approximate reconstructions based on NPS historic trail data and landmarks, including the three routes in The Divided Return. Its `aliases` in `divided_return.yaml` redirect the former individual pages to the combined stage. The relief uses modern Mapzen elevation data. Color washes and dotted outlines illustrate selected territorial claims and Indigenous homelands around 1804. These schematic areas do not establish precise borders. The original local relief was traced as single-color horizontal SVG paths that preserve the original pixels. Sparse tiles retain their Web Mercator coordinates. Rivers and historical boundaries are in `map/geography.geojson`.
 
 ## GitHub Pages
 
@@ -150,7 +150,7 @@ The story goes below the map when there is too little room for a side panel. Wid
 
 Both Hike and Read use the `controls` section of `data/shared/layout/responsive.yaml`. The zoom and recenter buttons align with the top of an open side panel, separated by `panelGap`. With a bottom sheet or a collapsed panel they sit `topGap` below the header and `edgeGap` from the right edge. Short maps can use `compactSize` for button height. Atlas legends use the same edge inset on the left. The credits icon is centered under the controls and sits `bottomGap` above the sheet or safe bottom edge.
 
-## Hiking basemaps
+## Atlas maps
 
 For a profile, set `info.profile` to a line ID and supply its samples, an ISO `info.date` and a `label.subtitle` in the form `distance · gain`. A simple page without a profile looks like this.
 
@@ -182,19 +182,25 @@ lines:
     path: [[-111.4,47.5],[-111.5,47.6]]
 ```
 
-Use `basemap: atlas` and a nested `terrain` section in the overview’s `map`. The palette in `data/shared/colors/hiking.json` maps semantic roles to pigments. Shared secondary-route segments use separate lanes per route ID in YAML order, even for identical colors. Selecting a trail dims drives to 22% and other hikes to 26%. Regenerate terrain when changing its pigments, source data, mask or bounds.
+Use `basemap: atlas` in the overview’s `map`. The palette in `data/shared/colors/hiking.json` maps semantic roles to pigments. Shared secondary-route segments use separate lanes per route ID in YAML order, even for identical colors. Selecting a trail dims drives to 22% and other hikes to 26%. Regenerate terrain when changing its pigments, source data, mask or bounds.
 
 Atlas geographic names use Source Serif 4 and the `baseLabel` color. Trail labels use Inter and the route color for both title and statistics, with a white outline. The `interactiveHover` role in `data/shared/colors/hiking.json` links the hover states of trail labels, tracks, markers, leaders and day badges. The point presets in `data/shared/layout/points.yaml` select these palette roles. The WOFF2 files in `data/shared/fonts/` are Latin subsets of Source Serif 4 Regular and Inter Regular and SemiBold from Google Fonts. The app build publishes them with their SIL Open Font Licenses. For other scripts the browser uses the CSS fallback fonts.
 
-Geographic names are uppercase on the atlas. For atlas projects, put geographic names in `map.places` using point syntax. Keep trip markers and day labels in the relevant page file. Use P1 for the park, territories and defining rivers and P2 for ranges and selected landmarks. Only generated places receive P3. Both page files and `map.places` reject priority 3.
+### Geography
 
-Set `terrain.gnis` to a USGS Domestic Names state text ZIP URL. Run `npm run prepare-maps -- --places-only 202602_big_bend` in the map environment to refresh just the candidates. Full map preparation also generates them. Commit the GeoJSON for offline builds. The generator selects named landforms within the terrain bounds. Summit heights approximate the highest cell within about 50 m along each axis of the GNIS point using 3DEP where available and GLO-30 elsewhere.
+Both projects use one FeatureCollection in `map/geography.geojson`. Keep trip markers, routes and navigation labels in the relevant page YAML. Put geographic names in Point features with a unique feature ID, a `kind` from the shared point presets and a `name`. For example,
 
-At build time a manual name replaces a candidate with the same ID or matching name within 5 km (40 km for ranges). Use the GNIS ID such as `gnis-1349475` as the manual ID when renaming a feature. Rebuild after editing YAML. Peaks enter at zoom 11, higher elevations first, and other generated names at 12. All yield to the manual labels. The shared `major`, `area` and `local` sizes span 14–18, 12–15 and 10–12 CSS pixels. Geographic names reserve 1.5, 1.8 and 1.2 times their font size respectively on each side when competing with other names. Set the preferred line breaks in `label.full` and an optional single-line alternative in `label.short`. The atlas tries each layout at the original coordinate and within its `tolerance` before trying the next layout.
+```json
+{"type":"Feature","id":"sample","geometry":{"type":"Point","coordinates":[-103.3,29.25]},"properties":{"kind":"peak","name":"Example Peak","priority":3,"zoom":{"min":11}}}
+```
+
+The normal build treats every place alike. Priorities 1, 2 and 3 correspond to major, area and local labels. Use `elevationFt` for summit heights. Put line breaks in `name` and an optional single-line alternative in `label.short`. The atlas tries each layout at the original coordinate and within its `tolerance` before trying the next layout.
+
+LineString and MultiLineString features use a `kind` of `road`, `trail`, `context`, `approach`, `river`, `regionalRiver` or `homeland`. Closed Polygon features with `kind: region` and a unique `properties.id` define boundaries. Ordered `wash` polygons provide colors to the optional terrain generator. An optional `riverWash` member stores the projected river artwork.
 
 The shared `park`, `territory`, `river` and `range` presets allow 80, 100, 120 and 32 CSS pixels of movement. For a defining river set `priority: 1` in the project. At equal priority the least movable points go first. Set `tolerance: 0` for a fixed name. Manual peaks, terrain, landmarks and vistas default to a minimum zoom of 11. Villages and towns can appear earlier. Set `zoom.min` per feature to adjust this threshold.
 
- The `terrain` preset has no location symbol. Use `village` for a dot, `town` or `vista` for a diamond, `peak` for a triangle and `landmark` for a square. The symbol stays at the coordinate. The name can move to any of its four sides. Peaks also allow diagonal captions and may share their anchor with a trail or photo leader. The pair hides together when space is tight.
+The `terrain` preset has no location symbol. Use `village` for a dot, `town` or `vista` for a diamond, `peak` for a triangle and `landmark` for a square. The symbol stays at the coordinate. The name can move to any of its four sides. Peaks also allow diagonal captions and may share their anchor with a trail or photo leader. The pair hides together when space is tight.
 
 Set `label.rotation` in clockwise degrees to align a name with a ridge. For a river, `label.curve` sets the signed rise in em units from each endpoint to the center of a quadratic baseline, between −2 and 2. Positive values bow down. Place the label at the center of the desired bend and set the angle along its course. The curve is authored in the project and scales with type size. River names move along their rotation axis. For wider views use an optional `label.compact` mapping with `belowZoom`, `curve`, `rotation` and `direction`. The last two specify the text angle and the movement axis in clockwise degrees so a broad bend can use a different baseline.
 
@@ -218,7 +224,7 @@ Leader placement keeps the geographic point for navigation. On shared roads, the
 
 For each label, try comfortable spacing first and then tighter spacing without overlapping occupied boxes. Try the full label, title alone and optional short title in order. A symbol can remain without its label. Area names hide if no candidate fits. There is no score, previous-position preference or fixed marker count.
 
-To add a map footer, list the landscape colors in display order under `terrain` in the overview’s `map`. Each role comes from the shared hiking palette. Use `symbol: river` for a curved river sample.
+To add a map footer, list the landscape colors in display order under `map.legend` in the overview. Each role comes from the shared hiking palette. Use `symbol: river` for a curved river sample.
 
 ```yaml
 legend:
@@ -229,6 +235,16 @@ legend:
 
 In Hiking and Read projects, add `mapCredit: {layer: Roads, label: U.S. Census Bureau, order: 3}` to a source in the project overview YAML. The credits panel groups links by layer and uses the source URL. Optional `order` values sort first in ascending order without changing article references. Use a YAML block scalar (`notice: |-`) to preserve line breaks in a copyright notice. Identical notices appear once. Credits work with or without a terrain legend and apply to all project subpages. Rebuild the site to update the footer without regenerating terrain.
 
+### Terrain sheets
+
+Name each local SVG after its Web Mercator XYZ cell, `z-x-y.svg`. The build reads the same sheets for every atlas, renders WebP backgrounds with Sharp and emits optional vector overlays. Only browser resources go into `dist/`.
+
+- Two cropped drawings provide the continuous backgrounds. Set `data-layer` to `region` or `core`, use the containing XYZ cell as the filename and give the actual west, south, east and north limits in `data-bounds`. The viewBox sets pixel dimensions. Set `data-quality` to opt into lossy WebP. A core with `data-detail-zoom` publishes both a reduced overview and a full-size background.
+- For close views, use a square viewBox of `0 0 N N` where N is a power of two, and set `data-min-zoom` on the root. Each occupied child is a nested SVG with integer x and y, width and height 1 and its own pixel viewBox. Its browser XYZ zoom is the source zoom plus log₂(N). Leave unused children out. A 4 × 4 sheet at z10 therefore holds up to 16 browser tiles at z12. This keeps large drawings local to a stable geographic area.
+- Direct groups with `class="facets"` or `class="contours"` are separate overlays in painting order. All tiles at a given level share the same overlays and visibility settings. Set `data-fade="true"` for soft outer edges. A core contour group becomes a transparent WebP. Contours appear gradually from zoom 11.5 to 13.5. The runtime waits for all layers of a tile before revealing it.
+
+### Optional relief preparation
+
 ```sh
 python3 -m venv .atlas-cache/venv
 source .atlas-cache/venv/bin/activate
@@ -237,21 +253,10 @@ npm run prepare-maps -- 202602_big_bend
 npm run build
 ```
 
-Omit the project ID to regenerate all configured maps. The first preparation uses curl and caches downloads by URL in ignored `.atlas-cache/`. Keep the generated `base/atlas/` assets with the project. Refresh cached inputs when upstream data changes in place.
+Omit the project ID to regenerate all configured maps. The first preparation uses curl and caches downloads by URL in ignored `.atlas-cache/`. Keep the SVGs and GeoJSON with the project. A regular build needs neither these downloads nor Python.
 
-The overview’s `map.bounds` sets the area to frame. The bounds under `map.terrain` define the high-resolution artwork. The generator simulates phone, tablet and desktop views with the story and legend open and closed, then adds 15% on each side for the surrounding relief. Include Copernicus GLO-90 in the project credits. An optional `regionalRiver` ArcGIS GeoJSON query can extend the river beyond the artwork.
+The optional `preparation` member in `geography.geojson` configures the DEM importer. Its bounds describe the core artwork. The overview’s `map.bounds` controls framing. The generator simulates the viewports in `src/build/atlas_coverage.py` to cover the surrounding area. Use `--region-only` to refresh that background and its regional linework.
 
-Run `npm run prepare-maps -- --region-only 202602_big_bend` to regenerate just `region.webp` and `region.json`, then run `npm run build`. Keep the viewport examples in `src/build/atlas_coverage.py` in sync with changes to the map layout.
+Use `npm run prepare-maps -- --places-only 202602_big_bend` to refresh GNIS names and summit elevations. Only this import step resolves duplicates. Points with `featureClass` are refreshed from GNIS. Remove that field to retain an edited point. An authored point supersedes a GNIS candidate with the same ID or a matching name within 5 km (40 km for ranges).
 
-- Set bounds as west, south, east, north in degrees, including a margin around the view. Use an optional region ID as the mask. Unmasked projects retain color throughout.
-- The renderer reprojects Copernicus GLO-30 and ESA WorldCover 2021 to Web Mercator. Override WorldCover class numbers in `cover` for local ecology. Big Bend uses an interpretive highland tint and warm bare ground. These are illustrative colors, not a geology survey.
-- Supply vector URLs by role (road, trail, river) as line GeoJSON or a Census TIGER roads ZIP. Configure suitable regional queries and credits for each new project. Labels use longitude, latitude and optional zoom limits.
-- For Big Bend, `elevationSources` lists the three USGS 3DEP 1/3 arc-second DEMs (approximately 10 m) used across the park. The tile builder requires a park mask and authored washes. It checks coverage before filling gaps outside the park with Copernicus data. At zoom 12 and above the map loads only visible tiles. Each includes a lossless color base, relief polygons and contour paths. Tiles share a projected elevation grid, overlap during filtering and clip at common edges. Only the grid perimeter fades into the surrounding map. The map is for storytelling and cannot establish trail access or safety.
-
-All atlas views use the same stepped relief. The generator combines three slope scales, directional shadows and connected patch filtering. The overview is reduced from the detail image so ridges stay aligned. `overview.shadowStrength` defaults to 0.8 and `overview.exteriorStrength` controls the surrounding terrain (default 0.65, Big Bend 1.0). Separate 50 m contour overlays use the same grids as the detail image and close-up tiles. They stay hidden through zoom 11.5, then fade to 15%, 40%, 70% and 100% at zooms 12, 12.5, 13 and 13.5. The same rule applies to park and trail pages.
-
-Without authored washes the renderer uses generalized land cover. For custom artwork, set `overview.ground` to a palette role and `overview.washes` to a local GeoJSON file of ordered WGS84 polygons with `properties.role`. Big Bend’s washes capture the approved illustrative landscape boundaries. Close views use finer elevation grids and feather into the surrounding map. Terrain and park-wide contours use WebP. High-resolution insets keep the landscape colors in WebP and draw the four relief bands as SVG polygons. Their 50 m contours use separate SVG paths with a non-scaling 1 CSS pixel stroke so zooming does not enlarge raster blur. Use `approachRoads` to keep named roads visible beyond the boundary at overview zoom.
-
-Regenerate Big Bend’s `label.subtitle` values with `python3 src/build/gpx-stats.py .atlas-cache/202602_big_bend/gpx/*.gpx` and copy the results to the corresponding trail page labels. Keep the author-confirmed Emory Peak figures (16.7 mi · 3,241 ft) when refreshing the other trails. The script sums horizontal great-circle distances within each GPX segment. For ascent it filters elevation spikes with a centered 21-sample median and counts climbs with a 5 m reversal threshold. Raw activity files stay outside the published project.
-
-After changing geometry, run `python3 src/build/gpx-stats.py --profile data/projects/202602_big_bend/emory_peak.yaml emory .atlas-cache/202602_big_bend/gpx/*Emory*.gpx` and replace the corresponding `profile` field with the printed line. Each triple contains cumulative metres, smoothed elevation in metres and local seconds since midnight. The first line of a detail page supplies its optional profile. Only that page embeds the samples.
+Big Bend uses USGS 3DEP elevations, a park mask and authored color washes. The generator checks coverage before filling gaps outside the park with Copernicus data. It samples close-up tiles from a continuous projected DEM with a halo for smoothing. Editable SVG paths store tenths of a pixel. The build keeps high-resolution facets and 50 m contours as vectors and rasterizes their base colors. The map is for storytelling and cannot establish trail access or safety.

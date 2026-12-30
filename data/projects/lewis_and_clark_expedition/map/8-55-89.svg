@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" data-min-zoom="10">
+<svg x="6" y="4" width="1" height="1" viewBox="0 0 256 256">
+<rect width="256" height="256" fill="#edd9ad"/>
+<g fill="none" shape-rendering="crispEdges" transform="translate(0 .5)">
+<path stroke="#e3cfa3" d="m242 29h5m-6 1h6m-7 1h7m-7 1h6m-6 1h6m-7 1h7m-6 1h5m-5 1h5m-5 1h4m-17 50h3m-3 1h3m-4 1h5m-6 1h6m-7 1h7m-8 1h8m-8 1h8m-9 1h8m-8 1h8m-9 1h9m-9 1h8m-7 1h5m2 19h1m-2 1h2m-2 1h3m-3 1h3m-3 1h3m-3 1h3m-3 1h3m-2 1h1"/>
+<path stroke="#e4d0a4" d="m244 27h3m-5 1h8m-10 1h2m5 0h3m-10 1h1m6 0h2m-2 1h1m-9 1h1m6 0h1m-8 1h1m6 0h1m-8 2h1m5 0h1m-7 1h1m5 0h1m-7 1h1m4 0h2m-7 1h6m-4 1h3m-34 25h2m-3 1h4m-4 1h5m-5 1h6m-7 1h7m-7 1h7m-7 1h7m-7 1h7m-7 1h6m-6 1h6m-6 1h6m-6 1h5m-5 1h5m-5 1h5m-5 1h5m-5 1h5m-5 1h4m-4 1h4m-3 1h2m-2 1h2m17 3h2m0 1h1m-5 1h1m3 0h1m-6 1h1m-2 1h1m6 0h1m-1 1h1m-1 1h1m-10 1h1m8 0h1m-11 1h1m8 0h1m-14 1h5m8 0h1m-18 1h8m9 0h1m-20 1h10m8 0h1m-19 1h11m5 0h2m-18 1h7m3 0h7m-18 1h7m-7 1h6m-6 1h5m-4 1h2m16 13h1m-2 1h1m1 0h1m-21 1h1m16 0h1m2 0h1m-21 1h1m16 0h1m3 0h1m-22 1h2m15 0h1m3 0h1m-22 1h2m15 0h1m3 0h1m-23 1h3m15 0h1m3 0h1m-24 1h4m15 0h1m3 0h1m-24 1h3m16 0h2m1 0h2m-25 1h4m16 0h5m-25 1h3m17 0h5m-25 1h1m18 0h5m-5 1h3m-3 1h2"/>
+<path stroke="#e5d1a5" d="m242 27h2m3 0h4m-10 1h1m8 0h2m-2 1h1m-12 1h1m9 0h1m-11 1h1m8 0h1m-2 1h1m-10 2h1m7 0h1m-9 1h1m7 0h1m-9 1h1m-1 1h1m-1 1h1m6 0h1m-7 1h2m3 0h2m-4 1h4m-3 1h2m-36 20h2m-2 1h2m-2 1h3m-3 1h1m2 0h1m-5 1h1m4 0h2m-7 1h1m5 0h2m-8 1h1m6 0h1m-9 1h1m7 0h1m-9 1h1m7 0h1m-9 1h1m7 0h1m-9 1h1m7 0h1m-9 1h1m6 0h1m-8 1h1m6 0h1m-9 1h2m6 0h1m-9 1h2m5 0h2m-9 1h2m5 0h1m-7 1h1m5 0h1m-7 1h1m5 0h1m-7 1h1m-1 1h1m4 0h1m-6 1h1m-1 1h2m2 0h1m-4 1h1m-1 1h3m16 2h1m2 0h1m0 2h1m-1 1h1m-9 2h1m-2 1h1m-2 1h1m-9 1h2m3 0h3m10 0h1m-20 1h5m14 0h1m-21 1h2m17 1h1m-21 1h1m18 0h2m-21 1h1m7 0h3m7 0h2m-13 1h1m4 0h7m-20 1h1m-1 1h1m5 0h1m-8 1h3m2 0h2m-7 1h6m-6 1h4m-2 8h2m-3 1h3m-3 1h3m-4 1h4m16 0h1m-21 1h4m-3 1h1m1 0h1m19 0h1m-23 1h1m1 0h1m-3 1h1m2 0h1m19 0h1m-24 1h1m2 0h3m11 0h1m5 0h1m-21 1h3m11 0h1m5 0h1m-21 1h3m11 0h1m5 0h1m-26 1h1m3 0h3m12 0h1m5 0h1m-27 1h1m4 0h2m13 0h1m5 0h1m-28 1h2m3 0h2m14 0h1m5 0h1m-28 1h2m1 0h3m14 0h1m5 0h2m-28 1h5m14 0h2m3 0h3m-28 1h5m14 0h3m2 0h3m-28 1h6m14 0h6m-26 1h5m14 0h6m-24 1h2m16 0h5m-5 1h4m-4 1h3"/>
+<path stroke="#e6d2a6" d="m244 26h6m-9 1h1m9 0h1m-12 1h1m-2 1h1m11 0h1m-14 4h1m7 3h1m-1 1h1m-1 1h1m-9 1h1m7 0h1m-6 1h1m0 1h1m2 0h1m-3 1h3m-2 1h1m0 1h1m-35 14h2m-2 1h1m-2 1h2m-1 1h1m-4 1h1m2 0h1m-4 1h1m-1 1h1m4 0h1m1 1h1m0 1h1m-10 1h1m8 0h1m-1 1h1m-11 1h1m9 0h1m-11 1h1m9 0h1m-11 1h1m9 0h1m-11 1h1m8 0h1m-10 1h1m8 0h1m-1 1h1m-11 1h1m9 0h1m-2 1h1m-9 1h1m6 2h1m-8 1h1m-1 1h1m5 0h1m-6 2h1m3 0h1m-4 2h3m18 0h2m0 2h1m0 4h1m-1 1h1m-20 1h1m18 0h1m-21 1h1m2 0h3m14 0h1m-22 1h1m19 1h1m-22 1h1m20 0h1m-2 2h1m-22 1h1m11 0h1m7 0h1m-14 1h1m11 0h1m-21 1h1m6 1h1m-9 1h1m6 0h1m-8 1h1m4 0h1m-6 1h4m-1 6h2m-3 1h1m2 0h1m-1 1h1m-5 1h1m3 0h1m-1 1h1m17 0h1m-19 1h1m18 0h1m-24 1h1m23 1h1m-20 1h2m-7 2h1m6 0h1m-9 1h1m25 0h1m-28 1h1m26 0h1m-29 1h1m7 0h1m19 0h1m-22 1h1m12 0h1m7 0h1m-30 1h1m6 0h1m12 0h1m8 0h1m-30 1h1m5 0h1m12 0h1m8 0h1m-30 1h1m5 0h1m12 0h1m8 0h1m-10 1h1m6 0h1m-29 1h2m25 0h1m-29 1h4m2 0h1m14 0h1m5 0h1m-27 1h4m16 0h1m4 0h1m-7 1h2m3 0h2m-7 1h6m-6 1h4m-3 1h1"/>
+<path stroke="#e7d3a7" d="m243 26h1m6 0h1m1 2h1m-7 12h1m-1 1h1m-1 1h1m-4 1h1m1 0h1m-2 1h1m-1 1h3m-1 1h1m-37 11h4m-4 1h1m2 0h1m-2 1h1m-4 1h1m-2 1h1m-3 7h1m-2 6h1m-1 2h1m0 6h1m0 2h1m23 2h1m0 4h1m-21 3h1m1 0h1m-4 1h1m20 1h1m-2 3h1m-2 2h1m-4 1h1m1 0h1m-24 4h1m6 0h1m-8 1h1m4 0h1m0 6h1m0 1h1m1 8h1m17 1h1m-19 1h1m-2 1h1m18 4h1m-2 1h1m-31 1h1m6 0h1m20 0h1m-31 1h1m7 0h1m12 0h1m-23 1h1m7 0h1m12 0h1m-22 1h2m4 0h1m14 0h1m6 0h1m-29 1h5m15 0h1m-1 1h1m6 0h1m-8 1h1m4 0h2m-7 1h2m1 0h1"/>
+<path stroke="#e8d4a8" d="m246 44h1m-2 2h1m0 1h1m-42 9h5m-5 1h3m1 0h1m-12 76h1m-1 1h1"/>
+<path stroke="#e9d5a9" d="m204 57h1"/>
+<path stroke="#ebd7ab" d="m242 26h1m8 0h1m-12 1h1m11 0h1m-14 1h1m12 1h1m-3 1h1m-2 1h1m-12 1h1m9 0h1m-2 1h1m-8 7h1m0 1h1m0 1h1m3 1h1m-4 1h1m-36 13h1m1 2h1m-3 1h1m3 0h1m-1 3h1m1 1h1m1 1h1m-10 1h1m-2 1h1m9 5h1m-12 1h1m9 3h1m-11 1h1m8 0h1m-9 1h1m-1 1h1m6 1h1m-2 2h1m-7 1h1m4 1h1m-5 1h1m20 0h1m2 0h1m-6 2h1m-2 1h1m-2 1h1m7 0h1m-10 1h1m-2 1h1m-2 1h1m-11 1h1m3 0h1m4 0h1m-11 3h1m21 0h1m-24 3h1m8 1h1m1 0h1m-13 1h1m8 0h1m8 0h1m-11 1h1m-10 1h1m-2 1h1m8 0h1m-2 1h1m-3 1h1m-4 6h1m3 0h1m-6 2h1m4 0h1m17 2h1m-5 1h1m-16 1h1m19 0h1m-25 1h1m3 0h1m2 1h1m10 0h1m-19 1h1m24 0h1m-27 1h1m-2 1h1m-2 1h1m9 0h1m-2 1h1m10 0h1m-22 1h1m8 0h1m10 0h1m-13 1h1m10 0h1m-21 1h1m7 0h1m10 0h1m-21 1h1m7 0h1m-10 1h1m19 0h1m9 0h1m-23 1h1m10 0h1m8 0h1m-22 1h1m19 0h1m-23 1h1m-3 1h1m22 0h1m-5 3h1"/>
+<path stroke="#ecd8ac" d="m242 24h10m-12 1h13m-14 1h3m10 0h2m-16 1h2m13 0h2m-18 1h2m14 0h2m-18 1h2m14 0h2m-18 1h2m12 0h3m-17 1h2m11 0h3m-17 1h2m11 0h2m-15 1h2m10 0h2m-14 1h2m9 0h2m-13 1h2m9 0h2m-13 1h2m9 0h2m-13 1h2m9 0h2m-13 1h2m9 0h2m-13 1h2m9 0h2m-13 1h4m7 0h2m-12 1h4m6 0h2m-9 1h2m5 0h2m-8 1h2m4 0h2m-8 1h2m4 0h2m-7 1h2m3 0h2m-7 1h3m2 0h2m-6 1h3m1 0h2m-5 1h5m-4 1h3m-44 5h7m-8 1h12m-13 1h3m5 0h6m-14 1h2m10 0h2m-14 1h8m4 0h2m-13 1h7m3 0h3m-10 1h2m5 0h2m-9 1h2m4 0h2m-8 1h2m4 0h3m-9 1h2m5 0h4m-11 1h2m7 0h3m-12 1h2m9 0h2m-14 1h2m10 0h2m-15 1h2m11 0h2m-15 1h2m11 0h2m-15 1h2m11 0h2m-15 1h2m11 0h2m-15 1h2m11 0h2m-15 1h2m11 0h2m-16 1h2m11 0h2m-15 1h2m11 0h2m-15 1h2m11 0h2m-15 1h2m11 0h2m-15 1h2m10 0h2m-13 1h2m8 0h2m-12 1h2m8 0h2m-12 1h2m8 0h2m-12 1h2m7 0h2m-11 1h2m7 0h2m-11 1h2m6 0h2m14 0h4m-27 1h2m5 0h2m12 0h7m-28 1h2m4 0h2m12 0h3m4 0h2m-28 1h7m12 0h2m5 0h2m-27 1h5m12 0h2m6 0h2m-11 1h2m7 0h2m-12 1h2m9 0h2m-14 1h2m10 0h2m-24 1h5m4 0h2m11 0h2m-25 1h11m12 0h2m-26 1h2m5 0h4m13 0h2m-26 1h2m22 0h2m-26 1h2m22 0h2m-27 1h2m23 0h2m-27 1h2m22 0h2m-26 1h2m22 0h2m-27 1h2m22 0h3m-27 1h2m10 0h1m11 0h2m-27 1h2m10 0h8m4 0h3m-27 1h2m9 0h2m1 0h12m-27 1h2m9 0h2m8 0h5m-27 1h2m10 0h2m-14 1h2m9 0h2m-13 1h2m7 0h3m-12 1h11m-10 1h8m-4 2h5m-6 1h7m-8 1h2m5 0h2m-9 1h2m5 0h2m-10 1h2m6 0h2m11 0h5m-26 1h2m5 0h2m11 0h7m-27 1h2m5 0h2m11 0h2m4 0h2m-28 1h2m5 0h2m10 0h2m5 0h2m-28 1h2m5 0h3m9 0h2m6 0h2m-29 1h2m5 0h4m8 0h2m6 0h2m-28 1h2m7 0h2m6 0h2m7 0h2m-29 1h2m8 0h2m6 0h2m8 0h2m-31 1h2m9 0h2m6 0h2m8 0h2m-32 1h2m10 0h2m6 0h2m8 0h2m-33 1h2m11 0h2m6 0h2m8 0h2m-33 1h2m10 0h2m6 0h2m9 0h2m-34 1h2m10 0h2m6 0h2m10 0h2m-34 1h2m9 0h2m6 0h2m11 0h2m-35 1h2m9 0h2m6 0h2m12 0h2m-37 1h3m9 0h2m7 0h2m11 0h3m-38 1h3m9 0h2m7 0h2m11 0h3m-38 1h3m10 0h2m6 0h2m10 0h4m-38 1h3m10 0h2m7 0h2m9 0h3m-36 1h2m9 0h3m7 0h3m8 0h2m-34 1h2m7 0h4m8 0h2m9 0h2m-34 1h11m10 0h2m8 0h2m-32 1h8m12 0h2m7 0h3m-12 1h2m5 0h4m-11 1h10m-9 1h6"/>
+</g>
+</svg>
+<svg x="6" y="5" width="1" height="1" viewBox="0 0 256 256">
+<rect width="256" height="256" fill="#edd9ad"/>
+</svg>
+<svg x="6" y="6" width="1" height="1" viewBox="0 0 256 256">
+<rect width="256" height="256" fill="#edd9ad"/>
+</svg>
+<svg x="6" y="7" width="1" height="1" viewBox="0 0 256 256">
+<rect width="256" height="256" fill="#edd9ad"/>
+</svg>
+<svg x="7" y="4" width="1" height="1" viewBox="0 0 256 256">
+<rect width="256" height="256" fill="#edd9ad"/>
+<g fill="none" shape-rendering="crispEdges" transform="translate(0 .5)">
+<path stroke="#e3cfa3" d="m17 228h2m-3 1h4m-4 1h5m-5 1h6m-6 1h6m-5 1h6m-6 1h6m-5 1h6m-6 1h6m-5 1h5m-4 1h4m-2 1h3m-2 1h3m-3 1h4m-4 1h5m-4 1h4m-4 1h5m-5 1h5m-4 1h5m-5 1h5m-4 1h4m-4 1h5m-5 1h5m-4 1h5m-5 1h5m-5 1h5m-4 1h4m-4 1h4"/>
+<path stroke="#e4d0a4" d="m16 228h1m2 0h1m0 1h1m1 3h1m-7 1h1m6 1h1m-7 1h1m0 2h1m0 1h1m4 0h1m-4 1h1m3 0h1m-4 1h1m3 0h1m0 1h1m-5 2h1m4 0h1m0 2h1m-6 1h1m5 1h1m-6 1h1m4 0h1m-6 1h1m5 1h1m-6 1h1m-1 1h1m0 2h1m-1 1h1m4 0h1"/>
+<path stroke="#e5d1a5" d="m17 227h1m3 3h1m-5 6h1m10 6h1m0 2h1m0 2h1m-7 1h1m6 2h1m-7 1h1m6 2h1m-7 1h1m5 0h1m-1 1h1"/>
+<path stroke="#e6d2a6" d="m32 251h1m0 4h1"/>
+<path stroke="#ebd7ab" d="m16 227h1m1 0h1m1 1h1m0 1h1m0 2h1m0 2h1m-8 1h1m0 3h1m6 0h1m-7 1h1m6 0h1m-6 1h1m5 0h1m-6 1h1m5 0h1m-6 1h1m5 0h1m0 2h1m-7 1h1m6 1h1m-7 3h1m6 0h1m0 2h1m-8 1h1m0 3h1m6 0h1"/>
+<path stroke="#ecd8ac" d="m16 225h3m-4 1h6m-7 1h2m3 0h3m-8 1h2m5 0h2m-9 1h2m6 0h2m-10 1h2m6 0h2m-10 1h2m7 0h2m-11 1h2m7 0h2m-11 1h2m8 0h2m-12 1h2m8 0h2m-11 1h2m7 0h2m-11 1h2m7 0h2m-11 1h2m8 0h2m-11 1h2m8 0h2m-11 1h3m7 0h2m-11 1h3m7 0h2m-10 1h2m7 0h2m-10 1h2m6 0h2m-10 1h2m7 0h2m-11 1h2m7 0h2m-10 1h2m7 0h2m-11 1h2m7 0h2m-11 1h2m7 0h2m-11 1h2m8 0h2m-11 1h2m7 0h2m-11 1h2m8 0h2m-12 1h2m8 0h2m-11 1h2m7 0h2m-11 1h2m7 0h2m-11 1h2m8 0h2m-11 1h2m7 0h2"/>
+</g>
+</svg>
+<svg x="7" y="5" width="1" height="1" viewBox="0 0 256 256">
+<rect width="256" height="256" fill="#edd9ad"/>
+<g fill="none" shape-rendering="crispEdges" transform="translate(0 .5)">
+<path stroke="#e3cfa3" d="m32 0h2m-2 1h2m-2 1h2m-1 1h1m-1 1h1"/>
+<path stroke="#e4d0a4" d="m30 0h2m-2 1h2m-1 1h1m2 0h1m-4 1h2m1 0h1m-3 1h1m1 0h1m-3 1h3m-2 1h3m-3 1h3m-2 1h2m-2 1h3m-2 1h3m-2 1h2m-2 1h3m-2 1h2m-2 1h3m-2 1h2m-2 1h3m-2 1h2m-1 1h1m0 1h1m-1 1h1m-1 1h2m-1 1h1m-1 1h1m0 1h1"/>
+<path stroke="#e5d1a5" d="m34 0h1m-1 1h1m-5 1h1m0 2h1m3 0h1m-1 1h1m-4 1h1m3 1h1m-4 1h1m2 0h1m0 1h1m-3 2h1m2 0h1m-3 2h1m2 0h1m-3 2h1m2 0h1m0 2h1m-3 1h1m1 0h1m-2 1h1m1 0h1m-3 1h1m1 0h1m-3 1h1m2 0h1m-3 1h1m1 0h1m-3 1h1m1 0h2m-3 1h1m1 0h1m-3 1h3m-3 1h4m-3 1h3m-2 1h2m-2 1h2m-1 1h2m-1 1h1m-1 1h2m-2 1h2m-1 1h2m-2 1h2m-1 1h1m-1 1h2m-1 1h1m-1 1h1"/>
+<path stroke="#e6d2a6" d="m29 0h1m-1 1h1m0 2h1m4 0h1m-5 2h1m4 1h1m-5 1h1m0 2h1m0 1h1m3 0h1m-4 2h1m3 0h1m-4 2h1m3 0h1m-4 2h1m3 0h1m-4 1h1m3 1h1m-4 1h1m3 0h1m-1 1h1m0 1h1m-5 1h1m3 0h1m-4 2h1m3 0h1m-5 1h1m3 0h1m0 1h1m-5 1h1m3 0h1m-4 1h1m2 0h1m-4 1h1m2 0h1m-3 1h1m2 0h1m-3 1h1m1 0h1m-3 1h1m-1 1h1m2 0h1m-3 1h1m2 1h1m-3 1h1m1 0h1m-2 2h1m1 0h1m-1 1h1m-2 1h2m-1 1h2m-2 1h2m-1 1h1m-1 1h1m0 1h1"/>
+<path stroke="#e7d3a7" d="m45 23h1m2 9h1m0 2h1m-4 1h1m0 2h1m2 0h1m-3 2h1m2 1h1m-3 1h1m2 1h1m-3 1h1m1 0h1m-1 1h1m-2 1h1m1 0h1m-2 1h2"/>
+<path stroke="#ebd7ab" d="m29 2h1m5 0h1m-6 2h1m5 1h1m-6 1h1m0 2h1m4 0h1m0 1h1m-6 1h1m0 1h1m4 0h1m-5 2h1m4 0h1m-5 2h1m4 0h1m-5 2h1m4 0h1m-5 1h1m4 0h1m-5 2h1m4 0h1m0 2h1m-6 1h1m5 2h1m-6 1h1m0 2h1m4 1h1m-5 1h1m0 1h1m3 0h1m0 2h1m-5 1h1m0 2h1m3 0h1m-4 2h1m3 1h1m-4 1h1m3 1h1m-4 1h1m0 2h1"/>
+<path stroke="#ecd8ac" d="m27 0h2m6 0h2m-10 1h2m6 0h2m-10 1h2m7 0h2m-10 1h2m6 0h2m-10 1h2m6 0h2m-9 1h2m6 0h2m-10 1h2m6 0h2m-9 1h2m5 0h2m-9 1h2m6 0h2m-9 1h2m6 0h2m-10 1h2m6 0h2m-9 1h2m6 0h2m-9 1h2m5 0h2m-9 1h2m6 0h2m-9 1h2m5 0h2m-9 1h2m6 0h2m-9 1h2m5 0h2m-9 1h2m6 0h2m-9 1h2m6 0h2m-9 1h2m5 0h2m-9 1h2m6 0h2m-9 1h2m5 0h2m-9 1h2m6 0h2m-10 1h2m6 0h2m-9 1h2m5 0h2m-9 1h2m6 0h2m-10 1h2m6 0h2m-9 1h2m5 0h2m-9 1h2m5 0h2m-8 1h2m5 0h2m-9 1h2m5 0h2m-8 1h2m5 0h2m-8 1h2m4 0h2m-8 1h2m5 0h2m-9 1h2m5 0h2m-8 1h2m4 0h2m-8 1h2m5 0h2m-8 1h2m4 0h2m-8 1h2m4 0h2m-7 1h2m4 0h2m-8 1h2m4 0h2m-7 1h2m4 0h2m-8 1h2m4 0h2m-7 1h2m3 0h2m-7 1h2m3 0h3m-7 1h2m3 0h2m-7 1h3m2 0h2m-6 1h6m-5 1h4"/>
+</g>
+</svg>
+<svg x="7" y="6" width="1" height="1" viewBox="0 0 256 256">
+<rect width="256" height="256" fill="#edd9ad"/>
+</svg>
+<svg x="7" y="7" width="1" height="1" viewBox="0 0 256 256">
+<rect width="256" height="256" fill="#edd9ad"/>
+</svg>
+</svg>

@@ -38,7 +38,7 @@ function riverOverlay(map, wash, bounds, colors){
 }
 
 export function addAtlas(map,data,renderer){
-  const {bounds:[west,south,east,north],colors,labels,grid}=data.map.atlas;
+  const {bounds:[west,south,east,north],colors,labels,levels,detailZoom}=data.map.atlas;
   const pane=map.createPane('atlas-relief');
   pane.style.zIndex='190';
   pane.style.pointerEvents='none';
@@ -67,44 +67,35 @@ export function addAtlas(map,data,renderer){
       versionedAsset(`resources/projects/${data.project.id}/maps/atlas/${file}`),
       bounds,{pane:file.startsWith('tiles/')?'atlas-tiles':'atlas-relief',alt:'',className});
   }
-  const contours=terrainLayer('contours-detail.webp',[[south,west],[north,east]],'atlas-contours');
+  const contours=data.map.atlas.contours&&terrainLayer('contours-detail.webp',[[south,west],[north,east]],'atlas-contours');
   const active=new Map();
-  const cells=[];
-  // Sparse Web Mercator tiles refine the overview only where data exists.
-  const levels=data.map.atlas.tiles;
-  if(levels)for(const [z,x,y] of levels){
-    const corner=(x,y)=>map.unproject([x*256,y*256],z);
-    cells.push({z,id:`tiles/${z}-${x}-${y}`,bounds:L.latLngBounds(corner(x,y),corner(x+1,y+1))});
-  }
-  let coverage;
-  if(grid){
-    const {bounds:[left,bottom,right,top],cols,rows}=grid;
-    coverage=L.latLngBounds([bottom,left],[top,right]);
-    // Interpolate in projected space so neighbours share exactly the same edges.
-    const origin=map.project(coverage.getNorthWest(),0);
-    const delta=map.project(coverage.getSouthEast(),0).subtract(origin);
-    const corner=(x,y)=>map.unproject(origin.add([delta.x*x/cols,delta.y*y/rows]),0);
-    for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
-      const bounds=L.latLngBounds(corner(x,y),corner(x+1,y+1));
-      const edges=[x===0,x===cols-1,y===0,y===rows-1];
-      cells.push({bounds,id:`tiles/${x}-${y}`,edges});
-    }
-  }
-  function loadTile({id,bounds,edges}){
-    const layers=[
-      terrainLayer(id+'.webp',bounds,'atlas-tile'),
-      terrainLayer(id+'-facets.svg',bounds,'atlas-facets'),
-      terrainLayer(id+'-contours.svg',bounds,'atlas-contours')
-    ];
+  const sheets=levels.map(({zoom,minZoom,tiles,overlays,fade})=>{
+    const corner=(x,y)=>map.unproject([x*256,y*256],zoom);
+    const bounds=L.latLngBounds([]);
+    const present=new Set(tiles.map(([x,y])=>x+'-'+y));
+    const cells=tiles.map(([x,y])=>{
+      const cell=L.latLngBounds(corner(x,y),corner(x+1,y+1));
+      bounds.extend(cell);
+      const edges=fade&&[[x-1,y],[x+1,y],[x,y-1],[x,y+1]].map(pair=>!present.has(pair.join('-')));
+      return {id:`tiles/${zoom}-${x}-${y}`,bounds:cell,edges,zoom,overlays};
+    });
+    // Only a complete rectangle can replace the core's continuous contours.
+    const span=map.project(bounds.getSouthEast(),zoom).subtract(map.project(bounds.getNorthWest(),zoom));
+    const covered=overlays.includes('contours')&&Math.round(span.x*span.y/65536)===cells.length;
+    return {minZoom,cells,coverage:covered&&bounds.pad(-.02)};
+  });
+  function loadTile({id,bounds,edges,zoom,overlays}){
+    const layers=[terrainLayer(id+'.webp',bounds,'atlas-tile'),
+      ...overlays.map(name=>terrainLayer(id+'-'+name+'.svg',bounds,'atlas-'+name))];
     // Leave the overview visible until the entire tile can be revealed together.
     let pending=layers.length;
     for(const layer of layers){
       layer.once('load',()=>{
         if(--pending===0)for(const item of layers)item.getElement().style.visibility='';
-      }).addTo(map);
+      }).setZIndex(zoom).addTo(map);
       const style=layer.getElement().style;
       style.visibility='hidden';
-      if(edges.some(Boolean)){
+      if(edges&&edges.some(Boolean)){
         const [l,r,t,b]=edges.map(edge=>edge?'15%':'0%');
         style.maskImage=`linear-gradient(to right,transparent,black ${l},black calc(100% - ${r}),transparent),
           linear-gradient(to bottom,transparent,black ${t},black calc(100% - ${b}),transparent)`;
@@ -116,32 +107,23 @@ export function addAtlas(map,data,renderer){
   }
   function updateTerrain(){
     const zoom=map.getZoom();
-    if(levels){
-      const view=map.getBounds();
-      for(const {id,bounds,z} of cells){
-        if(zoom>=z-1&&bounds.overlaps(view)){
-          if(!active.has(id))active.set(id,terrainLayer(id+'.webp',bounds,'atlas-tile').setZIndex(z).addTo(map));
-        }else if(active.has(id)){
-          active.get(id).remove();
-          active.delete(id);
-        }
-      }
-      return;
-    }
     // Interpolate between half-zoom stops, including quarter steps and pinch zoom.
     const stops=[0,.15,.4,.7,1];
     const position=Math.max(0,Math.min(4,(zoom-11.5)*2));
     const i=Math.min(3,Math.floor(position));
     const opacity=stops[i]+(position-i)*(stops[i+1]-stops[i]);
     const view=map.getBounds();
-    const covered=zoom>=12 && coverage?.pad(-.02).contains(view);
-    if(opacity && !covered)contours.setOpacity(opacity).addTo(map).bringToFront();
-    else contours.remove();
-    for(const cell of cells){
+    if(contours){
+      const covered=sheets.some(s=>zoom>=s.minZoom&&s.coverage&&s.coverage.contains(view));
+      if(opacity&&!covered)contours.setOpacity(opacity).addTo(map).bringToFront();
+      else contours.remove();
+    }
+    for(const {minZoom,cells} of sheets)for(const cell of cells){
       const layers=active.get(cell.id);
-      if(zoom>=12 && cell.bounds.overlaps(view)){
-        const [,,lines]=layers??loadTile(cell);
-        lines.setOpacity(opacity);
+      if(zoom>=minZoom&&cell.bounds.overlaps(view)){
+        const current=layers??loadTile(cell);
+        const index=cell.overlays.indexOf('contours');
+        if(index>=0)current[index+1].setOpacity(opacity);
       }else if(layers){
         for(const layer of layers)layer.remove();
         active.delete(cell.id);
@@ -150,7 +132,7 @@ export function addAtlas(map,data,renderer){
   }
   map.on('moveend',updateTerrain);
   function relief(){
-    const level=!levels&&map.getZoom()>=11?'detail':'overview';
+    const level=detailZoom!==undefined&&map.getZoom()>=detailZoom?'detail':'overview';
     images[level]??=L.imageOverlay(versionedAsset(`resources/projects/${data.project.id}/maps/atlas/${level}.webp`),
       [[south,west],[north,east]],{pane:'atlas-relief',alt:'',className:'atlas-core'});
     images[level].addTo(map).bringToFront();

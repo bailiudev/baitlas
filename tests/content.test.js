@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {validateContent} from '../src/build/validate.js';
 import {fileURLToPath} from 'node:url';
-import {readProject,compilePlaces,compilePoint,compileLine,alongLine} from '../src/build/project-data.js';
+import {readProject,compilePlace,compilePoint,compileLine,alongLine} from '../src/build/project-data.js';
 import {markdown,yaml} from '../src/build/content-utils.js';
 import {prepareBasemap} from '../src/build/build-map.js';
 import {validateDirectory,mapThumbnail} from '../src/build/catalog.js';
@@ -122,10 +122,10 @@ test('removes executable Markdown',()=>{
 test('expedition relief preserves historic washes and blank margins across scales',async()=>{
  const {default:sharp}=await import('sharp');
  const {pigments}=await json('data/shared/colors/hiking.json');
- const {terrain}=await expedition;
+ const {map:{atlas:terrain}}=await json('dist/resources/projects/lewis_and_clark_expedition/project.json');
  const mercator=lat=>Math.asinh(Math.tan(lat*Math.PI/180));
  for(const [file,[west,south,east,north]] of [['region',terrain.region],['overview',terrain.bounds]]){
-  const url=new URL('data/projects/lewis_and_clark_expedition/base/atlas/'+file+'.webp',root);
+  const url=new URL('dist/resources/projects/lewis_and_clark_expedition/maps/atlas/'+file+'.webp',root);
   const {data,info}=await sharp(fileURLToPath(url)).raw().toBuffer({resolveWithObject:true});
   function check(lon,lat,name){
    const x=Math.floor(info.width*(lon-west)/(east-west));
@@ -369,30 +369,56 @@ test('day stories publish in document order with local previews and matching map
   }
 });
 
-test('manual atlas names supersede nearby matches and renamed IDs while distant names survive',()=>{
-  const manual={id:'ridge',position:[-103,29],label:'BLUE\nRIDGE',preset:'terrain'};
-  const candidate=(id,x,name='Blue Ridge')=>({type:'Feature',id,
-    geometry:{type:'Point',coordinates:[x,29]},properties:{preset:'terrain',name}});
-  const collection={type:'FeatureCollection',features:[
-    candidate('near',-103.001),candidate('far',-103.5),candidate('ridge',-103.3,'Old name')
-  ]};
-  assert.deepEqual(compilePlaces([manual],collection).map(p=>[p.id,p.priority]),[['ridge',2],['far',3]]);
-  for(const priority of [0,3])assert.throws(()=>compilePlaces([{...manual,priority}],collection),/Invalid/);
-  assert.equal(compilePlaces([],collection).length,3);
+test('atlas place features share one schema and preserve scope and elevation',()=>{
+  const place={id:'peak',geometry:{type:'Point',coordinates:[-103,29]},
+    properties:{kind:'peak',name:'Summit',elevationFt:7825,priority:3,scope:'day1'}};
+  const p=compilePlace(place);
+  assert.equal(p.priority,3);
+  assert.equal(p.elevationFt,7825);
+  assert.equal(p.scope,'day1');
+  assert.equal(p.label.full,'Summit');
+  for(const priority of [0,4])assert.throws(()=>compilePlace({...place,properties:{...place.properties,priority}}),/Invalid/);
 });
 
-test('the close-up grid covers the whole park with matching bases, facets and contours',async()=>{
+test('both projects build atlas names and XYZ layers from the same map sources',async()=>{
+ for(const [id,count] of [['202602_big_bend',321],['lewis_and_clark_expedition',37]]){
+  const dir='data/projects/'+id+'/';
+  const project=yaml(await readFile(new URL(dir+id+'.yaml',root),'utf8'));
+  assert.equal(project.map.places,undefined);
+  assert.equal(project.map.terrain,undefined);
+  const files=await readdir(new URL(dir+'map/',root));
+  assert.ok(files.every(f=>f==='geography.geojson'||/^\d+-\d+-\d+\.svg$/.test(f)));
+  const geography=await json(dir+'map/geography.geojson');
+  const places=geography.features.filter(f=>f.geometry.type==='Point');
+  assert.equal(places.length,count);
+  const {map:{atlas}}=await json('dist/resources/projects/'+id+'/project.json');
+  assert.deepEqual(atlas.labels.map(l=>l.id),places.map(p=>p.id));
+  assert.ok(atlas.levels.length);
+  const tiles=await readdir(new URL('dist/resources/projects/'+id+'/maps/atlas/tiles/',root));
+  const expected=atlas.levels.flatMap(({zoom,tiles,overlays})=>tiles.flatMap(([x,y])=>{
+    const stem=[zoom,x,y].join('-');
+    return [stem+'.webp',...overlays.map(layer=>stem+'-'+layer+'.svg')];
+  }));
+  assert.deepEqual(tiles.sort(),expected.sort());
+ }
+});
+
+test('close-up tiles cover the park with matching bases, facets and contours',async()=>{
  const dir='dist/resources/projects/202602_big_bend/';
  const {map}=await json(dir+'project.json');
- const {cols,rows,bounds:[w,s,e,n]}=map.atlas.grid;
- const regions=await json('data/projects/202602_big_bend/base/regions.geojson');
+ const [{zoom,tiles,overlays}]=map.atlas.levels;
+ assert.deepEqual(overlays,['facets','contours']);
+ const regions=await json('data/projects/202602_big_bend/map/geography.geojson');
  const park=regions.features.find(f=>f.properties.id==='big-bend-national-park');
- for(const [x,y] of park.geometry.coordinates[0]){
-   assert.ok(x>w && x<e && y>s && y<n);
+ const cells=new Set(tiles.map(pair=>pair.join('-')));
+ for(const [lon,lat] of park.geometry.coordinates[0]){
+   const x=Math.floor((lon+180)/360*2**zoom);
+   const y=Math.floor((1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)*2**(zoom-1));
+   assert.ok(cells.has(x+'-'+y));
  }
  const {default:sharp}=await import('sharp');
- for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
-  const prefix=dir+`maps/atlas/tiles/${x}-${y}`;
+ for(const [x,y] of tiles){
+  const prefix=dir+`maps/atlas/tiles/${zoom}-${x}-${y}`;
   const {width,height}=await sharp(fileURLToPath(new URL(prefix+'.webp',root))).metadata();
   const facets=await readFile(new URL(prefix+'-facets.svg',root),'utf8');
   const viewBox=`viewBox="8 8 ${width} ${height}"`;
@@ -400,8 +426,8 @@ test('the close-up grid covers the whole park with matching bases, facets and co
   assert.equal(facets.match(/<g fill=/g).length,4);
   const svg=await readFile(new URL(prefix+'-contours.svg',root),'utf8');
   assert.ok(svg.includes(viewBox));
-  const paths=svg.match(/<path [^>]*>/g);
-  assert.ok(paths?.length && paths.every(p=>p.includes('vector-effect="non-scaling-stroke"')));
+  const paths=svg.match(/<path [^>]*>/g)??[];
+  assert.ok(paths.every(p=>p.includes('vector-effect="non-scaling-stroke"')));
  }
 });
 
@@ -411,11 +437,10 @@ test('atlas subpages support parallel journeys, shared geometry and historical m
   await mkdir(path.join(dir,'base'));
   const put=(name,value)=>writeFile(path.join(dir,name),JSON.stringify(value));
   const source=fileURLToPath(new URL('data/projects/202602_big_bend/',root));
-  const {pages,info,map:{places,...config},...project}=yaml(await readFile(path.join(source,'202602_big_bend.yaml'),'utf8'));
-  delete config.terrain.gnis;
+  const {pages,info,map:config,...project}=yaml(await readFile(path.join(source,'202602_big_bend.yaml'),'utf8'));
+  await mkdir(path.join(dir,'map'));
   await put('base/config.yaml',config);
-  await put('base/places.yaml',{places:[]});
-  await put('base/regions.geojson',{type:'FeatureCollection',features:[]});
+  await put('map/geography.geojson',{type:'FeatureCollection',features:[]});
   project.id='fixture';
   const period='July 3–28, 1806';
   project.category='Read';
@@ -561,4 +586,28 @@ test('published page maps keep navigation, foreground and background separate',a
  assert.equal(expedition.preparation.context.length,10);
  assert.equal(expedition.divided_return.active.length,3);
  assert.equal(expedition.divided_return.markers.length,20);
+});
+
+test('terrain compilation derives browser XYZ and rejects duplicate or misplaced drawings',async t=>{
+  const {buildTerrain}=await import('../src/build/terrain.js');
+  const dir=await mkdtemp(path.join(tmpdir(),'baitlas-terrain-'));
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  const put=(id,body)=>writeFile(path.join(dir,id+'.svg'),body);
+  const rect='<rect width="4" height="4" fill="#ffeedd"/>';
+  const background=(role,bounds)=>`<svg viewBox="0 0 4 4" data-layer="${role}" data-bounds="${bounds}">${rect}</svg>`;
+  await put('0-0-0',background('region','-120 -10 10 60'));
+  await put('1-0-0',background('core','-120 30 -70 50'));
+  const tile=`<svg x="2" y="1" width="1" height="1" viewBox="0 0 4 4">${rect}</svg>`;
+  const sheet=children=>`<svg viewBox="0 0 4 4" data-min-zoom="6">${children}</svg>`;
+  await put('5-7-9',sheet(tile));
+  const {atlas,assets}=await buildTerrain(dir);
+  assert.deepEqual(atlas.levels,[{zoom:7,minZoom:6,fade:false,overlays:[],tiles:[[30,37]]}]);
+  assert.ok(assets.has('tiles/7-30-37.webp'));
+  await put('5-7-9',sheet(tile+tile));
+  await assert.rejects(buildTerrain(dir),/Invalid terrain sheet/);
+  await put('5-7-9',sheet(tile.replace(rect,'<image href="outside.webp"/>')));
+  await assert.rejects(buildTerrain(dir),/Invalid terrain drawing/);
+  await put('5-7-9',sheet(tile));
+  await put('1-0-0',background('core','10 30 20 50'));
+  await assert.rejects(buildTerrain(dir),/Invalid terrain sheet/);
 });

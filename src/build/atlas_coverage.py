@@ -33,25 +33,3 @@ def coverage_bounds(config, core):
                 south = min(south, cy-(h-y+.15*h)*unit)
                 north = max(north, cy+(y+.15*h)*unit)
     return list(transform_bounds('EPSG:3857', 'EPSG:4326', west, south, east, north))
-
-
-def regional_relief(bounds, paths, out, style, color):
-    """A low-resolution continuous background underneath the existing close views."""
-    import numpy as np
-    import rasterio
-    from rasterio.warp import reproject, Resampling
-    from relief import stepped_relief
-
-    projected = transform_bounds('EPSG:4326', 'EPSG:3857', *bounds)
-    width, height = projected[2]-projected[0], projected[3]-projected[1]
-    resolution = max(width, height)/4096
-    w, h = round(width/resolution), round(height/resolution)
-    transform = rasterio.transform.from_bounds(*projected, w, h)
-    elevation = np.zeros((h, w), 'float32')
-    for path in paths:
-        with rasterio.open(path) as src:
-            reproject(rasterio.band(src, 1), elevation, dst_transform=transform,
-                      dst_crs='EPSG:3857', resampling=Resampling.bilinear, init_dest_nodata=False)
-    metres = transform.a * math.cos(math.radians((bounds[1]+bounds[3])/2))
-    image = stepped_relief(elevation, metres, transform, None, None, None, color, style)
-    image.save(out/'region.webp', quality=84)

@@ -2,9 +2,7 @@
 from contourpy import contour_generator
 import numpy as np
 from shapely.geometry import LineString
-from PIL import Image
-from rasterio.features import rasterize
-from rasterio.warp import transform_geom
+from io import StringIO
 from scipy.ndimage import gaussian_filter as smooth, label
 
 
@@ -25,7 +23,7 @@ def large_patches(mask, area):
     return keep[ids]
 
 
-def shade_strip(elevation, metres, *, facets=False):
+def shade_strip(elevation, metres):
     """Directional relief with four nested shadow/highlight masks (style P)."""
     fine, slope = slope_light(elevation, metres, .65)
     mid, hills = slope_light(elevation, metres, 2.4)
@@ -52,44 +50,45 @@ def shade_strip(elevation, metres, *, facets=False):
     for cut, tone, area in [(-5, -10, 145), (-14, -12, 85), (-26, -11, 48), (5, 9, 125)]:
         selected = large_patches(light < cut if cut < 0 else light > cut, area)
         bands[~large_patches(~selected, area*.55)] += tone
-    if facets:
-        return bands
-    bands *= .5 + .5*ramp((smooth(hills, 3) - .054)*12)
-    return smooth(bands, .47)
+    return bands
 
 
-def shading(elevation, metres, *, facets=False):
+def shading(elevation, metres):
     # Overlap strips beyond the largest connected-area test and filter radius.
     shade = np.empty_like(elevation)
     for start in range(0, len(elevation), 768):
         end = min(start + 768, len(elevation))
         top = max(0, start - 192)
-        strip = shade_strip(elevation[top:end+192], metres, facets=facets)
+        strip = shade_strip(elevation[top:end+192], metres)
         shade[start:end] = strip[start-top:end-top]
     return shade
-
-
-def feather(shape):
-    h, w = shape
-    y, x = np.ogrid[:h, :w]
-    x, y = x.astype('float32')/w, y.astype('float32')/h
-    return ramp(np.minimum(np.minimum(x, 1-x), np.minimum(y, 1-y))/.062)
 
 
 CONTOUR_INTERVAL = 50
 
 
-def svg_points(points):
-    # Elevation samples are at pixel centres.
-    return ' '.join(f'{x+.5:.1f},{y+.5:.1f}' for x, y in points)
+def svg_points(coords):
+    """Pixel centres, in tenths of a pixel. Relative commands keep long paths compact."""
+    points = ((round((x+.5)*10), round((y+.5)*10)) for x, y in coords)
+    x, y = next(points)
+    result = [f'M{x} {y}']
+    previous = ''
+    for u, v in points:
+        dx, dy = u-x, v-y
+        command = 'v' if not dx else 'h' if not dy else 'l'
+        value = dy if not dx else dx
+        prefix = command if command != previous else ' ' if value >= 0 else ''
+        result.append(prefix+str(value))
+        if command == 'l':
+            result.append((' ' if dy >= 0 else '')+str(dy))
+        previous, x, y = command, u, v
+    return ''.join(result)
 
 
-def write_tile_facets(bands, path, strength, bleed):
-    """Draw nested P bands over the original landscape colors at display resolution."""
-    h, w = bands.shape
-    with path.open('w') as svg:
-        svg.write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{bleed} {bleed} {w-2*bleed} {h-2*bleed}" '
-                  'preserveAspectRatio="none" fill-rule="evenodd">\n')
+def facets(bands, strength, tile=False):
+    tag = 'class="facets" ' if tile else ''
+    with StringIO() as svg:
+        svg.write(f'<g {tag}transform="scale(.1)" fill-rule="evenodd">\n')
         for cut, color, opacity in [(-5, 'black', .046), (-16, 'black', .058),
                                     (-27, 'black', .056), (4, 'white', .16)]:
             mask = bands < cut if cut < 0 else bands > cut
@@ -104,78 +103,28 @@ def write_tile_facets(bands, path, strength, bleed):
                 for start, end in zip(indices, indices[1:]):
                     ring = LineString(points[start:end]).simplify(.53, preserve_topology=False)
                     if len(ring.coords) >= 4:
-                        rings.append('M' + svg_points(ring.coords[:-1]) + 'Z')
+                        rings.append(svg_points(ring.coords[:-1]) + 'Z')
                 if rings:
                     svg.write('<path d="' + ''.join(rings) + '"/>\n')
             svg.write('</g>\n')
-        svg.write('</svg>\n')
+        svg.write('</g>\n')
+        return svg.getvalue()
 
 
-def write_tile_contours(elevation, path, bleed):
-    """Trace the same elevations as the park overlay, keeping strokes in screen pixels."""
-    h, w = elevation.shape
+def contours(elevation, tile=True):
     height = smooth(elevation, 2.5)
     generator = contour_generator(z=height)
     first = np.ceil(height.min()/CONTOUR_INTERVAL)*CONTOUR_INTERVAL
-    with path.open('w') as svg:
-        svg.write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{bleed} {bleed} {w-2*bleed} {h-2*bleed}" '
-                  'preserveAspectRatio="none" fill="none" stroke="black" '
-                  'stroke-opacity=".16" stroke-width="1" stroke-linejoin="round">\n')
+    width, opacity = (1, .16) if tile else (10, .128)
+    effect = ' vector-effect="non-scaling-stroke"' if tile else ''
+    with StringIO() as svg:
+        svg.write(f'<g class="contours" transform="scale(.1)" fill="none" stroke="black" '
+                  f'stroke-opacity="{opacity}" stroke-width="{width}" stroke-linejoin="round">\n')
         for level in np.arange(first, height.max(), CONTOUR_INTERVAL):
             for points in generator.lines(level):
                 line = LineString(points).simplify(.24, preserve_topology=False)
                 if line.length < 5:
                     continue
-                coords = svg_points(line.coords)
-                svg.write(f'<path vector-effect="non-scaling-stroke" d="M{coords}"/>\n')
-        svg.write('</svg>\n')
-
-
-def contours(elevation, metres):
-    """Independent 50 m ink layer. Estimate line width in pixels from local slope."""
-    height = smooth(elevation, 2.5)
-    slope = np.hypot(*np.gradient(height))
-    half = CONTOUR_INTERVAL / 2
-    distance = abs((height + half) % CONTOUR_INTERVAL - half) / np.maximum(slope, .001)
-    alpha = np.exp(-.5*(distance/.68)**2)
-    # Taper in flat terrain and where steep slopes compress adjacent contours.
-    alpha *= ramp(slope/(metres*.05)) * (.14 - .04*ramp((slope/metres-.07)/.23))
-    alpha *= ramp(CONTOUR_INTERVAL / 4 / np.maximum(slope, .001)) * feather(height.shape)
-    image = Image.new('RGBA', height.shape[::-1])
-    image.putalpha(Image.fromarray((alpha*255).round().astype('uint8')))
-    return image
-
-
-def stepped_relief(elevation, metres, transform, mask, cover, tints, color, spec, *, vector=False):
-    h, w = elevation.shape
-    # Tiles draw the same bands as SVG over the unshaded base colors.
-    shade = 0 if vector else shading(elevation, metres)
-    paper = color('exteriorPaper')
-    exterior = spec.get('exteriorStrength', .65)
-    if mask is None:
-        rgb = paper + (exterior*shade)[:, :, None]
-        return Image.fromarray(np.clip(rgb+.5, 0, 255).astype('uint8'))
-    if not vector:
-        fade = feather(mask.shape)
-    focus = smooth(mask.astype('float32'), .9)
-    if not vector:
-        shade *= exterior + focus*(spec.get('shadowStrength', .8)/.8 - exterior)
-    washes = spec.get('washes')
-    if washes:
-        # Optional editorial polygons are layered in drawing order.
-        roles = list(dict.fromkeys(f['properties']['role'] for f in washes))
-        polygons = [(transform_geom('EPSG:4326', 'EPSG:3857', f['geometry']),
-                     roles.index(f['properties']['role'])+1) for f in washes]
-        zones = rasterize(polygons, out_shape=mask.shape, transform=transform)
-        colors = np.array([color(spec['ground']), *map(color, roles)])
-    rgb = np.empty((h, w, 3), 'uint8')
-    for i, background in enumerate(paper):
-        if washes:
-            base = smooth(colors[:, i][zones], 3)
-        else:
-            base = .54*color('paper')[i] + .46*smooth(tints[:, i][cover], 10)
-        inside = background + focus*(base-background) + shade
-        # Only feather the overview. Tile interiors must be fully opaque.
-        value = inside if vector else background + fade*(inside-background)
-        rgb[:, :, i] = np.clip(value+.5, 0, 255)
-    return Image.fromarray(rgb)
+                svg.write(f'<path{effect} d="{svg_points(line.coords)}"/>\n')
+        svg.write('</g>\n')
+        return svg.getvalue()

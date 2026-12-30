@@ -2,24 +2,23 @@
 import hashlib
 import json
 import math
-from itertools import chain
 from pathlib import Path
 import subprocess
 import sys
 
 import numpy as np
-from PIL import Image, ImageColor
+from PIL import ImageColor
 import rasterio
-from rasterio.features import rasterize
 from rasterio.warp import transform_bounds, reproject, Resampling
 import shapefile
 from shapely.geometry import Polygon, box, shape, mapping
 import yaml
 
-from places import write_places
-from relief import contours, stepped_relief
+from places import refresh_places
+from terrain_svg import write_background
 from terrain_tiles import build_tiles
-from atlas_coverage import coverage_bounds, regional_relief
+from atlas_coverage import coverage_bounds
+from river import river_wash
 
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / '.atlas-cache'
@@ -43,72 +42,33 @@ def download(url):
     return path
 
 
-def tiles(bounds, step, regional=False):
+def tiles(bounds, regional=False):
     west, south, east, north = bounds
-    for lat in range(math.floor(south / step)*step, math.ceil(north), step):
-        for lon in range(math.floor(west / step)*step, math.ceil(east), step):
+    for lat in range(math.floor(south), math.ceil(north)):
+        for lon in range(math.floor(west), math.ceil(east)):
             y = f"{'N' if lat >= 0 else 'S'}{abs(lat):02}"
             x = f"{'E' if lon >= 0 else 'W'}{abs(lon):03}"
-            if step == 1:
-                size, code = (90, 30) if regional else (30, 10)
-                name = f'Copernicus_DSM_COG_{code}_{y}_00_{x}_00_DEM'
-                yield download(f'https://copernicus-dem-{size}m.s3.amazonaws.com/{name}/{name}.tif')
-            else:
-                yield download(f'https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_{y}{x}_Map.tif')
+            size, code = (90, 30) if regional else (30, 10)
+            name = f'Copernicus_DSM_COG_{code}_{y}_00_{x}_00_DEM'
+            yield download(f'https://copernicus-dem-{size}m.s3.amazonaws.com/{name}/{name}.tif')
 
 
-def terrain(spec, out, wide=False):
-    bounds = spec['bounds']
+def elevation_grid(bounds, paths, width=4096, regional=False):
     projected = transform_bounds('EPSG:4326', 'EPSG:3857', *bounds)
-    w = 4096
-    if wide:
-        w = 2836
-    h = round(w * (projected[3]-projected[1]) / (projected[2]-projected[0]))
+    dx, dy = projected[2]-projected[0], projected[3]-projected[1]
+    resolution = (max(dx, dy) if regional else dx)/width
+    w, h = round(dx/resolution), round(dy/resolution)
     transform = rasterio.transform.from_bounds(*projected, w, h)
     elevation = np.zeros((h, w), 'float32')
-    cover = np.zeros((h, w), 'uint8')
-    style = spec.get('overview', {})
-    sources = [(1, elevation, Resampling.bilinear)]
-    if not style.get('washes'):
-        sources.append((3, cover, Resampling.nearest))
-    for step, grid, method in sources:
-        paths = tiles(bounds, step)
-        if not wide and step == 1:
-            paths = chain(paths, map(download, spec.get('elevationSources', [])))
-        for path in paths:
-            with rasterio.open(path) as src:
-                reproject(rasterio.band(src, 1), grid, dst_transform=transform,
-                          dst_crs='EPSG:3857', resampling=method, init_dest_nodata=False)
-    if wide and style.get('northBankWash'):
-        from river import river_wash
-        lines = out/'lines.geojson'
-        data = json.loads(lines.read_text())
-        data['riverWash'] = river_wash(data['features'], bounds, elevation)
-        lines.write_text(json.dumps(data, separators=(',', ':')))
-    if wide:
-        return
-    mask = np.ones_like(cover)
-    if spec.get('boundary'):
-        ring = spec['boundary']
-        from rasterio.warp import transform_geom
-        polygon = transform_geom('EPSG:4326', 'EPSG:3857', {'type':'Polygon','coordinates':[ring]})
-        mask = rasterize([polygon], out_shape=cover.shape, transform=transform)
-    classes = {10:'forest', 20:'shrub', 30:'grass', 40:'grass', 50:'rock',
-               60:'rock', 70:'ice', 80:'river', 90:'wetland', 95:'forest', 100:'grass',
-               **spec.get('cover', {})}
-    tints = np.tile(color('rock'), (256, 1))
-    for code, role in classes.items():
-        tints[int(code)] = color(role)
+    for path in paths:
+        with rasterio.open(path) as src:
+            reproject(rasterio.band(src, 1), elevation, dst_transform=transform,
+                      dst_crs='EPSG:3857', resampling=Resampling.bilinear, init_dest_nodata=False)
     metres = transform.a * math.cos(math.radians((bounds[1]+bounds[3])/2))
-    image = stepped_relief(elevation, metres, transform, mask, cover, tints, color,
-                          style)
-    image.save(out/'detail.webp', quality=98)
-    image.resize((1220, round(1220*h/w)), Image.Resampling.LANCZOS).save(
-        out/'overview.webp', quality=98)
-    contours(elevation, metres).save(out/'contours-detail.webp', lossless=True)
+    return elevation, transform, metres
 
 
-def vectors(spec, out):
+def vectors(spec):
     clip = box(*spec['bounds'])
     focus = Polygon(spec['boundary']).buffer(0) if spec.get('boundary') else clip
     features = []
@@ -133,7 +93,7 @@ def vectors(spec, out):
                 for role, piece in pieces:
                     if not piece.is_empty and piece.geom_type in ('LineString', 'MultiLineString'):
                         features.append(dict(type='Feature', properties=dict(kind=role), geometry=mapping(piece)))
-    (out/'lines.geojson').write_text(json.dumps(dict(type='FeatureCollection', features=features), separators=(',',':')))
+    return features
 
 
 def regional_vectors(spec, bounds):
@@ -170,42 +130,54 @@ def regional_vectors(spec, bounds):
     return result
 
 
-for project in sorted((ROOT/'data/projects').iterdir()):
-    overview = project / (project.name + '.yaml')
-    if not overview.is_file():
-        continue
-    base = project / 'base'
-    projects = [arg for arg in sys.argv[1:] if arg not in ('--region-only', '--places-only')]
-    if projects and project.name not in projects:
-        continue
-    config = yaml.safe_load(overview.read_text())['map']
-    spec = config.get('terrain')
-    if not spec or spec.get("levels"):  # Sparse terrain is supplied pre-rendered.
-        continue
-    out = base/'atlas'
-    out.mkdir(exist_ok=True)
-    if spec.get('gnis') and '--region-only' not in sys.argv:
-        dems = spec.get('elevationSources', [])
-        paths = chain(map(download, dems), tiles(spec['bounds'], 1))
-        write_places(download(spec['gnis']), spec['bounds'], paths, out/'places.geojson')
-    if '--places-only' in sys.argv:
-        continue
-    if spec.get('mask'):
-        regions = json.loads((base/'regions.geojson').read_text())['features']
-        spec['boundary'] = next(r['geometry']['coordinates'][0] for r in regions if r['properties']['id'] == spec['mask'])
-    bounds = coverage_bounds(config, spec['bounds'])
-    regional_relief(bounds, tiles(bounds, 1, regional=True), out, spec.get('overview', {}), color)
-    region = dict(bounds=bounds, features=regional_vectors(spec, bounds))
-    (out/'region.json').write_text(json.dumps(region, separators=(',', ':'))+'\n')
-    if '--region-only' in sys.argv:
-        continue
-    vectors(spec, out)
-    wide = spec.get('overview', {})
-    if wide.get('washes'):
-        wide['washes'] = json.loads((base/wide['washes']).read_text())['features']
-    if wide.get('northBankWash'):
-        terrain(spec, out, wide=True)
-    terrain(spec, out)
-    if spec.get('elevationSources'):
-        build_tiles(spec, out, list(map(download, spec['elevationSources'])),
-                    list(tiles(spec['bounds'], 1)), color)
+def prepare(project, args):
+    out = project/'map'
+    geography = out/'geography.geojson'
+    if not geography.exists():
+        return
+    data = json.loads(geography.read_text())
+    if 'preparation' not in data:
+        return
+    config = yaml.safe_load((project/(project.name+'.yaml')).read_text())['map']
+    spec = dict(data['preparation'])
+    features = data.pop('features')
+    places = [f for f in features if f['geometry']['type'] == 'Point']
+    areas = [f for f in features if f['geometry']['type'] == 'Polygon']
+    lines = [f for f in features if f['geometry']['type'] in ('LineString', 'MultiLineString')
+             and not f['properties'].get('regional')]
+    spec['boundary'] = next(f['geometry']['coordinates'][0] for f in areas
+                            if f['properties'].get('id') == spec['mask'])
+    spec['overview'] = dict(spec['overview'], washes=[f for f in areas if f['properties']['kind'] == 'wash'])
+    if '--region-only' not in args:
+        sources = list(map(download, spec['elevationSources']))
+        context = list(tiles(spec['bounds']))
+        if spec.get('gnis'):
+            places = refresh_places(download(spec['gnis']), spec['bounds'], sources+context, places)
+    if '--places-only' in args:
+        features = places+[f for f in features if f['geometry']['type'] != 'Point']
+    else:
+        bounds = coverage_bounds(config, spec['bounds'])
+        write_background(out, bounds, *elevation_grid(bounds, tiles(bounds, regional=True), regional=True), color)
+        regional = regional_vectors(spec, bounds)
+        for feature in regional:
+            feature['properties']['regional'] = True
+        if '--region-only' not in args:
+            lines = vectors(spec)
+            if spec['overview'].get('northBankWash'):
+                elevation, _, _ = elevation_grid(spec['bounds'], context, width=2836)
+                data['riverWash'] = river_wash(lines, spec['bounds'], elevation)
+            write_background(out, spec['bounds'], *elevation_grid(spec['bounds'], context+sources), color, spec)
+            build_tiles(spec, out, sources, context, color)
+        features = places+areas+lines+regional
+
+    def encode(item):
+        return json.dumps(item, ensure_ascii=False, separators=(',', ':'))
+    geography.write_text(encode(data)[:-1]+',\n"features":[\n'+',\n'.join(map(encode, features))+'\n]}\n')
+
+
+if __name__ == '__main__':
+    args = sys.argv[1:]
+    projects = [arg for arg in args if not arg.startswith('--')]
+    for project in sorted((ROOT/'data/projects').iterdir()):
+        if not projects or project.name in projects:
+            prepare(project, args)

@@ -28,8 +28,7 @@ export async function readPages(dir,load){
   if(!files.has(root)&&files.has('project')){
     const [{view,...project},{points},{lines},content,base]=await Promise.all(
       ['project','points','lines','cards','base/config'].map(load));
-    const names=base.basemap==='atlas'?await load('base/places'):{};
-    return {project,map:{...base,...view,...names},points,lines,content};
+    return {project,map:{...base,...view},points,lines,content};
   }
   const cards=Object.create(null),subpages=[],anchors=[],markers=[],routes=[];
   const views=Object.create(null);
