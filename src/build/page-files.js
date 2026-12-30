@@ -102,7 +102,7 @@ export async function readPages(dir,load){
     if(!depth)return {...meta,id,subpages,notes:info.body,storyTitle:info.title};
   }
 
-  const {notes,map,storyTitle,...project}=await visit(root,[],{page:'none',marker:true,line:true,label:true});
+  const {notes,view={},storyTitle,...project}=await visit(root,[],{page:'none',marker:true,line:true,label:true});
   if(files.size)throw Error('Unreferenced page '+[...files].join(', '));
   // Never reintroduce a hidden descendant as background. Parent context
   // includes only the parent's active lines, never its own background.
@@ -115,6 +115,14 @@ export async function readPages(dir,load){
     }
   }
   const lines=routes.sort((a,b)=>b.depth-a.depth).flatMap(page=>page.lines);
-  if(storyTitle&&map)map.storyTitle=storyTitle;
+  checkFields(view,['bounds','framing','photoMinZoom','selectedZoom','routeNote'],root+' view');
+  const config=await load('map/map');
+  checkFields(config,['extent','zoom','source','regionNote','legend','preparation'],'map/map.yaml');
+  checkFields(config.zoom,['min','max'],'map/map.yaml zoom');
+  const {preparation,...settings}=config;
+  const {selectedZoom,...framing}=view;
+  const map={basemap:'atlas',...settings,bounds:settings.extent,...framing};
+  if(selectedZoom!==undefined)map.zoom.selected=selectedZoom;
+  if(storyTitle)map.storyTitle=storyTitle;
   return {project,map,points:[...anchors,...markers],lines,content:{notes,cards},views};
 }

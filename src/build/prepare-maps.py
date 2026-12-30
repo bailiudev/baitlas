@@ -133,13 +133,14 @@ def regional_vectors(spec, bounds):
 def prepare(project, args):
     out = project/'map'
     geography = out/'geography.geojson'
-    if not geography.exists():
+    recipe = out/'map.yaml'
+    if not recipe.exists():
         return
+    config = yaml.safe_load(recipe.read_text())
+    if 'preparation' not in config:
+        return
+    spec = config['preparation']
     data = json.loads(geography.read_text())
-    if 'preparation' not in data:
-        return
-    config = yaml.safe_load((project/(project.name+'.yaml')).read_text())['map']
-    spec = dict(data['preparation'])
     features = data.pop('features')
     places = [f for f in features if f['geometry']['type'] == 'Point']
     areas = [f for f in features if f['geometry']['type'] == 'Polygon']
@@ -156,6 +157,8 @@ def prepare(project, args):
     if '--places-only' in args:
         features = places+[f for f in features if f['geometry']['type'] != 'Point']
     else:
+        view = yaml.safe_load((project/(project.name+'.yaml')).read_text()).get('view', {})
+        config['bounds'] = view.get('bounds', config['extent'])
         bounds = coverage_bounds(config, spec['bounds'])
         write_background(out, bounds, *elevation_grid(bounds, tiles(bounds, regional=True), regional=True), color)
         regional = regional_vectors(spec, bounds)

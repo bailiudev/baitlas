@@ -12,7 +12,6 @@ home:
   subtitle: Feb 2026
   photo: day1_emory_06
   anchor: [-103.31, 29.33]
-  bounds: [[-103.782242, 28.9718876], [-102.839989, 29.6950912]]
 
 info:
   title: Big Bend National Park (Feb 2026)
@@ -33,62 +32,9 @@ pages:
   - day1
   - day2
 
-map:
-  bounds: [[-103.782242, 28.9718876], [-102.839989, 29.6950912]]
-  extent: [[-103.782242, 28.9718876], [-102.839989, 29.6950912]]
-  zoom:
-    min: 7
-    max: 16
-    selected: 13
+view:
   photoMinZoom: 13
   routeNote: Recorded GPS track
-  regionNote: ""
-  caption: BIG BEND NATIONAL PARK
-  period: February 21–22, 2026
-  disclaimer: Driving routes are estimated from road data and photo locations.
-  basemap: atlas
-  source:
-    title: Copernicus DEM GLO-30 and USGS 3DEP
-    url: https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM
-    license: Copernicus DEM public licence and USGS public domain
-    datasets:
-      - GLO-30
-      - GLO-90
-      - USGS-3DEP
-      - USGS-GNIS
-      - NHD
-      - TIGER-2025
-      - NPS-Trails
-    location: base/atlas/
-    note: Generalized landscape colors and shaded relief for storytelling. All views share the same illustrative landscape boundaries. Not for navigation.
-  style:
-    ocean: "#e8eadf"
-    land:
-      color: "#b9c2ad"
-      weight: 0.8
-      fillColor: "#f1f0e4"
-      fillOpacity: 1
-    lakes:
-      color: "#acc9cd"
-      weight: 0.5
-      fillColor: "#c7dcdf"
-      fillOpacity: 1
-    rivers:
-      color: "#9ebfc5"
-      weight: 0.85
-      opacity: 0.8
-  legend:
-    - role: plain
-      label: Desert plains
-    - role: sand
-      label: Sandy lowlands
-    - role: clay
-      label: Rocky desert
-    - role: highland
-      label: Highlands
-    - role: riverWash
-      label: River
-      symbol: river
 
 sources:
   - title: Big Bend National Park mountain hikes — National Park Service

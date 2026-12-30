@@ -29,7 +29,6 @@ export function createMap(element,data,{onChapter,onPhoto}) {
   const features=config.subpages?{...data.features,features:data.features.features.map(f=>
     f.properties.kind==='route'?{...f,properties:{...f.properties,style:structuredClone(f.properties.style)}}:f
   )}:data.features;
-  const style=config.style;
   const atlas=config.atlas;
   const fitRoutes=config.framing==='routes'&&!data.page?.parent;
   const zoom=config.zoom||{min:3,max:9,selected:6};
@@ -40,7 +39,7 @@ export function createMap(element,data,{onChapter,onPhoto}) {
   if(atlas){
     element.style.setProperty('--atlas-exterior',atlas.colors.exteriorPaper);
   }
-  element.style.background=atlas ? 'var(--atlas-exterior)' : style.ocean;
+  element.style.background=atlas ? 'var(--atlas-exterior)' : config.style.ocean;
   L.control.zoom({position:'topright'}).addTo(map);
   if(!atlas)L.control.scale({position:'bottomleft',imperial:false,maxWidth:100}).addTo(map);
   map.attributionControl?.setPrefix(false);
@@ -50,7 +49,7 @@ export function createMap(element,data,{onChapter,onPhoto}) {
   basePane.style.zIndex='199';
   const baseRenderer=L.canvas({padding:0.5,pane:'project-basemap'});
   if(atlas) addAtlas(map,data,baseRenderer);
-  else for(const kind of ['land','lakes','rivers']) L.geoJSON(basemap,{filter:f=>f.properties.kind===kind,style:style[kind],interactive:false,renderer:baseRenderer}).addTo(map);
+  else for(const kind of ['land','lakes','rivers']) L.geoJSON(basemap,{filter:f=>f.properties.kind===kind,style:config.style[kind],interactive:false,renderer:baseRenderer}).addTo(map);
   if(config.tileLayer) {
     const credit=config.tileLayer.attribution;
     L.tileLayer(config.tileLayer.url,{maxZoom:zoom.max,attribution:`&copy; <a href="${h(credit.url)}">${h(credit.title)}</a>`}).addTo(map);
@@ -453,7 +452,7 @@ export function createMap(element,data,{onChapter,onPhoto}) {
     },
     focusPlace(id){
       const point=pointFor(id);
-      fitBounds(L.latLngBounds(point,point),zoom.selected);
+      fitBounds(L.latLngBounds(point,point),zoom.selected??config.photoMinZoom??zoom.max);
     },
     ensureVisible(id,area){
       const point=map.latLngToContainerPoint(pointFor(id));

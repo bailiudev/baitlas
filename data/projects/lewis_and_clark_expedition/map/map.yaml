@@ -1,0 +1,10 @@
+extent: [[-168, -40], [-11.25, 81]]
+zoom: {min: 2, max: 12}
+regionNote: Approximate areas
+
+source:
+  title: Mapzen Terrain Tiles
+  url: https://registry.opendata.aws/terrain-tiles/
+  license: USGS public domain, Mapzen attribution
+  datasets: [Mapzen Terrarium, Natural Earth, National Park Service]
+  note: Routes and event locations are approximate. Relief depicts present-day topography. Colors show territorial claims around 1804. Dashed lines suggest selected Indigenous homelands, which overlapped and changed over time and by season. The map omits most land beyond the present-day contiguous United States.

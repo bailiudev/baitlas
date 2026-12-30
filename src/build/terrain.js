@@ -38,7 +38,7 @@ function parts(node){
 // the cell. A sparse sheet contains one nested viewport per occupied child.
 export async function buildTerrain(dir){
   const assets=new Map(), levels=new Map(), atlas={};
-  const files=(await readdir(dir)).filter(f=>f!=='geography.geojson').sort();
+  const files=(await readdir(dir)).filter(f=>f!=='geography.geojson'&&f!=='map.yaml').sort();
   for(const file of files){
     const match=/^(0|[1-9]\d*)-(0|[1-9]\d*)-(0|[1-9]\d*)\.svg$/.exec(file);
     if(!match)throw Error('Unexpected map file '+file);

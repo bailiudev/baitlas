@@ -1,17 +1,18 @@
 {
   "type":"object", "additionalProperties":false,
-  "required":["basemap","style","bounds","extent"],
+  "required":["basemap","bounds","extent"],
+  "if":{"properties":{"basemap":{"const":"atlas"}}},
+  "else":{"required":["style"]},
   "properties":{
     "basemap":{"anyOf":[{"const":"natural-earth"},{"const":"atlas"},{"type":"string","pattern":"^base/[a-zA-Z0-9_-]+\\.geojson$"}]},
     "tileLayer":{"type":"object","additionalProperties":false,"required":["url","attribution"],"properties":{"url":{"type":"string","const":"https://tile.openstreetmap.org/{z}/{x}/{y}.png"},"attribution":{"type":"object","additionalProperties":false,"required":["title","url"],"properties":{"title":{"type":"string","minLength":1},"url":{"type":"string","pattern":"^https://"}}}}},
-    "zoom":{"type":"object","additionalProperties":false,"required":["min","max","selected"],"properties":{"min":{"type":"number","minimum":0,"maximum":18},"max":{"type":"number","minimum":0,"maximum":18},"selected":{"type":"number","minimum":0,"maximum":18}}},
-    "layout":{"type":"object","additionalProperties":false,"required":["maxWidth","aspectRatio"],"properties":{"maxWidth":{"type":"number","minimum":700,"maximum":1600},"aspectRatio":{"type":"number","minimum":0.8,"maximum":2.5}}},
+    "zoom":{"type":"object","additionalProperties":false,"required":["min","max"],"properties":{"min":{"type":"number","minimum":0,"maximum":18},"max":{"type":"number","minimum":0,"maximum":18},"selected":{"type":"number","minimum":0,"maximum":18}}},
     "framing":{"enum":["bounds","routes"]},"numberedLabels":{"type":"boolean"},
-    "photoMinZoom":{"type":"number","minimum":0,"maximum":18},"photoCount":{"type":"integer","minimum":0},"regionDefaultVisible":{"type":"boolean"},
-    "source":{"type":"object","additionalProperties":false,"required":["title","url","license","datasets","location","note"],"properties":{
+    "photoMinZoom":{"type":"number","minimum":0,"maximum":18},
+    "source":{"type":"object","additionalProperties":false,"required":["title","url","license","datasets","note"],"properties":{
       "title":{"type":"string","minLength":1},"url":{"type":"string","pattern":"^https://"},
       "license":{"type":"string","minLength":1},"datasets":{"type":"array","minItems":1,"items":{"type":"string","minLength":1}},
-      "location":{"type":"string","minLength":1},"note":{"type":"string"}
+      "note":{"type":"string"}
     }},
     "style":{"type":"object","additionalProperties":false,"required":["ocean","land","lakes","rivers"],"properties":{
       "ocean":{"$ref":"#/definitions/color"},
@@ -19,7 +20,6 @@
       "lakes":{"$ref":"#/definitions/pathStyle"},
       "rivers":{"$ref":"#/definitions/pathStyle"}
     }},
-    "caption":{"type":"string"},"period":{"type":"string"},"disclaimer":{"type":"string"},
     "attribution":{"type":"object","additionalProperties":false,"required":["title","url"],"properties":{"title":{"type":"string"},"url":{"type":"string","pattern":"^https://"},"note":{"type":"string"}}},
     "storyTitle":{"type":"string","minLength":1},
     "subpages":{"type":"boolean"},

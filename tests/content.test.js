@@ -191,18 +191,16 @@ test('sources on the overview page compile into the existing runtime format',asy
  assert.deepEqual(Object.keys(compiled).sort(),['cards','features','map','notes','project','sources','timeline']);
  assert.equal(project.map,undefined);
  assert.equal(project.sources,undefined);
- assert.equal(map.caption,'LEWIS AND CLARK');
+ assert.equal(map.caption,undefined);
  assert.equal(map.basemap,'atlas');
  assert.equal(map.source.title,'Mapzen Terrain Tiles');
  assert.deepEqual(map.source.datasets,['Mapzen Terrarium','Natural Earth','National Park Service']);
- assert.equal(map.style.ocean,'#F0ECE2');
- assert.equal(map.style.lakes.fillColor,'#BCD2D8');
- assert.equal(map.style.rivers.color,'#829FA9');
+ assert.equal(map.style,undefined);
  assert.deepEqual(compiled.project,project);
  assert.equal(compiled.project.map,undefined);
  assert.equal(compiled.project.sources,undefined);
  assert.deepEqual(compiled.sources,sources.sources);
- assert.equal(compiled.map.caption,map.caption);
+ assert.deepEqual(compiled.map.source,map.source);
  assert.equal(compiled.map.basemap,'resources/projects/lewis_and_clark_expedition/maps/basemap.geojson');
  assert.deepEqual(compiled.map.style,map.style);
  assert.deepEqual(compiled.map.chapters,map.chapters);
@@ -217,12 +215,14 @@ test('rejects ambiguous chapters and missing map references',async()=>{
  assert.throws(()=>validateContent(...duplicate),/belongs to more than one chapter/);
 });
 test('rejects malformed project sources and map provenance',async()=>{
+ const outside=await fixture();outside[0].home.anchor=[0,0];
+ assert.throws(()=>validateContent(...outside),/Home anchor outside view bounds/);
  const a=await fixture();a[5].sources[0].url='http://example.com';
  assert.throws(()=>validateContent(...a),/lewis_and_clark_expedition\.yaml sources/);
  const b=await fixture();b[5].sources=[];
  assert.throws(()=>validateContent(...b),/lewis_and_clark_expedition\.yaml sources/);
  const c=await fixture();c[1].source.url='http://example.com';
- assert.throws(()=>validateContent(...c),/lewis_and_clark_expedition\.yaml map/);
+ assert.throws(()=>validateContent(...c),/lewis_and_clark_expedition\/map\/map\.yaml/);
 });
 test('each project has exactly one Read or Hike category',async()=>{
  const [project,map,timeline,features,cards]=await fixture();
@@ -384,11 +384,19 @@ test('both projects build atlas names and XYZ layers from the same map sources',
  for(const [id,count] of [['202602_big_bend',321],['lewis_and_clark_expedition',37]]){
   const dir='data/projects/'+id+'/';
   const project=yaml(await readFile(new URL(dir+id+'.yaml',root),'utf8'));
-  assert.equal(project.map.places,undefined);
-  assert.equal(project.map.terrain,undefined);
+  const config=yaml(await readFile(new URL(dir+'map/map.yaml',root),'utf8'));
+  assert.equal(project.map,undefined);
+  assert.equal(project.home.bounds,undefined);
+  assert.equal(!!config.preparation,id==='202602_big_bend');
+  const {map}=await readProject(fileURLToPath(new URL(dir,root)));
+  assert.deepEqual(map.bounds,project.view.bounds??config.extent);
+  assert.deepEqual(map.zoom,config.zoom);
+  assert.equal(map.preparation,undefined);
+  assert.equal(map.photoMinZoom,project.view.photoMinZoom);
   const files=await readdir(new URL(dir+'map/',root));
-  assert.ok(files.every(f=>f==='geography.geojson'||/^\d+-\d+-\d+\.svg$/.test(f)));
+  assert.ok(files.every(f=>f==='map.yaml'||f==='geography.geojson'||/^\d+-\d+-\d+\.svg$/.test(f)));
   const geography=await json(dir+'map/geography.geojson');
+  assert.equal(geography.preparation,undefined);
   const places=geography.features.filter(f=>f.geometry.type==='Point');
   assert.equal(places.length,count);
   const {map:{atlas}}=await json('dist/resources/projects/'+id+'/project.json');
@@ -437,9 +445,10 @@ test('atlas subpages support parallel journeys, shared geometry and historical m
   await mkdir(path.join(dir,'base'));
   const put=(name,value)=>writeFile(path.join(dir,name),JSON.stringify(value));
   const source=fileURLToPath(new URL('data/projects/202602_big_bend/',root));
-  const {pages,info,map:config,...project}=yaml(await readFile(path.join(source,'202602_big_bend.yaml'),'utf8'));
+  const {pages,info,...project}=yaml(await readFile(path.join(source,'202602_big_bend.yaml'),'utf8'));
   await mkdir(path.join(dir,'map'));
-  await put('base/config.yaml',config);
+  const {preparation,...config}=yaml(await readFile(path.join(source,'map/map.yaml'),'utf8'));
+  await put('base/config.yaml',{...config,basemap:'atlas',bounds:config.extent});
   await put('map/geography.geojson',{type:'FeatureCollection',features:[]});
   project.id='fixture';
   const period='July 3–28, 1806';
@@ -507,6 +516,7 @@ test('page files enforce tree ownership and resolve inline and reused cards',asy
    title:'Trail',info:{body:'Walk'},label:{preset:'route',position:[0,0]},lines:[{id:'a'}]
  }};
  for(const id of Object.keys(data))await writeFile(path.join(projectDir,id+'.yaml'),'');
+ data['map/map']={extent:[[0,0],[1,1]],zoom:{min:1,max:12}};
  const read=()=>readPages(projectDir,id=>structuredClone(data[id]));
  for(const pages of [['absent'],['page','page'],['../page'],[rootId]]){
    data[rootId].pages=pages;
@@ -523,7 +533,15 @@ test('page files enforce tree ownership and resolve inline and reused cards',asy
    {id:'photo',display:'thumbnail',line:'a',title:'View',photo:'custom'},
    {id:'reuse',preset:'marker',line:'b',action:{target:'camp'}}
  );
- const {points,content}=await read();
+ data[rootId].view={extent:[[0,0],[1,1]]};
+ await assert.rejects(read(),/Unknown field extent/);
+ data[rootId].view={photoMinZoom:8,selectedZoom:10};
+ data['map/map'].bounds=[[0,0],[1,1]];
+ await assert.rejects(read(),/Unknown field bounds/);
+ delete data['map/map'].bounds;
+ const {points,content,map}=await read();
+ assert.equal(map.zoom.selected,10);
+ assert.equal(map.photoMinZoom,8);
  assert.equal(content.cards.camp.body,'Camp');
  assert.equal(content.cards.photo.photo,'custom');
  assert.equal(content.cards.photo.alt,'View');
@@ -548,6 +566,7 @@ test('page defaults and overrides resolve visibility independently of context',a
    d:page('d',{label:{preset:'route',visibleOnAncestors:false},lines:[{id:'d',visibleOnAncestors:false}]})
  };
  for(const id of Object.keys(data))await writeFile(path.join(tree,id+'.yaml'),'');
+ data['map/map']={extent:[[0,0],[1,1]],zoom:{min:1,max:12}};
  const read=async()=>(await readPages(tree,id=>structuredClone(data[id]))).views;
  const views=await read();
  assert.deepEqual(views.overview_test.active,['a','c','b']);

@@ -11,7 +11,6 @@ home:
   subtitle: May 1804 ~ Sept 1806
   photo: portage_04
   anchor: [-107, 44]
-  bounds: [[-125, 36.5], [-74.5, 49.25]]
 
 defaults:
   page:
@@ -54,43 +53,11 @@ pages:
   - divided_return
   - down_missouri
 
-map:
+view:
   framing: routes
   bounds: [[-125, 25], [-67, 52]]
-  extent: [[-168, -40], [-11.25, 81]]
-  zoom:
-    min: 2
-    max: 12
-    selected: 10
   photoMinZoom: 10
   routeNote: Approximate historical route
-  regionNote: Approximate areas
-  caption: LEWIS AND CLARK
-  period: 1804 – 1806
-  basemap: atlas
-  source:
-    title: Mapzen Terrain Tiles
-    url: https://registry.opendata.aws/terrain-tiles/
-    license: USGS public domain, Mapzen attribution
-    datasets: [Mapzen Terrarium, Natural Earth, National Park Service]
-    location: base/atlas/
-    note: Routes and event locations are approximate. Relief depicts present-day topography. Colors show territorial claims around 1804. Dashed lines suggest selected Indigenous homelands, which overlapped and changed over time and by season. The map omits most land beyond the present-day contiguous United States.
-  style:
-    ocean: exteriorPaper
-    land:
-      color: '#b9c2ad'
-      weight: 0.8
-      fillColor: '#f1f0e4'
-      fillOpacity: 1
-    lakes:
-      color: riverEdge
-      weight: 0.5
-      fillColor: riverWash
-      fillOpacity: 1
-    rivers:
-      color: riverEdge
-      weight: 0.85
-      opacity: 1
 
 sources:
   - title: National Park Service historic trail alignment

@@ -7,7 +7,7 @@ const sourcesSchema = ajv.compile(schema('sources'));
 const mapSchema = ajv.compile(schema('map'));
 const timelineSchema = ajv.compile(schema('timeline'));
 export function validateSchema(project, map, timeline, sources) {
-  for (const [name, check, value] of [[project.id+'.yaml',projectSchema,project],[project.id+'.yaml sources',sourcesSchema,sources],[project.id+'.yaml map',mapSchema,map],['cards.yaml events',timelineSchema,timeline]]) {
+  for (const [name, check, value] of [[project.id+'.yaml',projectSchema,project],[project.id+'.yaml sources',sourcesSchema,sources],[project.id+'/map/map.yaml',mapSchema,map],['cards.yaml events',timelineSchema,timeline]]) {
     if (!check(value)) throw new Error(`${name}: ${ajv.errorsText(check.errors)}`);
   }
   for (const key of ['bounds','extent']) {
@@ -25,9 +25,9 @@ export function validateContent(project, map, timeline, features, cards, sources
   if(project.published){const date=new Date(`${project.published}T00:00:00Z`);if(Number.isNaN(date.valueOf())||date.toISOString().slice(0,10)!==project.published)throw new Error(`Invalid published date: ${project.published}`);}
   if(project.home){
     coordinate(project.home.anchor);
-    project.home.bounds.forEach(coordinate);
-    const [sw,ne]=project.home.bounds;
-    if(sw[0]>=ne[0]||sw[1]>=ne[1]||project.home.anchor[0]<sw[0]||project.home.anchor[0]>ne[0]||project.home.anchor[1]<sw[1]||project.home.anchor[1]>ne[1])throw new Error(`Invalid home bounds for ${project.id}`);
+    const [[west,south],[east,north]]=map.bounds;
+    const [lng,lat]=project.home.anchor;
+    if(lng<west||lng>east||lat<south||lat>north)throw new Error(`Home anchor outside view bounds for ${project.id}`);
   }
   const ids=new Set();
   const usedCards=new Set(badges.map(b=>b.card));

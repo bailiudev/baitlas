@@ -133,14 +133,6 @@ export async function readProject(dir){
   const {legend=[],...map}=config;
   const {regions,places,basemap}=map.basemap==='atlas'?await readGeography(dir):
     {regions:(await json(path.join(dir,'base/regions.geojson'))).features};
-  if(map.basemap==='atlas'&&map.style){
-    const {style}=map;
-    style.ocean=color(style.ocean);
-    for(const layer of [style.land,style.lakes,style.rivers]){
-      if(layer?.color)layer.color=color(layer.color);
-      if(layer?.fillColor)layer.fillColor=color(layer.fillColor);
-    }
-  }
   if(subpages&&chapters)throw Error('Choose chapters or subpages');
   if(subpages)map.subpages=true;
   const pages=subpages??chapters??[];

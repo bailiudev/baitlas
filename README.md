@@ -18,7 +18,7 @@ Both projects use locally bundled Leaflet, shaded relief and vector linework. No
 
 ## Build and test
 
-The normal build packages prepared geography and photographs without GIS dependencies or network access. The optional GIS preparation command only processes projects with a `preparation` recipe in their GeoJSON.
+The normal build packages prepared geography and photographs without GIS dependencies or network access. The optional GIS preparation command only processes projects with a `preparation` recipe in `map/map.yaml`.
 
 Build before running the content tests, which inspect `dist/`:
 
@@ -52,6 +52,7 @@ data/
     <id>.yaml                       Overview story, project settings, sources and page order
     <slug>.yaml                     One subpage with its label, info, markers and lines
     map/
+      map.yaml                      Map extent, zoom limits, credits, legend and optional preparation
       geography.geojson             Places, boundaries, waterways and other geographic features
       <z>-<x>-<y>.svg               Vector terrain in Web Mercator XYZ sheets
     images/                         Local article and card images
@@ -73,19 +74,20 @@ dist/                               Complete deployable site; built locally and 
       images/portage_04.jpg
 ```
 
-The build compiles both collections into the same browser format. Track files are bundled into `project.json`. The browser loads the basemap separately from the existing public `maps/` URLs. The shared page template supplies the project, home and About pages. Run `npm run build` after changes.
+The build compiles both collections into the same browser format. Page lines are bundled into `project.json`. The browser loads the basemap separately from the existing public `maps/` URLs. The shared page template supplies the project, home and About pages. Run `npm run build` after changes.
 
 ## Author content
 
 - `data/pages/about.md`: all About copy. Use an introductory eyebrow paragraph, one H1, then the lead paragraph and article sections. The browser app supplies layout and typography. `build-content.js` sanitizes and embeds this into `dist/about/index.html`; rebuild after copy edits. Relative links resolve from the site root, including on repository subpaths.
 - Each content file in `data/projects/<id>/` corresponds to one URL. The overview is `<id>.yaml` at `/<id>/`. A sibling `<slug>.yaml` opens at `/<id>/<slug>/` regardless of nesting. Use lowercase letters, digits, hyphens and underscores. The filename supplies the ID.
-- The overview contains the title, subtitle, description, period, `category` (Read or Hike), `map` settings, `sources` with HTTPS URLs, and Markdown `info.body`. Set `draft: true` to omit a project from publication. Optional `home` settings include an anchor inside its bounds, a cover photo stem, title and subtitle. Order the homepage rows in `data/pages/directory.yaml`.
+- The overview contains the title, subtitle, description, period, `category` (Read or Hike), `view` settings, `sources` with HTTPS URLs, and Markdown `info.body`. Set `draft: true` to omit a project from publication. Optional `home` settings include an anchor inside the overview bounds, a cover photo stem, title and subtitle. Order the homepage rows in `data/pages/directory.yaml`.
 - List child slugs in `pages` in reading order. Reference each file exactly once. For example, Big Bend lists `day1` and `day2`. Day 1 lists `emory_peak` and `lost_mine`. Both hikes are clickable from the overview and Day 1. Each track and its stops are authored once in the file that owns them.
 - Each page has a title and an `info.body` in Markdown. Set `info.title` to override the panel heading. Each child owns its entry `label` with a `badge`, `numbered` or `route` preset. The label text defaults to the page title. Use `aliases` to redirect earlier URLs.
 - Place `markers` on their owning page. Give each an ID, icon, title and WGS84 `position: [longitude, latitude]` or `position: {fraction: 0.35}` along a line. With multiple lines, supply the marker’s `line` ID. The label defaults to the first line unless you set `label.line`.
 - A marker owns its popup content. Use `body` for Markdown, `photo` for the JPEG stem, `alt` for an image description and `credit` for attribution. A timestamp, thumbnail, alt text or credit implies a same-ID photo by default. To reuse a card, set `action.target` instead of adding inline content.
 - Keep `lines` last. Each line has an `id`, a `preset` (`route` or `secondary-route`) and a single-line `path` of at least two coordinate pairs in travel order. Set `style.color` to a palette name or quoted hex. Record provenance in `source` with type `recorded`, `inferred` or `schematic`. Each optional `profile` sample corresponds to one vertex.
-- The overview’s `map` holds framing, source credits, styles and an optional legend. Both published projects use `basemap: atlas`. Atlas geography and drawings live in `map/`. The standalone `natural-earth` and local `base/custom.geojson` basemap options still use `base/regions.geojson`.
+- The overview’s `view` sets `framing`, optional `bounds`, `routeNote` and `photoMinZoom`. Set `selectedZoom` to override the default marker focus level, which follows `photoMinZoom` when present.
+- Each project’s `map/map.yaml` defines `extent`, `zoom.min`, `zoom.max`, `source`, optional `regionNote` and `legend`. The overview uses the full extent unless `view.bounds` specifies a smaller area.
 - Keep local Markdown image paths relative to the project root, e.g. `images/pacific_08.jpg`. Use `display: thumbnail` for a circular photo on the map. The default is `icon`. Supply a `thumb_` JPEG for thumbnails and timestamped photos. The build sanitizes Markdown, checks assets and generates 480px and 840px WebP previews with Sharp. Keep the originals in the project. The browser requests an original only when a reader opens the photo viewer.
 
 Shared settings in `data/shared/layout/` merge in order from defaults to preset to local fields. A local change to line width preserves the other stroke properties. Set `style.outline: false` to omit a casing. Supported patterns are solid, dashed, dotted and dash-dot. Arrows are reserved for future work. A Point in `map/geography.geojson` can set `scope` to a page ID, a list of IDs, `overview` or `all`. A lower priority number wins placement ties, from 0 for primary destinations through 1 for trip markers and major geographic names, 2 for ranges and 3 for local features.
@@ -110,7 +112,7 @@ Set `contextLines` directly on a page to override its own background. Use `none`
 
 ## Interaction
 
-Set `map.framing: routes` to fit the overview to the visible routes. The camera uses spare room for the area in `map.bounds` and reserves space for stage labels. The default `bounds` framing keeps the full area visible. Resizing or changing the story panel refits the overview until a manual pan or zoom. Reset restores automatic framing.
+Set `view.framing: routes` to fit the overview to the visible routes. The camera uses spare room for the area in `view.bounds` and reserves space for stage labels. The default `bounds` framing keeps the full area visible. Resizing or changing the story panel refits the overview until a manual pan or zoom. Reset restores automatic framing.
 
 With `label.preset: numbered`, badge numbers follow the order of `pages`. On a focused subpage, set `label.side` to `north` or `south` to place its badge above or below the route. The layout can extend leaders beyond the initial search radius in tight views. For shared segments, set a side on each participating stage and use identical coordinates in either direction. The northern lane stays above the southern one as the map zooms.
 
@@ -182,7 +184,7 @@ lines:
     path: [[-111.4,47.5],[-111.5,47.6]]
 ```
 
-Use `basemap: atlas` in the overview’s `map`. The palette in `data/shared/colors/hiking.json` maps semantic roles to pigments. Shared secondary-route segments use separate lanes per route ID in YAML order, even for identical colors. Selecting a trail dims drives to 22% and other hikes to 26%. Regenerate terrain when changing its pigments, source data, mask or bounds.
+The palette in `data/shared/colors/hiking.json` maps semantic roles to pigments. Shared secondary-route segments use separate lanes per route ID in YAML order, even for identical colors. Selecting a trail dims drives to 22% and other hikes to 26%. Regenerate terrain when changing its pigments, source data, mask or bounds.
 
 Atlas geographic names use Source Serif 4 and the `baseLabel` color. Trail labels use Inter and the route color for both title and statistics, with a white outline. The `interactiveHover` role in `data/shared/colors/hiking.json` links the hover states of trail labels, tracks, markers, leaders and day badges. The point presets in `data/shared/layout/points.yaml` select these palette roles. The WOFF2 files in `data/shared/fonts/` are Latin subsets of Source Serif 4 Regular and Inter Regular and SemiBold from Google Fonts. The app build publishes them with their SIL Open Font Licenses. For other scripts the browser uses the CSS fallback fonts.
 
@@ -224,7 +226,7 @@ Leader placement keeps the geographic point for navigation. On shared roads, the
 
 For each label, try comfortable spacing first and then tighter spacing without overlapping occupied boxes. Try the full label, title alone and optional short title in order. A symbol can remain without its label. Area names hide if no candidate fits. There is no score, previous-position preference or fixed marker count.
 
-To add a map footer, list the landscape colors in display order under `map.legend` in the overview. Each role comes from the shared hiking palette. Use `symbol: river` for a curved river sample.
+To add a map footer, list the landscape colors in display order under `legend` in `map/map.yaml`. Each role comes from the shared hiking palette. Use `symbol: river` for a curved river sample.
 
 ```yaml
 legend:
@@ -255,7 +257,7 @@ npm run build
 
 Omit the project ID to regenerate all configured maps. The first preparation uses curl and caches downloads by URL in ignored `.atlas-cache/`. Keep the SVGs and GeoJSON with the project. A regular build needs neither these downloads nor Python.
 
-The optional `preparation` member in `geography.geojson` configures the DEM importer. Its bounds describe the core artwork. The overview’s `map.bounds` controls framing. The generator simulates the viewports in `src/build/atlas_coverage.py` to cover the surrounding area. Use `--region-only` to refresh that background and its regional linework.
+The optional `preparation` section in `map/map.yaml` configures the DEM importer. Its bounds describe the core artwork. The overview’s `view.bounds` controls framing. The generator simulates the viewports in `src/build/atlas_coverage.py` to cover the surrounding area. Use `--region-only` to refresh that background and its regional linework.
 
 Use `npm run prepare-maps -- --places-only 202602_big_bend` to refresh GNIS names and summit elevations. Only this import step resolves duplicates. Points with `featureClass` are refreshed from GNIS. Remove that field to retain an edited point. An authored point supersedes a GNIS candidate with the same ID or a matching name within 5 km (40 km for ranges).
 
