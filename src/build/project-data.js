@@ -1,5 +1,5 @@
 import {readGeography} from './build-map.js';
-import {readPages} from './page-files.js';
+import {readPages,checkFields} from './page-files.js';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {yaml,markdown} from './content-utils.js';
@@ -19,7 +19,7 @@ function merge(a,b){
 }
 function resolve(config,item){
   if(!Object.hasOwn(config.presets,item.preset))throw Error('Unknown preset for '+item.id);
-  const value=structuredClone(merge(merge(config.defaults,config.presets[item.preset]),item));
+  const value=merge(merge(config.defaults,config.presets[item.preset]),item);
   if(![0,1,2].includes(value.priority))throw Error('Invalid priority for '+item.id);
   return value;
 }
@@ -30,20 +30,21 @@ function color(key,line){
 }
 
 export function compileLine(item){
+  checkFields(item,['id','preset','priority','style','context','source','path','profile','link','parallel','visibleOnAncestors'],item.id);
+  checkFields(item.style??{},['color','width','opacity','pattern','outline'],item.id+' style');
   const {id,preset,priority,style,context,source,path:coordinates}=resolve(lineStyles,item);
-  if(item.day!==undefined)throw Error('Use style.color instead of day for '+id);
   if(source&&(!['recorded','inferred','schematic'].includes(source.type)||
      (source.url&&!/^https:\/\//.test(source.url))))throw Error('Invalid line source for '+id);
   if(!Array.isArray(coordinates)||coordinates.length<2)throw Error('Invalid route '+id);
   coordinates.forEach(coordinate);
   if(!Number.isFinite(style.width)||style.width<=0||!['solid','dashed','dotted','dash-dot'].includes(style.pattern)||
      ![style.opacity,context.opacity].every(v=>Number.isFinite(v)&&v>=0&&v<=1)||
-     ![0,1,2].includes(context.priority)||style.arrow!==undefined)throw Error('Invalid line style for '+id);
+     ![0,1,2].includes(context.priority))throw Error('Invalid line style for '+id);
+  const {color:key,...stroke}=style;
   if(style.outline){
     if(!Number.isFinite(style.outline.width)||style.outline.width<0)throw Error('Invalid outline for '+id);
-    style.outline={...style.outline,color:color(style.outline.color)};
+    stroke.outline={...style.outline,color:color(style.outline.color)};
   }
-  const {color:key,...stroke}=style;
   return {mode:preset,priority,style:stroke,context,link:item.link,parallel:item.parallel,
     description:source?.description,color:color(key),path:coordinates};
 }
@@ -65,45 +66,54 @@ export function alongLine(coords,fraction){
   return coords.at(-1);
 }
 
-export function compilePoint(raw,lines){
-  const item={...raw};
-  if(typeof item.label==='string')item.label={full:item.label};
-  if(typeof item.icon==='string')item.icon={symbol:item.icon};
-  const p=resolve(pointStyles,item);
-  const line=lines.get(p.line);
-  if((p.line||['route','badge','marker'].includes(p.preset))&&!line)throw Error('Unknown line for '+p.id);
-  if(p.preset==='badge'){
-    if(!p.label?.full||p.icon||
-       !Array.isArray(p.offset)||p.offset.length!==2||!p.offset.every(Number.isFinite)||
-       !Number.isInteger(p.tolerance)||p.tolerance<0||p.tolerance>96)throw Error('Invalid badge '+p.id);
-    p.label.color??='line';
-  }
-  if(object(p.position))p.position=alongLine(line?.path,p.position.fraction);
-  coordinate(p.position);
-  if(p.label && (typeof p.label.full!=='string'||!p.label.full.trim()||
-     (p.label.rotation!==undefined&&!Number.isFinite(p.label.rotation))))throw Error('Invalid label for '+p.id);
-  if(p.label?.curve!==undefined && (p.preset!=='river'||p.label.short||!Number.isFinite(p.label.curve)||Math.abs(p.label.curve)>2))
-    throw Error('Invalid river curve for '+p.id);
-  const compact=p.label?.compact;
-  if(compact!==undefined&&(!object(compact)||p.preset!=='river'||p.label.curve===undefined||
-     ![compact.belowZoom,compact.rotation,compact.curve,compact.direction].every(Number.isFinite)||
-     Math.abs(compact.curve)>2))throw Error('Invalid compact river label for '+p.id);
-  if(p.tolerance!==undefined&&(!Number.isInteger(p.tolerance)||p.tolerance<0||p.tolerance>256))
-    throw Error('Invalid label tolerance for '+p.id);
-  if(p.icon&&!['camera','village','camp','journal','fort','falls','confluence','trail','architecture','road','mountain','valley','plain','dot','diamond','triangle','square'].includes(p.icon.symbol))
-    throw Error('Unknown icon for '+p.id);
-  if(p.label?.short!==undefined&&(typeof p.label.short!=='string'||!p.label.short.trim()))throw Error('Invalid short label for '+p.id);
-  if(p.connector?.enabled===false)p.connector=false;
-  if(!p.label&&!p.icon?.symbol)throw Error('Missing icon or label for '+p.id);
-  if(p.zoom&&(![p.zoom.min??0,p.zoom.max??18].every(Number.isFinite)||(p.zoom.min??0)>(p.zoom.max??18)))throw Error('Invalid zoom for '+p.id);
-  for(const key of ['icon','label','connector']){
-    const style=p[key];
-    if(!style)continue;
-    const size=style.size??style.width;
-    if(size!==undefined&&(!Number.isFinite(size)||size<=0))throw Error('Invalid '+key+' size for '+p.id);
-    if(style.color)p[key]={...style,color:color(style.color,line)};
-  }
-  return p;
+function positionOf({id,line,position},lines){
+  const route=lines.get(line);
+  if(!route)throw Error('Unknown line for '+id);
+  const coords=object(position)?alongLine(route.path,position.fraction):position;
+  coordinate(coords);
+  return coords;
+}
+
+function checkZoom({id,zoom}){
+  if(!zoom)return;
+  const {min=0,max=18}=zoom;
+  if(!Number.isFinite(min)||!Number.isFinite(max)||min>max)throw Error('Invalid zoom for '+id);
+}
+
+function checkText(text,id){
+  if(typeof text!=='string'||!text.trim())throw Error('Invalid text for '+id);
+}
+
+function paint(style,line,id){
+  if(!style)return style;
+  if(style.enabled===false)return false;
+  const size=style.size??style.width;
+  if(size!==undefined&&(!Number.isFinite(size)||size<=0))throw Error('Invalid size for '+id);
+  return style.color?{...style,color:color(style.color,line)}:style;
+}
+
+function symbol(icon,line,id){
+  if(!icon)return;
+  if(typeof icon==='string')icon={symbol:icon};
+  if(!['camera','village','camp','journal','fort','falls','confluence','trail','architecture','road','mountain','valley','plain','dot','diamond','triangle','square'].includes(icon.symbol))throw Error('Unknown icon for '+id);
+  return paint(icon,line,id);
+}
+
+export function compileLabel(id,page,lines){
+  const {preset,text=page.title,short,subtitle=page.info.period,side,number,...style}=page.label;
+  if(!page.lines.includes(style.line))throw Error('Unknown label line for '+id);
+  checkText(text,id);
+  if(short!==undefined)checkText(short,id);
+  if(number)style.tolerance??=96;
+  const label=resolve(pointStyles,{...style,id,preset:number?'badge':preset});
+  const {priority,zoom,line,offset,tolerance,size}=label;
+  checkZoom(label);
+  if(size!==undefined&&(!Number.isFinite(size)||size<=0))throw Error('Invalid size for '+id);
+  if(label.preset==='badge'&&(label.icon||!Array.isArray(offset)||offset.length!==2||!offset.every(Number.isFinite)||
+      !Number.isInteger(tolerance)||tolerance<0||tolerance>96))throw Error('Invalid badge '+id);
+  const route=lines.get(line);
+  return {preset,text,short,subtitle,side,number,position:positionOf(label,lines),priority,zoom,line,
+    connector:paint(label.connector,route,id),offset,tolerance,color:color(label.color,route),size};
 }
 
 export function compilePlace({id,properties,geometry}){
@@ -111,9 +121,22 @@ export function compilePlace({id,properties,geometry}){
   if(typeof name!=='string'||!name.trim()||geometry.type!=='Point'||
      (priority!==undefined&&![1,2,3].includes(priority))||
      (elevationFt!==undefined&&!Number.isInteger(elevationFt)))throw Error('Invalid place '+id);
-  const point=compilePoint({...style,id,preset:kind,position:geometry.coordinates,label:{...label,full:name}},new Map());
-  if(point.action||point.priority===0)throw Error('Invalid place preset '+kind);
-  return {...point,priority:priority??point.priority,elevationFt};
+  if(['marker','badge','route'].includes(kind)||style.action)throw Error('Invalid place preset '+kind);
+  const point=geometry.coordinates;
+  coordinate(point);
+  const p=resolve(pointStyles,{...style,id,preset:kind,label:label??{}});
+  checkZoom(p);
+  const {short,rotation:angle,curve,compact,color,size}=paint(p.label,null,id);
+  if(short!==undefined)checkText(short,id);
+  if(angle!==undefined&&!Number.isFinite(angle))throw Error('Invalid rotation for '+id);
+  if(curve!==undefined&&(kind!=='river'||short||!Number.isFinite(curve)||Math.abs(curve)>2))throw Error('Invalid river curve for '+id);
+  if(compact!==undefined&&(!object(compact)||kind!=='river'||curve===undefined||
+     ![compact.belowZoom,compact.rotation,compact.curve,compact.direction].every(Number.isFinite)||
+     Math.abs(compact.curve)>2))throw Error('Invalid compact river label for '+p.id);
+  if(p.tolerance!==undefined&&(!Number.isInteger(p.tolerance)||p.tolerance<0||p.tolerance>256))
+    throw Error('Invalid label tolerance for '+p.id);
+  return {id,priority:priority??p.priority,scope:p.scope==='all'?undefined:p.scope,point,text:name,elevationFt,
+    short,kind,angle,curve,compact,tolerance:p.tolerance,color,size,icon:symbol(p.icon,null,id),...p.zoom};
 }
 
 function creditedPhoto(image,credit){
@@ -123,59 +146,64 @@ function creditedPhoto(image,credit){
     </details></figure>`;
 }
 
-function compileLabel(id,page,story,lines){
-  const {preset,text=page.title,short,subtitle,side,number,...style}=page.label;
-  if(!page.lines.includes(style.line))throw Error('Unknown label line for '+id);
-  if(number)style.tolerance??=96;
-  const p=compilePoint({...style,id,preset:number?'badge':preset,label:{full:text,short}},lines);
-  const {position,priority,zoom,line,connector,offset,tolerance,label:{color,size}}=p;
-  return {preset,text,short,subtitle:subtitle??story.period,side,number,position,priority,zoom,line,connector,offset,tolerance,color,size};
+function markerPhoto({id,display,capturedAt,alt,credit,photo}){
+  return photo??((display==='thumbnail'||capturedAt||alt!==undefined||credit!==undefined)?id:undefined);
 }
 
-function compileMarkers(points,lines,projectId,credits){
-  const markers=Object.create(null);
-  const photos=new Map();
-  for(const card of points){
-    const {id}=card;
-    if(card.card!==undefined)continue;
-    if((card.body!==undefined&&typeof card.body!=='string')||(!card.photo&&!card.body?.trim()))throw Error('Invalid card '+id);
-    if(card.credit!==undefined&&(!card.photo||typeof card.credit!=='string'||!card.credit.trim()))throw Error('Invalid photo credit '+id);
-    let html='';
-    if(card.photo!==undefined){
-      if(typeof card.photo!=='string'||!/^[a-zA-Z0-9_-]+$/.test(card.photo)||typeof card.alt!=='string'||!card.alt.trim())throw Error('Invalid card photo '+id);
-      const image='images/'+card.photo+'.jpg';
-      photos.set(id,image);
-      const src='resources/projects/'+projectId+'/'+image;
-      const img=`<img src="${src}" alt="${escapeHTML(card.alt)}" loading="lazy" />`;
-      if(card.credit){
-        const credit=markdown(card.credit);
-        credits.set(src,credit);
-        html=creditedPhoto(img,credit);
-      }else html=`<p>${img}</p>\n`;
-    }
-    markers[id]={body:html+markdown(card.body??'',projectId)};
+function compileMarkerBody(marker,photo,projectId,credits){
+  const {id,body,alt=marker.title,credit}=marker;
+  if((body!==undefined&&typeof body!=='string')||(!photo&&!body?.trim()))throw Error('Invalid card '+id);
+  if(credit!==undefined&&(!photo||typeof credit!=='string'||!credit.trim()))throw Error('Invalid photo credit '+id);
+  let html='';
+  if(photo!==undefined){
+    if(typeof photo!=='string'||!/^[a-zA-Z0-9_-]+$/.test(photo)||typeof alt!=='string'||!alt.trim())throw Error('Invalid card photo '+id);
+    const src=`resources/projects/${projectId}/images/${photo}.jpg`;
+    const img=`<img src="${src}" alt="${escapeHTML(alt)}" loading="lazy" />`;
+    if(credit){
+      credits.set(src,markdown(credit));
+      html=creditedPhoto(img,credits.get(src));
+    }else html=`<p>${img}</p>\n`;
   }
-  for(const point of points){
-    const p=compilePoint({...point,preset:'marker'},lines);
-    const {id,line,position,title,priority,zoom,icon,connector,display,capturedAt,period,card}=p;
-    if(!title||!icon?.symbol)throw Error('Invalid marker '+id);
-    if(period!==undefined&&(typeof period!=='string'||!period.trim()))throw Error('Invalid place period for '+id);
-    if(card!==undefined&&(typeof card!=='string'||!markers[card]?.body))throw Error('Missing card for '+id);
-    if(p.capturedAt!==undefined){
-      if(typeof p.capturedAt!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(p.capturedAt)||!Number.isFinite(Date.parse(p.capturedAt)))
-        throw Error('Invalid photo timestamp for '+id);
-    }
-    const image=photos.get(card??id);
-    if(!image&&display==='thumbnail')throw Error('Missing photo for '+id);
-    const thumbnail=image&&(display==='thumbnail'||capturedAt)?image.replace('images/','images/thumb_'):undefined;
-    markers[id]={...markers[id],line,position,title,priority,zoom,icon,connector,display,capturedAt,period,card,thumbnail};
+  return html+markdown(body??'',projectId);
+}
+
+export function compileMarker(raw,lines,{owners,projectId,credits}={}){
+  const {id,line,title,display='icon',capturedAt,period,action}=raw;
+  if('source' in raw)throw Error('Use Markdown links in marker body for '+id);
+  if(action?.type!==undefined&&action.type!=='card')throw Error('Invalid marker action '+id);
+  if(!['thumbnail','icon'].includes(display))throw Error('Invalid marker display for '+id);
+  const card=action?.target;
+  if(card!==undefined&&[raw.body,raw.photo,raw.alt,raw.credit].some(v=>v!==undefined))
+    throw Error('Reused card cannot have inline content: '+id);
+  const owner=card===undefined?raw:owners.get(card);
+  if(!owner||owner.action?.target!==undefined)throw Error('Missing card for '+id);
+  const photo=markerPhoto(owner);
+  if(!photo&&display==='thumbnail')throw Error('Missing photo for '+id);
+  const thumbnail=photo&&(display==='thumbnail'||capturedAt)?'images/thumb_'+photo+'.jpg':undefined;
+  const body=card===undefined?compileMarkerBody(raw,photo,projectId,credits):undefined;
+  const p=resolve(pointStyles,{...raw,preset:'marker',icon:typeof raw.icon==='string'?{symbol:raw.icon}:raw.icon});
+  checkZoom(p);
+  const {priority,zoom}=p;
+  const route=lines.get(line);
+  const position=positionOf(p,lines),icon=symbol(p.icon,route,id);
+  if(!title||!icon?.symbol||!icon.color)throw Error('Invalid marker '+id);
+  if(period!==undefined&&(typeof period!=='string'||!period.trim()))throw Error('Invalid place period for '+id);
+  if(capturedAt!==undefined){
+    if(typeof capturedAt!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(capturedAt)||!Number.isFinite(Date.parse(capturedAt)))
+      throw Error('Invalid photo timestamp for '+id);
   }
-  return markers;
+  return {line,position,title,priority,zoom,icon,connector:paint(p.connector,route,id),display,capturedAt,period,card,thumbnail,body};
+}
+
+// Preserve drawing order at crossings and the tie order of nearby markers.
+function ordered(ids,index){
+  const visible=new Set(ids);
+  return Object.keys(index).filter(id=>visible.has(id));
 }
 
 export async function readProject(dir){
   const load=name=>read(path.join(dir,name+'.yaml'));
-  const {project,pages,stories,map:config,markers:points,lines:rawLines,redirects}=await readPages(dir,load);
+  const {project,pages,map:config,markers:points,lines:rawLines,redirects}=await readPages(dir,load);
   const {legend=[],...map}=config;
   const {bounds}=pages[project.id];
   validateSchema(project,{...map,bounds});
@@ -187,7 +215,6 @@ export async function readProject(dir){
     ids.add(id);
   }
   const lines=new Map(rawLines.map(line=>[line.id,compileLine(line)]));
-  const profiles=new Map();
   for(const {id,path,profile} of rawLines){
     if(profile===undefined)continue;
     if(!Array.isArray(profile)||profile.length!==path.length||profile.some((sample,i)=>{
@@ -196,30 +223,38 @@ export async function readProject(dir){
       return !Number.isFinite(d)||!Number.isFinite(z)||!Number.isInteger(t)||t<0||t>=86400||
         (i?d<=profile[i-1][0]||t<profile[i-1][2]:d!==0);
     }))throw Error('Invalid elevation profile '+id);
-    profiles.set(id,profile);
   }
-  const colors=Object.fromEntries(Object.keys(palette.roles).map(key=>[key,color(key)]));
+  for(const {role,label,symbol} of legend){
+    if(!Object.hasOwn(palette.roles,role)||typeof label!=='string'||!label.trim()||
+       (symbol!==undefined&&symbol!=='river'))throw Error('Invalid atlas legend for '+project.id);
+  }
+  const roles=new Set(['baseLabel','interactiveHover','exteriorPaper','routeCasing','road','trail','river',
+    'riverWash','riverEdge','boundary',...legend.map(item=>item.role)]);
+  const colors=Object.fromEntries([...roles].map(key=>[key,color(key)]));
   for(const region of regions)region.properties.color=colors.boundary;
-  const names=places.map(compilePlace).map(p=>{
-    const {id,priority,scope,position,label,preset,icon,zoom}=p;
-    if(![scope].flat().every(s=>s==='all'||s==='overview'||pages[s]))throw Error('Unknown scope for '+id);
-    return {id,priority,scope,point:position,text:label.full,elevationFt:p.elevationFt,short:label.short,kind:preset,angle:label.rotation,
-      curve:label.curve,compact:label.compact,tolerance:p.tolerance,placement:p.placement,color:label.color,size:label.size,icon,...zoom};
-  });
+  const names=places.map(compilePlace);
+  for(const {scope,id} of names){
+    if(scope!==undefined&&![scope].flat().every(s=>s==='all'||s==='overview'||pages[s]))throw Error('Unknown scope for '+id);
+  }
   const credits=new Map();
-  const markers=compileMarkers(points,lines,project.id,credits);
+  const owners=new Map(points.map(p=>[p.id,p]));
+  const markers=Object.fromEntries(points.map(p=>[p.id,compileMarker(p,lines,{owners,projectId:project.id,credits})]));
+  const paths=Object.fromEntries(lines);
   for(const [id,page] of Object.entries(pages)){
-    const story=stories[id],{date}=story;
-    story.body=markdown(story.body,project.id);
+    page.lines=ordered(page.lines,paths);
+    page.contextLines=ordered(page.contextLines,paths);
+    page.markers=ordered(page.markers,markers);
+    const {info}=page,{date}=info;
+    info.body=markdown(info.body,project.id);
     if(!page.parent)continue;
-    for(const value of [page.title,story.title,story.period,date,page.label.subtitle,story.summary]){
+    for(const value of [page.title,info.title,info.period,date,page.label.subtitle,info.summary]){
       if(value!==undefined&&(typeof value!=='string'||!value.trim()))throw Error('Invalid page text for '+id);
     }
     if(date&&(!/^\d{4}-\d\d-\d\d$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date))throw Error('Invalid date for '+id);
     const {subtitle}=page.label;
     if(page.profile&&(!date||!subtitle?.includes(' · ')))throw Error('Profile needs date and distance · gain for '+id);
-    story.period??=date?new Date(date).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}):subtitle;
-    page.label=compileLabel(id,page,story,lines);
+    info.period??=date?new Date(date).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}):subtitle;
+    page.label=compileLabel(id,page,lines);
     if(page.label.position.some((v,i)=>v<bounds[0][i]||v>bounds[1][i]))throw Error('Page anchor outside overview: '+id);
     // Context lines never expand the initial camera.
     const coords=page.lines.flatMap(id=>lines.get(id).path);
@@ -227,12 +262,12 @@ export async function readProject(dir){
     page.bounds=[Math.min,Math.max].map(limit=>[0,1].map(axis=>coords.reduce((v,p)=>limit(v,p[axis]),coords[0][axis])));
   }
   // Standalone story images share their event card's attribution.
-  const root=stories[project.id];
+  const root=pages[project.id].info;
   root.body=root.body.replace(/<p>(<img src="([^"]+)"[^>]*>)<\/p>/g,(original,image,src)=>{
     const credit=credits.get(src);
     if(!credit)return original;
     return creditedPhoto(image,credit);
   });
   Object.assign(map,{legend,regions,places:names,colors});
-  return {project,map,pages,markers,lines:Object.fromEntries(lines),stories,basemap,redirects,profiles};
+  return {project,map,pages,markers,lines:paths,basemap,redirects};
 }

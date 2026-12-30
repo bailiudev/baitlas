@@ -39,8 +39,7 @@ export function routeFrame(route,context,width,height){
   return {center,zoom:Math.log2(scale)};
 }
 
-// Compare the two overview scales in projected space. Always use the original
-// project extent so selecting a trail or hiding the panel cannot flip the layout.
+// Compare the two layouts using the page bounds, independent of pan and zoom.
 export function panelLayout(width,height,[[west,south],[east,north]],panel){
   const panelWidth=panelWidthFor(width,panel);
   if(width-panelWidth<panel.minMapWidth)return 'stack';

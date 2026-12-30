@@ -1,5 +1,6 @@
 import L from 'leaflet';
-import {escapeHTML,versionedAsset} from './project-loader.js';
+import {escapeHTML} from './escape.js';
+import {versionedAsset} from './project-loader.js';
 import {mapMetrics} from './responsive.js';
 import responsive from '../../data/shared/layout/responsive.yaml';
 

@@ -1,4 +1,4 @@
-import {escapeHTML as h} from './project-loader.js';
+import {escapeHTML as h} from './escape.js';
 import {closeIcon} from './toolbar-icon.js';
 import './atlas-footer.css';
 
@@ -99,11 +99,6 @@ export function createAtlasFooter(root,{map:{colors,legend=[],note,sources=[]}},
     hide(hidden){
       footer.hidden=hidden;
       if(hidden)showCredits(false,false);
-    },
-    destroy(){
-      document.removeEventListener('pointerdown',dismiss);
-      document.removeEventListener('keydown',escape);
-      footer.remove();
     }
   };
 }

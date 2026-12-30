@@ -157,5 +157,5 @@ export function createProfile(chart,map,route){
   plot.onblur=clear;
   const escape=e=>{if(e.key==='Escape')clear();};
   document.addEventListener('keydown',escape);
-  return {clear,destroy(){resize.disconnect();marker.remove();document.removeEventListener('keydown',escape);}};
+  return {clear};
 }

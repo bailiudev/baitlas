@@ -22,7 +22,7 @@ test('production queues a single config and explicit interactions even if GA is 
   await page.locator('.note-collapse').click();
   await page.locator('.note-expand').click();
   // An ordinary link opens a new document, so observe the click before navigation.
-  const link=page.locator('a.day-label[href$="/up_missouri/"]');
+  const link=page.locator('a.page-label:is(.badge,.numbered)[href$="/up_missouri/"]');
   await link.evaluate(el=>el.addEventListener('click',event=>event.preventDefault(),{once:true}));
   await link.click();
   expect(tags).toEqual(['https://www.googletagmanager.com/gtag/js?id=G-4EYYB4PNC5']);
@@ -31,7 +31,7 @@ test('production queues a single config and explicit interactions even if GA is 
   expect(await names()).toEqual(['js','G-4EYYB4PNC5','note_open','chapter_select']);
   expect((await commands()).at(-1)[2].chapter_id).toBe('up_missouri');
   await link.click();
-  await page.locator('.drive-dot').first().click();
+  await page.locator('.map-marker').first().click();
   await expect(page.locator('.marker-popup')).toBeVisible();
   await page.getByRole('button',{name:'Close marker'}).click();
   expect(await names()).toEqual(['js','G-4EYYB4PNC5','place_open']);

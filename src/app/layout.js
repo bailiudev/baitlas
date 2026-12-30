@@ -1,4 +1,4 @@
-import {sharedAnchor} from './hiking-route.js';
+import {sharedAnchor} from './lines.js';
 
 export const trailRadius=2;
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -218,14 +218,15 @@ function refineThumbnails(photos,result,space){
   }
 }
 
-function iconPosition(point,space,reach=10){
-  const {area,occupied,leaders,routes,roads}=space;
+function iconPosition(point,space){
+  const reach=10;
+  const {area,occupied,leaders,routes,sections}=space;
   if(point.thumbnail)return thumbnailPosition(point,space);
-  const lane=sharedAnchor(point,roads);
+  const lane=sharedAnchor(point,sections);
   const nearby=nearbySegments(lane??point,routes,reach+38);
   const lengths=[...new Set([space.leader,16,20,24])];
   for(const gap of padding){
-    const angles=point.photo&&!gap?photoDirections:directions;
+    const angles=!gap?photoDirections:directions;
     for(const length of lengths)for(const [dx,dy] of angles){
       const base=visualAnchor(point,lane,nearby,dx,dy,length,reach);
       if(!base||!inside(square(base,0),area))continue;
@@ -245,9 +246,6 @@ function iconPosition(point,space,reach=10){
       return {...p,base,box};
     }
   }
-  // At intermediate zooms the summit may be enclosed by its own loop.
-  // Retry from the loop edge for trail links only, leaving photo anchors fixed.
-  if(!point.photo&&point.route&&!lane&&reach===10)return iconPosition(point,space,32);
 }
 
 // A trail label owns its entire leader, from the mapped point to the
@@ -281,41 +279,6 @@ function trailPosition(point,anchor,{area,occupied,leaders,routes,leader}){
         if(gap&&nearby.some(([a,b,id])=>id!==point.route&&crosses(anchor,end,a,b)&&clearance(anchor,a,b)>3))continue;
         return {box,variant,end};
       }
-    }
-  }
-}
-
-function labelPosition(point,anchor,space){
-  if(point.trail)return trailPosition(point,anchor,space);
-  const {x,y}=anchor;
-  const {area,occupied,leaders,routes}=space;
-  const offset=point.icon?17:10;
-  for(const variant of point.variants||[]){
-    const {width:w,height:h}=variant;
-    if(w>area.right-area.left||h>area.bottom-area.top)continue;
-    const positions=point.icon?[
-      [x+offset,y-h/2],[x-w-offset,y-h/2],[x+offset,y-h-6],[x+offset,y+6],
-      [x-w-offset,y-h-6],[x-w-offset,y+6],[x-w/2,y-h-offset],[x-w/2,y+offset]
-    ]:[
-      [x-w/2,y-h-offset],[x-w/2,y+offset],[x+offset,y-h/2],[x-w-offset,y-h/2],
-      [x+offset,y-h-offset],[x-w-offset,y+offset],[x-w-offset,y-h-offset],[x+offset,y+offset]
-    ];
-    // For packed anchors, try the nearest free edges of adjacent boxes.
-    for(const r of occupied){
-      if(!overlaps(r,square(anchor,40),0))continue;
-      positions.push([r.left-w-6,y-h/2],[r.right+6,y-h/2],[x-w/2,r.top-h-6],[x-w/2,r.bottom+6]);
-    }
-    // When the preferred gap cannot fit against an edge, try the
-    // symbol's actual hit box before dropping any label content.
-    if(point.icon)positions.push([x-w/2,anchor.box.bottom+1],[x-w/2,anchor.box.top-h-1],
-      [anchor.box.right+1,y-h/2],[anchor.box.left-w-1,y-h/2]);
-    for(const gap of padding)for(const [cx,cy] of positions){
-      const left=clamp(cx,area.left,area.right-w),top=clamp(cy,area.top,area.bottom-h);
-      const box={left,top,right:left+w,bottom:top+h};
-      if(occupied.some(r=>overlaps(box,r,gap))||leaders.some(q=>intersects(box,q.base,q)))continue;
-      if(point.icon&&Math.hypot(x-clamp(x,box.left,box.right),y-clamp(y,box.top,box.bottom))>28)continue;
-      if(gap&&hitsRoute(box,routes))continue;
-      return {box,variant};
     }
   }
 }
@@ -486,16 +449,16 @@ function attachHiddenPhotos(photos,result){
 
 // One pass per priority. Reserve peers' symbols before fitting their text.
 // Every call starts with fixed UI only, never the previous frame's output.
-export function layoutPoints({area,points,routes=new Map(),roads=[],leader=16}){
+export function layoutPoints({area,points,routes=new Map(),sections=[],leader=16}){
   const occupied=[...(area.obstacles||[])],leaders=[];
-  const space={area,occupied,leaders,routes,roads,leader};
+  const space={area,occupied,leaders,routes,sections,leader};
   const result=new Map();
   const sorted=[...points].sort(order),thumbnails=[];
   for(let i=0;i<sorted.length;){
     const start=i,badges=[],photos=[];
     while(i<sorted.length&&tier(sorted[i])===tier(sorted[start])){
       const point=sorted[i++];
-      if(point.fixed){
+      if(point.kind==='place'){
         // A river along the lower edge may fit in empty space next to the
         // legend. Actual footer items and controls remain obstacles.
         let name=geographicPosition(point,space);
@@ -510,30 +473,30 @@ export function layoutPoints({area,points,routes=new Map(),roads=[],leader=16}){
         continue;
       }
       if(!inside(square(point,0),area)||area.obstacles?.some(r=>inside(square(point,0),r)))continue;
-      if(point.badge){
-        const anchor=point.badge.side&&sharedAnchor(point,roads);
+      if(point.kind==='badge'){
+        const anchor=point.badge.side&&sharedAnchor(point,sections);
         badges.push(anchor?{...point,x:anchor.x,y:anchor.y}:point);
         continue;
       }
       if(point.thumbnail||point.groupable)thumbnails.push(point);
       if(point.thumbnail?.progress>0)photos.push(point);
-      const anchor=point.icon?iconPosition(point,space):{x:point.x,y:point.y,box:square(point,4)};
+      const marker=point.kind==='marker';
+      const anchor=marker?iconPosition(point,space):{x:point.x,y:point.y,box:{...square(point,trailRadius),trail:true}};
       if(!anchor)continue;
-      if(point.trail)anchor.box={...square(point,trailRadius),trail:true};
-      // Nearby fixed GPS dots may share space. Keep their labels independent.
-      if(!point.icon){
+      if(marker)leaders.push(anchor);
+      else{
         if(!inside(anchor.box,area)||area.obstacles?.some(r=>overlaps(anchor.box,r,0)))continue;
         anchor.hidden=occupied.some(r=>overlaps(anchor.box,r,0));
       }
-      if(point.icon)leaders.push(anchor);
       occupied.push(anchor.box);
       result.set(point.id,{anchor});
     }
     if(photos.length>1)refineThumbnails(photos,result,space);
     for(const point of sorted.slice(start,i)){
+      if(point.kind!=='routeLabel')continue;
       const entry=result.get(point.id);
       if(!entry?.anchor)continue;
-      const label=labelPosition(point,entry.anchor,space);
+      const label=trailPosition(point,entry.anchor,space);
       if(label){
         Object.assign(entry,label);
         occupied.push(label.box);
@@ -555,7 +518,7 @@ export function layoutPoints({area,points,routes=new Map(),roads=[],leader=16}){
     // badge cannot fit, it takes precedence and photos adapt on their turn.
     const preview={...space,occupied:[...occupied],leaders:[...leaders]};
     for(const photo of sorted.slice(i)){
-      if(!photo.photo||!inside(square(photo,0),area))continue;
+      if(photo.kind!=='marker'||!inside(square(photo,0),area))continue;
       const candidate=iconPosition(photo,preview);
       if(candidate){
         preview.occupied.push(candidate.box);

@@ -2,14 +2,13 @@ import {track} from './analytics.js';
 import {createProfile} from './trail-profile.js';
 import {mapMetrics,panelLayout,panelWidthFor} from './responsive.js';
 import responsive from '../../data/shared/layout/responsive.yaml';
-import typography from '../../data/shared/layout/typography.yaml';
 import {createAtlasFooter} from './atlas-footer.js';
 import {createMap} from './map-view.js';
 import {createMapLabels} from './map-labels.js';
 import {createMarkerPopup} from './marker-popup.js';
 
 export function renderProject(container,data) {
-  const {projectId,page,pages,markers,lines}=data;
+  const {projectId,page}=data;
 
   const root=container.querySelector('.project-canvas');
   const controls=responsive.controls;
@@ -24,13 +23,12 @@ export function renderProject(container,data) {
   const expand=root.querySelector('.note-expand');
   const collapse=root.querySelector('.note-collapse');
   const parentURL=new URL(projectId+'/',document.baseURI);
-  const subpage=page.parent;
-  const parent=pages[page.parent];
+  const {parent}=page;
   const pageURL=id=>new URL(id+'/',parentURL);
-  overviewLink.hidden=!subpage;
+  overviewLink.hidden=!parent;
   if(parent?.label&&document.referrer){
     const referrer=new URL(document.referrer);
-    const parentPageURL=pageURL(page.parent);
+    const parentPageURL=pageURL(parent.id);
     if(referrer.origin===parentPageURL.origin&&referrer.pathname===parentPageURL.pathname){
       overviewLink.href=parentPageURL;
       overviewLink.title='Back to '+parent.label.text;
@@ -41,24 +39,20 @@ export function renderProject(container,data) {
   let layoutMode='';
   let cameraMode='fit';
 
-  function openPage(id,{nativeLink=false}={}){
-    track('chapter_select',{chapter_id:id});
-    if(!nativeLink)location.assign(pageURL(id));
-  }
+  const select=id=>track('chapter_select',{chapter_id:id});
   const map=createMap(element,data,{
-    onPage:openPage,
-    onPhoto(id){
-      if(popup.toggle(id))track('place_open',{place_id:id,chapter_id:subpage?data.pageId:undefined});
+    onPage(id){select(id);location.assign(pageURL(id));},
+    onMarker(id){
+      if(popup.toggle(id))track('place_open',{place_id:id,chapter_id:parent?page.id:undefined});
     }
   });
-  const popup=createMarkerPopup(root,map,markers);
+  const popup=createMarkerPopup(root,map,page.markers);
   const chart=projectNote.querySelector('.trail-profile');
-  const profile=chart&&createProfile(chart,map.map,lines[page.profile]);
+  const profile=chart&&createProfile(chart,map.map,page.profile);
   const footer=createAtlasFooter(root,data,refreshMap);
   let footerSpace=0;
-  const labels=createMapLabels(labelLayer,map,data.labels,focusRect,openPage,pageURL);
-  labelLayer.classList.add('atlas-chapters');
-  for(const role of ['paper','ink','routeCasing','interactiveLabel','interactiveHover']){
+  const labels=createMapLabels(labelLayer,map,page.labels,focusRect,select,pageURL);
+  for(const role of ['routeCasing','interactiveHover']){
     root.style.setProperty('--atlas-'+role,data.map.colors[role]);
   }
   root.querySelector('.leaflet-control-zoom').prepend(reset);
@@ -93,7 +87,7 @@ export function renderProject(container,data) {
     root.classList.toggle('compact-controls',stacked&&area.bottom-area.top<3*controls.buttonSize+44);
     root.style.setProperty('--control-bottom',`${Math.max(12,height-area.bottom)}px`);
     footerSpace=footer ? Math.max(0,footer.layout(area.bottom-area.top)-14) : 0;
-    const inset=data.map.framing==='routes'&&!subpage?0:12;
+    const inset=data.map.framing==='routes'&&!parent?0:12;
     map.setPadding({
       left:area.left+inset,top:area.top+14,right:width-area.right+inset,bottom:height-area.bottom+12+footerSpace
     });
@@ -128,10 +122,10 @@ export function renderProject(container,data) {
   function layout(){
     const width=root.clientWidth,height=root.clientHeight;
     if(!width||!height)return;
-    const metrics=mapMetrics(width,height,responsive.shortEdge,typography);
-    const {shortEdge,labels:labelMetrics,routes}=responsive.hiking;
-    Object.assign(metrics,mapMetrics(width,height,shortEdge,labelMetrics));
-    map.setRouteMetrics(mapMetrics(width,height,shortEdge,routes));
+    const {geography,content}=responsive;
+    const metrics=mapMetrics(width,height,geography.shortEdge,geography.labels);
+    Object.assign(metrics,mapMetrics(width,height,content.shortEdge,content.labels));
+    map.setRouteMetrics(mapMetrics(width,height,content.shortEdge,content.lines));
     for(const [key,value] of Object.entries(metrics))root.style.setProperty('--map-'+key,value+'px');
     root.style.setProperty('--symbol-scale',metrics.marker/14);
     const panel=responsive.panel;
@@ -145,7 +139,7 @@ export function renderProject(container,data) {
   }
 
   expand.onclick=()=>{
-    if(!subpage)track('note_open');
+    if(!parent)track('note_open');
     setSheet(sheetMode==='hidden'?'default':'full');
     if(expand.hidden) collapse.focus({preventScroll:true});
   };
@@ -157,7 +151,7 @@ export function renderProject(container,data) {
   map.map.on('dragstart',()=>{cameraMode='free';});
   element.addEventListener('wheel',()=>{cameraMode='free';},{passive:true});
   element.addEventListener('pointerdown',event=>{
-    if(!event.target.closest('.drive-dot'))cameraMode='free';
+    if(!event.target.closest('.map-marker'))cameraMode='free';
   });
   // History navigation can restore :hover without any pointer movement.
   function enableHover(event){
@@ -180,17 +174,4 @@ export function renderProject(container,data) {
   resize.observe(root);
   layout();
   root.removeAttribute('data-pending');
-  return {destroy(){
-    root.removeEventListener('pointermove',enableHover);
-    root.removeEventListener('pointerdown',enableHover);
-    window.removeEventListener('pagehide',clearHover);
-    window.removeEventListener('pageshow',restoreMap);
-    resize.disconnect();
-    popup.destroy();
-    profile?.destroy();
-    footer?.destroy();
-    labels.destroy();
-    map.destroy();
-    document.body.classList.remove('project-page');
-  }};
 }

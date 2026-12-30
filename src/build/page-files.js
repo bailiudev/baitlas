@@ -2,7 +2,7 @@ import {readdir} from 'node:fs/promises';
 import path from 'node:path';
 
 const contexts=['none','parent','project'];
-function checkFields(value,fields,where){
+export function checkFields(value,fields,where){
   if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Invalid '+where);
   for(const key of Object.keys(value))if(!fields.includes(key))throw Error('Unknown field '+key+' in '+where);
 }
@@ -25,24 +25,8 @@ function pageDefaults(parent,defaults,id){
 export async function readPages(dir,load){
   const root=path.basename(dir);
   const files=new Set((await readdir(dir)).filter(f=>f.endsWith('.yaml')).map(f=>f.slice(0,-5)));
-  const pages=Object.create(null),stories=Object.create(null),markers=[],routes=[],redirects=new Map();
+  const pages=Object.create(null),markers=[],nodes=[],redirects=new Map();
   let stage=0;
-
-  function addMarker({body,photo,alt,credit,display='icon',...point},own,page){
-    if('source' in point)throw Error('Use Markdown links in marker body for '+point.id);
-    if(own.length===1)point.line??=own[0];
-    if(!own.includes(point.line))throw Error('Missing or unknown line for '+point.id+' in '+page);
-    if(!['thumbnail','icon'].includes(display))throw Error('Invalid marker display for '+point.id);
-    const card=point.action?.target;
-    if(point.action?.type!==undefined&&point.action.type!=='card')throw Error('Invalid marker action '+point.id);
-    if(card!==undefined){
-      if([body,photo,alt,credit].some(v=>v!==undefined))
-        throw Error('Reused card cannot have inline content: '+point.id);
-    }else{
-      if(display==='thumbnail'||point.capturedAt||alt!==undefined||credit!==undefined)photo??=point.id;
-    }
-    markers.push({...point,display,card,body,photo,alt:alt??point.title,credit});
-  }
 
   async function visit(id,ancestors,inherited,parent){
     if(typeof id!=='string'||!/^[a-z0-9_-]+$/.test(id)||!files.delete(id))
@@ -56,11 +40,13 @@ export async function readPages(dir,load){
     if(![children,points,lines].every(Array.isArray)||typeof info.body!=='string'||'id' in meta)
       throw Error('Invalid page '+id+'.yaml');
     const own=lines.map(line=>line.id);
-    if(info.profile!==undefined&&!lines.some(l=>l.id===info.profile&&l.profile))throw Error('Unknown profile in '+id);
+    if(info.profile!==undefined){
+      info.samples=lines.find(l=>l.id===info.profile)?.profile;
+      if(!info.samples)throw Error('Unknown profile in '+id);
+    }
     if(id==='overview'||redirects.has(id))throw Error('Reserved or aliased page id '+id);
-    const page=pages[id]={title:meta.title,parent,lines:own.slice(),contextLines:[],
+    const page=pages[id]={title:meta.title,info,parent,lines:own.slice(),contextLines:[],
       markers:points.map(p=>p.id),labels:[],profile:info.profile,detail:depth>0&&!children.length};
-    stories[id]=info;
     function visible(item,kind){
       const value=item.visibleOnAncestors;
       if(value!==undefined&&typeof value!=='boolean')throw Error('Invalid visibleOnAncestors in '+id);
@@ -89,9 +75,13 @@ export async function readPages(dir,load){
       if(visible(line,'line'))for(const ancestor of ancestors)ancestor.lines.push(line.id);
     }
     for(const point of points)if(visible(point,'marker'))for(const ancestor of ancestors)ancestor.markers.push(point.id);
-    routes.push({depth,lines,page,ancestors,mode});
+    nodes.push({depth,lines,page,ancestors,mode});
     for(const child of children)await visit(child,[...ancestors,page],settings,id);
-    for(const point of points)addMarker(point,own,id);
+    for(const point of points){
+      if(own.length===1)point.line??=own[0];
+      if(!own.includes(point.line))throw Error('Missing or unknown line for '+point.id+' in '+id);
+      markers.push(point);
+    }
     if(!depth)return {...meta,id};
   }
 
@@ -99,15 +89,15 @@ export async function readPages(dir,load){
   if(files.size)throw Error('Unreferenced page '+[...files].join(', '));
   // Never reintroduce a hidden descendant as background. Parent context
   // includes only the parent's active lines, never its own background.
-  for(const {page,mode,ancestors} of routes){
+  for(const {page,mode,ancestors} of nodes){
     if(mode==='none')continue;
     const parent=ancestors.at(-1);
-    for(const owner of routes){
+    for(const owner of nodes){
       if(owner.page===page||owner.ancestors.includes(page))continue;
       for(const {id} of owner.lines)if(mode==='project'||parent?.lines.includes(id))page.contextLines.push(id);
     }
   }
-  const lines=routes.sort((a,b)=>b.depth-a.depth).flatMap(page=>page.lines);
+  const lines=nodes.sort((a,b)=>b.depth-a.depth).flatMap(page=>page.lines);
   checkFields(view,['bounds','framing','routeNote'],root+' view');
   const config=await load('map/map');
   checkFields(config,['extent','zoom','note','sources','regionNote','legend','preparation'],'map/map.yaml');
@@ -115,5 +105,5 @@ export async function readPages(dir,load){
   const {preparation,...settings}=config;
   const {bounds=settings.extent,...options}=view;
   pages[root].bounds=bounds;
-  return {project,pages,stories,markers,lines,redirects,map:{...settings,...options}};
+  return {project,pages,markers,lines,redirects,map:{...settings,...options}};
 }

@@ -1,5 +1,6 @@
 import {world,worldPosition} from './world.js';
-import {escapeHTML as h,versionedAsset} from './project-loader.js';
+import {escapeHTML as h} from './escape.js';
+import {versionedAsset} from './project-loader.js';
 
 export const projectURL=project=>project.url||`${encodeURIComponent(project.id)}/`;
 

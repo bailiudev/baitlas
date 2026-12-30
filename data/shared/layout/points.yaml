@@ -1,12 +1,12 @@
 defaults:
   priority: 2
-  scope: all
 presets:
   route:
     priority: 0
-    label: {color: line}
+    color: line
     connector: {color: line, width: 1}
   badge:
+    color: line
     priority: 0
     offset: [0, -24]
     tolerance: 48

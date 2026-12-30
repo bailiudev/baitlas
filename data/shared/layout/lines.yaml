@@ -1,5 +1,5 @@
-# Base widths for compiled route data. Hike maps use responsive.yaml →
-# hiking.routes for display widths, casing and the shared-lane gap.
+# Base widths for compiled route data. Maps use responsive.yaml →
+# content.lines for display widths, casing and the shared-lane gap.
 defaults:
   priority: 0
   style:

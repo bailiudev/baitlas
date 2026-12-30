@@ -1,17 +1,25 @@
 const patterns={solid:null,dashed:'7 5',dotted:'1 4','dash-dot':'7 4 1 4'};
 
-export function hikingRouteStyle(route,muted,casingColor){
+export function lineStyle(route,muted,casingColor){
   const {style,context}=route;
   const border=casingColor && style.outline ? style.outline.width : 0;
   return {color:casingColor||route.color,weight:style.width+2*border,
     opacity:muted?context.opacity:style.opacity,dashArray:patterns[style.pattern]};
 }
 
-// Group identical road segments in either direction, including return trips.
-// A change in the set of route IDs starts a new stretch of road.
-export function driveSections(drives){
+export function displayStyle(line,metrics,emphasize,casing){
+  const {mode,style}=line;
+  if(emphasize)return {...style,width:metrics.hike+1,outline:{color:casing,width:2.5}};
+  if(mode!=='route'&&mode!=='secondary-route')return style;
+  const outline=style.outline&&{...style.outline,width:metrics.outline};
+  return {...style,width:mode==='route'?metrics.hike:metrics.drive,outline};
+}
+
+// Group identical line segments in either direction, including return trips.
+// A change in the set of route IDs starts a new section.
+export function sharedSections(lines){
   const edges=new Map();
-  for(const line of drives){
+  for(const line of lines){
     const {path}=line;
     for(let i=1;i<path.length;i++){
       const a=path[i-1],b=path[i];
@@ -33,12 +41,12 @@ export function driveSections(drives){
   return sections;
 }
 
-export function driveWidth(routes,gap){
+export function combinedWidth(routes,gap){
   return routes.reduce((sum,r)=>sum+r.style.width,0)+(routes.length-1)*gap;
 }
 
-export function driveLanes(routes,gap){
-  const total=driveWidth(routes,gap);
+export function lineLanes(routes,gap){
+  const total=combinedWidth(routes,gap);
   let left=-total/2;
   return routes.map(route=>{
     const offset=left+route.style.width/2;
@@ -55,7 +63,7 @@ export function laneAxis({x,y}){
   return {x:-slope/length,y:1/length};
 }
 
-// Use the same vertex normals for the painted road and its leader anchors.
+// Use the same vertex normals for the painted section and its leader anchors.
 export function offsetLane(line,offset,axis){
   if(axis)return line.map(p=>({x:p.x+axis.x*offset,y:p.y+axis.y*offset}));
   return line.map((point,i)=>{
@@ -66,11 +74,11 @@ export function offsetLane(line,offset,axis){
   });
 }
 
-// Match the nearest section of this route, including unshared sections at forks.
+// Match the nearest section of this route, including unshared lines at forks.
 // Interpolate along the rendered lane so a bend uses the same offset as the map.
-export function sharedAnchor(point,roads){
+export function sharedAnchor(point,sections){
   let best=Infinity,anchor;
-  for(const {path,lanes} of roads){
+  for(const {path,lanes} of sections){
     const lane=lanes.find(l=>l.route.id===point.route);
     if(!lane)continue;
     for(let i=1;i<path.length;i++){
@@ -85,7 +93,7 @@ export function sharedAnchor(point,roads){
       const u=lane.path[i-1],v=lane.path[i];
       const px=u.x+t*(v.x-u.x),py=u.y+t*(v.y-u.y);
       // At a bend the interpolated displacement also has a tangential
-      // component. Use the local road normal to choose the outward side.
+      // component. Use the local section normal to choose the outward side.
       const side=Math.sign(lane.offset);
       anchor={x:px,y:py,outward:{x:-dy*side,y:dx*side},lanes};
     }
@@ -93,14 +101,14 @@ export function sharedAnchor(point,roads){
   return anchor;
 }
 
-// Work in maximum-zoom pixels. Farthest-first insertion gives each photo a
+// Work in maximum-zoom pixels. Farthest-first insertion gives each marker a
 // stable priority across zoom levels, even when a short leader is needed.
-export function rankPhotoStops(photos, anchors, minGap=30){
-  const pending=[...photos].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0).map(({id,x,y})=>({id,x,y,ids:[id],gap:Infinity}));
+export function rankMarkers(markers, anchors, minGap=30){
+  const pending=[...markers].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0).map(({id,x,y})=>({id,x,y,ids:[id],gap:Infinity}));
   const stops=[];
   function measure(point){
-    for(const photo of pending){
-      photo.gap=Math.min(photo.gap,Math.hypot(point.x-photo.x,point.y-photo.y));
+    for(const marker of pending){
+      marker.gap=Math.min(marker.gap,Math.hypot(point.x-marker.x,point.y-marker.y));
     }
   }
   anchors.forEach(measure);

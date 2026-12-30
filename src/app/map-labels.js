@@ -1,5 +1,5 @@
 import {layoutPoints,trailRadius} from './layout.js';
-import {escapeHTML as h} from './project-loader.js';
+import {escapeHTML as h} from './escape.js';
 
 const svgNS = 'http://www.w3.org/2000/svg';
 const clamp = (value, low, high) => Math.min(Math.max(value, low), high);
@@ -14,29 +14,29 @@ export function createMapLabels(container, view, pages, getArea, onSelect, pageU
 
   function place() {
     const area=getArea();
-    const {points,routes,roads}=view.layoutInput();
+    const {points,routes,sections}=view.layoutInput();
     for(const entry of routeLabels){
-      const {button,page:{id,label:point}}=entry;
+      const {link,page:{id,label:point}}=entry;
       const {text:title,subtitle:period,position:[lon,lat]}=point;
-      const name=button.querySelector('strong'),subtitle=button.querySelector('span');
+      const name=link.querySelector('strong'),subtitle=link.querySelector('span');
       const variants=[];
       function measure(text,detail){
         if(name.textContent!==text)name.textContent=text;
         if(subtitle)subtitle.hidden=!detail;
-        variants.push({text,detail,width:button.offsetWidth,height:button.offsetHeight});
+        variants.push({text,detail,width:link.offsetWidth,height:link.offsetHeight});
       }
       measure(title,!!period);
       if(period)measure(title,false);
       if(point.short&&point.short!==title)measure(point.short,false);
       const {x,y}=map.latLngToContainerPoint([lat,lon]);
-      points.push({id:'page:'+id,x,y,trail:true,variants,route:point.line,priority:point.priority});
+      points.push({id:'page:'+id,x,y,kind:'routeLabel',variants,route:point.line,priority:point.priority});
     }
     const level=map.getZoom();
-    for(const {page:{id,label:point},button:node} of badges){
+    for(const {page:{id,label:point},link:node} of badges){
       const {position:[lon,lat],priority,zoom,offset,tolerance,line}=point;
       if(level<(zoom?.min??0)||level>(zoom?.max??Infinity))continue;
       const {x,y}=map.latLngToContainerPoint([lat,lon]);
-      points.push({id:'page:'+id,x,y,priority,route:line,offset,tolerance,
+      points.push({id:'page:'+id,kind:'badge',x,y,priority,route:line,offset,tolerance,
         badge:{side:point.side,extended:point.preset==='numbered',width:node.offsetWidth,height:node.offsetHeight}});
     }
     const pane=map.getContainer(),origin=pane.getBoundingClientRect();
@@ -82,14 +82,14 @@ export function createMapLabels(container, view, pages, getArea, onSelect, pageU
           fixed.push({text,dx,dy,box,caption});
         }
       }
-      points.push({id:'geo:'+id,territory:node.parentElement.classList.contains('territory'),priority:Number(priority),rank:Number(node.dataset.rank||0),fixed,summit,
+      points.push({id:'geo:'+id,kind:'place',territory:node.parentElement.classList.contains('territory'),priority:Number(priority),rank:Number(node.dataset.rank||0),fixed,summit,
         tolerance:locator?0:Number(node.dataset.tolerance||0),
         direction:direction===undefined?undefined:Number(direction)});
     }
-    const layout=layoutPoints({points,routes,roads,area,
+    const layout=layoutPoints({points,routes,sections,area,
       leader:parseFloat(getComputedStyle(pane).getPropertyValue('--map-leader'))||16});
-    view.renderPhotos(layout);
-    for(const {page:{id},button:node,line:leader} of badges){
+    view.renderMarkers(layout);
+    for(const {page:{id},link:node,line:leader} of badges){
       const {box,end}=layout.get('page:'+id)??{};
       if(leader){
         leader.style.visibility=end?'':'hidden';
@@ -112,9 +112,9 @@ export function createMapLabels(container, view, pages, getArea, onSelect, pageU
       if(placed?.dx||placed?.dy)node.style.translate=`${placed.dx}px ${placed.dy}px`;
       if(placed?.text)node.textContent=placed.text;
     }
-    for(const {page:{id},button,line,dot,hit} of routeLabels){
+    for(const {page:{id},link,line,dot,hit} of routeLabels){
       const {anchor,box,variant,end}=layout.get('page:'+id)||{};
-      button.style.visibility=box?'':'hidden';
+      link.style.visibility=box?'':'hidden';
       line.style.visibility=box?'':'hidden';
       hit.style.visibility=line.style.visibility;
       dot.style.visibility=anchor&&!anchor.hidden?'':'hidden';
@@ -127,23 +127,23 @@ export function createMapLabels(container, view, pages, getArea, onSelect, pageU
       line.setAttribute('x2',end?.x??clamp(x,box.left,box.right));
       line.setAttribute('y2',end?.y??clamp(y,box.top,box.bottom));
       hit.setAttribute('points',`${x},${y} ${end.x},${end.y}`);
-      button.classList.toggle('trail-left',box.right<=x);
-      const name=button.querySelector('strong');
+      link.classList.toggle('trail-left',box.right<=x);
+      const name=link.querySelector('strong');
       if(name.textContent!==variant.text)name.textContent=variant.text;
-      const subtitle=button.querySelector('span');
+      const subtitle=link.querySelector('span');
       if(subtitle)subtitle.hidden=!variant.detail;
-      button.style.left=box.left+'px';
-      button.style.top=box.top+'px';
+      link.style.left=box.left+'px';
+      link.style.top=box.top+'px';
     }
   }
 
   let highlighted;
   function highlight(entry,active){
     if(!entry||(active?highlighted===entry:highlighted!==entry))return;
-    highlighted?.button.classList.remove('highlighted');
+    highlighted?.link.classList.remove('highlighted');
     highlighted?.line?.classList.remove('highlighted');
     highlighted=active?entry:null;
-    highlighted?.button.classList.add('highlighted');
+    highlighted?.link.classList.add('highlighted');
     highlighted?.line?.classList.add('highlighted');
     view.highlightRoutes(highlighted?.page.lines??[]);
   }
@@ -158,13 +158,13 @@ export function createMapLabels(container, view, pages, getArea, onSelect, pageU
       target.addEventListener('pointerleave',()=>highlight(entry,false));
       target.addEventListener('pointercancel',()=>highlight(entry,false));
     }
-    entry.button.addEventListener('focus',()=>highlight(entry,true));
-    entry.button.addEventListener('blur',()=>highlight(entry,false));
+    entry.link.addEventListener('focus',()=>highlight(entry,true));
+    entry.link.addEventListener('blur',()=>highlight(entry,false));
   }
   function trackHover({id,active}){
     highlight(entries.get(id),active);
   }
-  map.on('trailhover',trackHover);
+  map.on('linehover',trackHover);
 
   function schedule() {
     if(frame)return;
@@ -177,13 +177,19 @@ export function createMapLabels(container, view, pages, getArea, onSelect, pageU
   document.fonts.addEventListener('loadingdone',schedule);
   map.on('move zoom resize zoomend moveend', schedule);
   for(const page of pages){
+    const link=document.createElement('a');
+    link.href=pageURL(page.id);
+    link.dataset.pageId=page.id;
+    link.className='page-label '+page.label.preset;
+    link.style.visibility='hidden';
+    link.style.setProperty('--label-color',page.label.color);
+    link.addEventListener('click',()=>onSelect(page.id));
     const route=page.label.preset==='route';
-    const entry=route?routeLabel(page):badge(page);
+    const entry=route?routeLabel(page,link):badge(page,link);
     entries.set(page.id,entry);
     (route?routeLabels:badges).push(entry);
-    bindHighlight(entry,route?[entry.button,entry.dot,entry.hit]:[entry.button]);
-    entry.button.addEventListener('click',()=>onSelect(page.id,{nativeLink:!route}));
-    container.append(entry.button);
+    bindHighlight(entry,route?[link,entry.dot,entry.hit]:[link]);
+    container.append(link);
   }
   schedule();
   return {
@@ -192,24 +198,13 @@ export function createMapLabels(container, view, pages, getArea, onSelect, pageU
     missingBadges(){
       if(!badges.length)return 0;
       place();
-      return badges.filter(({button})=>button.style.visibility==='hidden').length;
-    },
-    destroy() {
-      map.off('trailhover',trackHover);
-      cancelAnimationFrame(frame);
-      document.fonts.removeEventListener('loadingdone',schedule);
-      map.off('move zoom resize zoomend moveend', schedule);
+      return badges.filter(({link})=>link.style.visibility==='hidden').length;
     }
   };
 
-  function badge(page){
+  function badge(page,node){
     const point=page.label;
-    const node=document.createElement('a');
-    node.href=pageURL(page.id);
     node.title=page.title;
-    node.className='day-label';
-    node.style.visibility='hidden';
-    node.style.setProperty('--day-color',point.color);
     if(point.number){
       const number=document.createElement('span');
       number.className='stage-number';
@@ -231,27 +226,16 @@ export function createMapLabels(container, view, pages, getArea, onSelect, pageU
       leader.append(document.createElementNS(svgNS,'path'),document.createElementNS(svgNS,'circle'));
       leaders.append(leader);
     }
-    return {page,button:node,line:leader};
+    return {page,link:node,line:leader};
   }
 
-  function routeLabel(page){
-    const {id,label:{text:title,subtitle:period,color,size,connector}}=page;
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'map-label-button';
-    button.style.visibility='hidden';
-    button.dataset.chapter = id;
-    button.innerHTML = `<strong>${h(title)}</strong>${period ? `<span>${h(period)}</span>` : ''}`;
+  function routeLabel(page,link){
+    const {id,label:{text:title,subtitle:period,size,connector}}=page;
+    link.innerHTML = `<strong>${h(title)}</strong>${period ? `<span>${h(period)}</span>` : ''}`;
     const line = document.createElementNS(svgNS, 'line');
-    button.classList.add('trail-label');
-    button.style.setProperty('--trail-color',color);
-    button.style.fontSize=size?size+'px':'var(--map-title)';
+    link.style.fontSize=size?size+'px':'var(--map-title)';
     const dot=document.createElementNS(svgNS,'g');
-    dot.dataset.chapterAnchor=id;
-    if (color) {
-      const rgb = color.slice(1).match(/../g).map(value => parseInt(value, 16)).join(',');
-      for (const node of [button, line, dot]) node.style.setProperty('--marker-rgb', rgb);
-    }
+    dot.dataset.pageAnchor=id;
     leaders.append(line, dot);
     line.classList.add('map-leader','trail-leader');
     const hit=document.createElementNS(svgNS,'polyline');
@@ -266,7 +250,7 @@ export function createMapLabels(container, view, pages, getArea, onSelect, pageU
     // Keep the track endpoint tappable without painting a dot.
     dot.classList.add('trail-anchor');
     dot.innerHTML=`<rect x="-${trailRadius}" y="-${trailRadius}" width="${2*trailRadius}" height="${2*trailRadius}" fill="transparent"/>`;
-    for(const target of [dot,hit])target.addEventListener('click',()=>button.click());
-    return {page,button,line,dot,hit};
+    for(const target of [dot,hit])target.addEventListener('click',()=>link.click());
+    return {page,link,line,dot,hit};
   }
 }

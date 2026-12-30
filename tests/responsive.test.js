@@ -5,8 +5,7 @@ import {yaml} from '../src/build/content-utils.js';
 import {mapMetrics,panelLayout,routeFrame,trailThumbnail,thumbnailFan} from '../src/app/responsive.js';
 
 const settings=async name=>yaml(await readFile(new URL('../data/shared/layout/'+name+'.yaml',import.meta.url),'utf8'));
-const {shortEdge,panel,hiking,regional}=await settings('responsive');
-const type=await settings('typography');
+const {geography:{shortEdge,labels:type},panel,content,regional}=await settings('responsive');
 
 test('all map metrics clamp and interpolate independently of orientation',()=>{
   for(const [width,height,t] of [[320,568,0],[720,960,.5],[960,720,.5],[2560,1440,1]]){
@@ -42,8 +41,8 @@ test('regional river and homeland strokes use the shorter canvas edge',()=>{
   }
 });
 
-test('hiking labels and strokes use the same three reference sizes',()=>{
-  const {shortEdge:stops,labels,routes}=hiking;
+test('page labels and strokes use the same three reference sizes',()=>{
+  const {shortEdge:stops,labels,lines:routes}=content;
   assert.deepEqual(stops,[360,768,1080]);
   for(const values of Object.values({...labels,...routes})){
     assert.equal(values.length,stops.length);
@@ -63,7 +62,7 @@ test('hiking labels and strokes use the same three reference sizes',()=>{
 });
 
 test('trail fans interpolate between each fitted zoom and the project maximum',()=>{
-  const settings=hiking.photoFan;
+  const settings=content.photoFan;
   for(const [fit,max] of [[13.25,16],[10,18]]){
     for(const level of [fit-1,fit])assert.equal(thumbnailFan(level,fit,max,settings),null);
     const mid=(fit+max)/2;

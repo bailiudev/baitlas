@@ -1,6 +1,6 @@
 # Baitlas
 
-A local, static storytelling atlas following the **Baitlas Design** file architecture. The published projects are `lewis_and_clark_expedition` and `202602_big_bend`, each with an interactive chapter map, place cards, and a floating Project Note.
+A local, static storytelling atlas following the **Baitlas Design** file architecture. The published projects are `lewis_and_clark_expedition` and `202602_big_bend`, each with an interactive map, place cards, and a floating Project Note.
 
 ## Build and view the MVP
 
@@ -90,7 +90,7 @@ Both collections use the same `project.json`. The `pages` dictionary includes th
 - Each project’s `map/map.yaml` defines `extent`, `zoom.min`, `zoom.max` and optional `note`, `sources`, `regionNote` and `legend`. The overview uses the full extent unless `view.bounds` specifies a smaller area.
 - Keep local Markdown image paths relative to the project root, e.g. `images/pacific_08.jpg`. Use `display: thumbnail` for a circular photo on the map. The default is `icon`. Supply a `thumb_` JPEG for thumbnails and timestamped photos. The build sanitizes Markdown, checks assets and generates 480px and 840px WebP previews with Sharp. Keep the originals in the project. The browser requests an original only when a reader opens the photo viewer.
 
-Shared settings in `data/shared/layout/` merge in order from defaults to preset to local fields. A local change to line width preserves the other stroke properties. Set `style.outline: false` to omit a casing. Supported patterns are solid, dashed, dotted and dash-dot. Arrows are reserved for future work. A Point in `map/geography.geojson` can set `scope` to a page ID, a list of IDs, `overview` or `all`. A lower priority number wins placement ties, from 0 for primary destinations through 1 for trip markers and major geographic names, 2 for ranges and 3 for local features.
+Shared settings in `data/shared/layout/` merge in order from defaults to preset to local fields. A local change to line width preserves the other stroke properties. Set `style.outline: false` to omit a casing. Supported patterns are solid, dashed, dotted and dash-dot. A Point in `map/geography.geojson` can set `scope` to a page ID, a list of IDs, `overview` or `all`. A lower priority number wins placement ties, from 0 for primary destinations through 1 for trip markers and major geographic names, 2 for ranges and 3 for local features.
 
 The content build checks schemas, coordinates, real calendar dates, duplicate IDs, marker/card matches, region boundaries, and referenced images before emitting `dist/`. It generates the runtime basemap and copies only used images into the deployable site. Rebuild after editing authored content, then serve `dist/`.
 
@@ -146,11 +146,11 @@ Brand assets live in `data/shared/icons/` and are copied to `dist/resources/icon
 
 The homepage, project pages and About share `data/shared/layout/header.css`. Set the header height, edge spacing, logo width and About font size there. The map controls and About page use `--header-offset`, which includes the top safe area.
 
-The app reads `data/shared/layout/responsive.yaml` and `typography.yaml` at build time. The shared type scale uses two short-edge limits for the full map canvas. For Hike maps, `responsive.yaml` also defines three reference sizes under `hiking` for trail text, day badges, POI symbols, leader offsets and route strokes. Shared lanes use the same widths and gap for drawing and marker placement. Trail photo thumbnails and their leaders keep their independent sizing rules. Sizes interpolate linearly between those limits and stay fixed beyond them. Opening or hiding a story changes the available space for labels without changing the type scale.
+The app reads `data/shared/layout/responsive.yaml` at build time. The shared type scale uses two short-edge limits for the full map canvas. For every page, the `content` section defines three reference sizes for trail text, day badges, POI symbols, leader offsets and route strokes. Shared lanes use the same widths and gap for drawing and marker placement. Trail photo thumbnails and their leaders keep their independent sizing rules. Sizes interpolate linearly between those limits and stay fixed beyond them. Opening or hiding a story changes the available space for labels without changing the type scale.
 
-The story goes below the map when there is too little room for a side panel. Wide landscape windows keep a side panel to limit reading width. Between those cases the app compares the projected overview bounds against both available rectangles. Rotating the screen can change the layout. Selecting a chapter cannot.
+The story goes below the map when there is too little room for a side panel. Wide landscape windows keep a side panel to limit reading width. Between those cases the app compares the projected overview bounds against both available rectangles. Rotating the screen can change the layout. Each page uses its own bounds.
 
-Both Hike and Read use the `controls` section of `data/shared/layout/responsive.yaml`. The zoom and recenter buttons align with the top of an open side panel, separated by `panelGap`. With a bottom sheet or a collapsed panel they sit `topGap` below the header and `edgeGap` from the right edge. Short maps can use `compactSize` for button height. Atlas legends use the same edge inset on the left. The credits icon is centered under the controls and sits `bottomGap` above the sheet or safe bottom edge.
+All pages use the `controls` section of `data/shared/layout/responsive.yaml`. The zoom and recenter buttons align with the top of an open side panel, separated by `panelGap`. With a bottom sheet or a collapsed panel they sit `topGap` below the header and `edgeGap` from the right edge. Short maps can use `compactSize` for button height. Atlas legends use the same edge inset on the left. The credits icon is centered under the controls and sits `bottomGap` above the sheet or safe bottom edge.
 
 ## Atlas maps
 

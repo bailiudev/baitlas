@@ -2,21 +2,23 @@
 # Measure the SHORTER side of the entire project canvas, including the story
 # panel. Opening or hiding the story changes available space, not the scale.
 # Below the first stop or above the last stop the endpoint value is used.
-#
-# Shared two-stop scale for typography.yaml. This still controls geographic
-# names, location dots and the legend on Hike as well as the Read defaults.
-shortEdge: [360, 1080]
 
-# Applied to every Hike project with subpages (overview, day and trail).
+geography:
+  shortEdge: [360, 1080]
+  labels:
+    major: [14, 18]
+    area: [12, 15]
+    local: [10, 12]
+    legend: [11, 12]
+    locator: [3, 4]
+
 # Each row lists values at 360 / 768 / 1080 px. Between adjacent stops the
 # browser interpolates linearly. These are reference sizes, not device types.
 # Example at a 900 px short edge: hike = 3.5 + (900-768)/(1080-768) * 0.25.
-# To add a stop, insert a value in every row of labels and routes.
-hiking:
+# To add a stop, insert a value in every row of labels and lines.
+content:
   shortEdge: [360, 768, 1080]
   labels:
-    # Override only these typography.yaml metrics. Trail names and stats use
-    # their measured dimensions for placement and compact label fallback.
     title: [12, 14, 16]          # Trail name unless explicitly sized in points.yaml
     stats: [10, 11.5, 13]        # Distance and elevation gain below the name
     day: [11, 12, 13]            # Day badge text, with the existing 15 px line height
@@ -35,9 +37,9 @@ hiking:
   photoFan:
     clusterRadius: 30  # CSS px between GPS anchors measured at maximum zoom
     maxLeader: 116     # Visible line beyond the circle. Grow from 62 px at fit.
-  routes:
+  lines:
     # Widths describe the colored stroke, excluding white edges. They replace
-    # the static Hike preset widths from lines.yaml at display time only.
+    # the static preset widths from lines.yaml at display time only.
     # Color, opacity, dash pattern and disabled outlines stay as authored.
     hike: [3, 3.5, 3.75]         # Upper limit keeps dense switchbacks legible
     drive: [2.2, 2.6, 3]         # Per day, including each lane of a shared road

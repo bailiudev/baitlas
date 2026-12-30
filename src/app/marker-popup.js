@@ -51,7 +51,7 @@ export function createMarkerPopup(root,view,markers){
 
   function place(){
     if(!active)return;
-    const marker=view.photoElement(active);
+    const marker=view.markerElement(active);
     if(!marker){close();return;}
     const rect=marker.getBoundingClientRect(),bounds=layer.getBoundingClientRect();
     const clearance=Math.max(rect.width/2,16);
@@ -70,13 +70,13 @@ export function createMarkerPopup(root,view,markers){
     if(!active)return;
     // Keep reading the same picture if zooming gives it a separate marker
     // or if its nearest visible cover changes.
-    const current=group[index],cover=view.photoCover(current);
+    const current=group[index],cover=view.markerCover(current);
     if(!cover){close();return;}
     if(cover!==active){
       active=cover;
-      view.highlightPhotos([active]);
+      view.highlightMarkers([active]);
     }
-    const ids=view.photoGroup(active);
+    const ids=view.markerGroup(active);
     // Moving the map frequently repeats the same layout. Keep scroll and focus.
     if(group.length!==ids.length||group.some((id,i)=>id!==ids[i])){
       setGroup(ids);
@@ -135,7 +135,7 @@ export function createMarkerPopup(root,view,markers){
   function show(i){
     layer.hidden=false;
     selectThumbnail(i);
-    const id=group[index],{title,capturedAt,period,card}=markers[id];
+    const id=group[index],{title,capturedAt,period}=markers[id];
     heading.textContent=title;
     time.hidden=!capturedAt&&!period;
     time.removeAttribute('datetime');
@@ -145,15 +145,15 @@ export function createMarkerPopup(root,view,markers){
       time.dateTime=capturedAt;
       time.textContent=capturedAt.slice(0,16).replaceAll('-','.').replace('T',' ');
     }
-    content.innerHTML=markers[card??id].body;
+    content.innerHTML=markers[id].body;
     body.scrollTop=0;
     place();
   }
   function close(){
     if(!active)return;
-    const marker=view.photoElement(active);
+    const marker=view.markerElement(active);
     active=null;
-    view.highlightPhotos([]);
+    view.highlightMarkers([]);
     if(layer.contains(document.activeElement))marker?.focus({preventScroll:true});
     layer.hidden=true;
     content.replaceChildren();
@@ -173,27 +173,20 @@ export function createMarkerPopup(root,view,markers){
   const observer=new ResizeObserver(place);
   observer.observe(popup);
   observer.observe(layer);
-  view.map.on('photosplaced',refresh);
+  view.map.on('markersplaced',refresh);
   view.map.on('click',close);
   window.addEventListener('keydown',escape);
   return {
     toggle(id){
       if(active===id){close();return false;}
       active=id;
-      setGroup(view.photoGroup(id));
+      setGroup(view.markerGroup(id));
       nav.scrollLeft=0;
-      view.highlightPhotos([active]);
+      view.highlightMarkers([active]);
       show(0);
       dismiss.focus({preventScroll:true});
       return true;
     },
-    close,
-    destroy(){
-      observer.disconnect();
-      view.map.off('photosplaced',refresh);
-      view.map.off('click',close);
-      window.removeEventListener('keydown',escape);
-      layer.remove();
-    }
+    close
   };
 }

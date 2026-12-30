@@ -1,5 +1,4 @@
 import sharp from 'sharp';
-import {coordinate} from './validate.js';
 
 export function validateDirectory(config, projects) {
   const byId=new Map(projects.map(p=>[p.id,p]));
@@ -12,7 +11,6 @@ export function validateDirectory(config, projects) {
       seen.add(id);
     }
   };
-  for(const project of projects)if(project.home)coordinate(project.home.anchor);
   if(!Array.isArray(config.collections))throw new Error('Collections must be a list');
   const keys=new Set();
   for(const collection of config.collections){
