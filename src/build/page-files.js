@@ -38,6 +38,7 @@ export async function readPages(dir,load){
   }
 
   function addMarker({body,photo,alt,credit,display='icon',...point},own,page){
+    if('source' in point)throw Error('Use Markdown links in marker body for '+point.id);
     if(own.length===1)point.line??=own[0];
     if(!own.includes(point.line))throw Error('Missing or unknown line for '+point.id+' in '+page);
     if(!['thumbnail','icon'].includes(display))throw Error('Invalid marker display for '+point.id);
@@ -63,7 +64,7 @@ export async function readPages(dir,load){
     const settings=pageDefaults(inherited,defaults,id);
     const mode=contextLines===undefined?settings.page:contextLines;
     if(!contexts.includes(mode))throw Error('Invalid contextLines in '+id);
-    checkFields(info,['body','title','date','period','summary','source','profile'],id+' info');
+    checkFields(info,['body','title','date','period','summary','profile'],id+' info');
     if(![pages,points,lines].every(Array.isArray)||typeof info.body!=='string'||'id' in meta)
       throw Error('Invalid page '+id+'.yaml');
     const own=lines.map(line=>line.id);
@@ -117,7 +118,7 @@ export async function readPages(dir,load){
   const lines=routes.sort((a,b)=>b.depth-a.depth).flatMap(page=>page.lines);
   checkFields(view,['bounds','framing','photoMinZoom','selectedZoom','routeNote'],root+' view');
   const config=await load('map/map');
-  checkFields(config,['extent','zoom','source','regionNote','legend','preparation'],'map/map.yaml');
+  checkFields(config,['extent','zoom','note','sources','regionNote','legend','preparation'],'map/map.yaml');
   checkFields(config.zoom,['min','max'],'map/map.yaml zoom');
   const {preparation,...settings}=config;
   const {selectedZoom,...framing}=view;

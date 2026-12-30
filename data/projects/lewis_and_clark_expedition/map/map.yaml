@@ -2,9 +2,25 @@ extent: [[-168, -40], [-11.25, 81]]
 zoom: {min: 2, max: 12}
 regionNote: Approximate areas
 
-source:
-  title: Mapzen Terrain Tiles
-  url: https://registry.opendata.aws/terrain-tiles/
-  license: USGS public domain, Mapzen attribution
-  datasets: [Mapzen Terrarium, Natural Earth, National Park Service]
-  note: Routes and event locations are approximate. Relief depicts present-day topography. Colors show territorial claims around 1804. Dashed lines suggest selected Indigenous homelands, which overlapped and changed over time and by season. The map omits most land beyond the present-day contiguous United States.
+note: Routes and event locations are approximate. Relief depicts present-day topography. Colors show territorial claims around 1804. Dashed lines suggest selected Indigenous homelands, which overlapped and changed over time and by season. The map omits most land beyond the present-day contiguous United States.
+
+sources:
+  - layer: Historical route
+    title: National Park Service historic trail alignment
+    label: National Park Service
+    url: https://irma.nps.gov/DataStore/Reference/Profile/2309966
+  - layer: Relief
+    title: Mapzen Terrain Tiles · USGS
+    url: https://registry.opendata.aws/terrain-tiles/
+    license: USGS public domain, Mapzen attribution
+  - layer: Coasts and rivers
+    title: Natural Earth
+    url: https://www.naturalearthdata.com/
+  - layer: Historical boundaries
+    title: United States, March–October 1804 · Golbez (CC BY 2.5)
+    label: Simplified from Golbez’s 1804 map
+    url: https://commons.wikimedia.org/wiki/File:United_States_1804-03-1804-10.png
+  - layer: Historical boundaries
+    title: Creative Commons Attribution 2.5
+    label: CC BY 2.5
+    url: https://creativecommons.org/licenses/by/2.5/

@@ -3,11 +3,10 @@ import {readFileSync} from 'node:fs';
 const ajv = new Ajv({allErrors:true});
 const schema = name => JSON.parse(readFileSync(new URL(`./schemas/${name}.schema.json`, import.meta.url)));
 const projectSchema = ajv.compile(schema('project'));
-const sourcesSchema = ajv.compile(schema('sources'));
 const mapSchema = ajv.compile(schema('map'));
 const timelineSchema = ajv.compile(schema('timeline'));
-export function validateSchema(project, map, timeline, sources) {
-  for (const [name, check, value] of [[project.id+'.yaml',projectSchema,project],[project.id+'.yaml sources',sourcesSchema,sources],[project.id+'/map/map.yaml',mapSchema,map],['cards.yaml events',timelineSchema,timeline]]) {
+export function validateSchema(project, map, timeline) {
+  for (const [name, check, value] of [[project.id+'.yaml',projectSchema,project],[project.id+'/map/map.yaml',mapSchema,map],['cards.yaml events',timelineSchema,timeline]]) {
     if (!check(value)) throw new Error(`${name}: ${ajv.errorsText(check.errors)}`);
   }
   for (const key of ['bounds','extent']) {
@@ -20,8 +19,8 @@ export function validateSchema(project, map, timeline, sources) {
 export function coordinate(c) {
   if (!Array.isArray(c) || c.length!==2 || !c.every(Number.isFinite) || Math.abs(c[0])>180 || Math.abs(c[1])>90) throw new Error(`Invalid coordinate: ${JSON.stringify(c)}`);
 }
-export function validateContent(project, map, timeline, features, cards, sources, badges=[]) {
-  validateSchema(project,map,timeline,sources);
+export function validateContent(project, map, timeline, features, cards, badges=[]) {
+  validateSchema(project,map,timeline);
   if(project.published){const date=new Date(`${project.published}T00:00:00Z`);if(Number.isNaN(date.valueOf())||date.toISOString().slice(0,10)!==project.published)throw new Error(`Invalid published date: ${project.published}`);}
   if(project.home){
     coordinate(project.home.anchor);

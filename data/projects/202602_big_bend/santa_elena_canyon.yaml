@@ -14,10 +14,9 @@ label:
 info:
   date: 2026-02-22
   summary: The 2.5-mile walk follows the Rio Grande into Santa Elena Canyon, where steep rock walls rise above the river.
-  source: https://www.nps.gov/bibe/planyourvisit/river_hikes.htm
   profile: santa
   body: |
-    Iconic view. Mesmerizing. The parking lot at trailhead is small, yet you can park at road shoulder.
+    Iconic view. Mesmerizing. The parking lot at [trailhead](https://www.nps.gov/bibe/planyourvisit/river_hikes.htm) is small, yet you can park at road shoulder.
 
 markers:
   - id: day2_elena_01

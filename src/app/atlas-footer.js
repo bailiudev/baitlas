@@ -4,7 +4,7 @@ import './atlas-footer.css';
 
 function creditPanel(credits,note){
   const layers=new Map();
-  for(const {mapCredit:{layer,label},url,title} of credits){
+  for(const {layer,url,title,label=title} of credits){
     if(!layers.has(layer))layers.set(layer,[]);
     layers.get(layer).push(`<a href="${h(url)}" title="${h(title)}" target="_blank" rel="noopener noreferrer">${h(label)}</a>`);
   }
@@ -21,10 +21,9 @@ function creditPanel(credits,note){
     </section>`;
 }
 
-export function createAtlasFooter(root,{map:{atlas,source},sources},refresh){
+export function createAtlasFooter(root,{map:{atlas,note,sources=[]}},refresh){
   const {colors,legend=[]}=atlas??{};
-  const credits=sources.filter(source=>source.mapCredit)
-    .sort((a,b)=>(a.mapCredit.order??Infinity)-(b.mapCredit.order??Infinity));
+  const credits=sources.filter(source=>source.layer);
   if(!legend.length&&!credits.length)return;
   const swatch=({role})=>`<i style="background:${h(colors[role])}" aria-hidden="true"></i>`;
   const river=role=>`<svg aria-hidden="true" viewBox="0 0 24 12">
@@ -43,7 +42,7 @@ export function createAtlasFooter(root,{map:{atlas,source},sources},refresh){
         ${index===legend.length-1?'<button class="legend-close" aria-label="Collapse legend" aria-expanded="true"></button>':''}
       </span>`).join('')}
     </div>`:'';
-  footer.innerHTML=legendMarkup+(credits.length?creditPanel(credits,source?.note):'');
+  footer.innerHTML=legendMarkup+(credits.length?creditPanel(credits,note):'');
   root.append(footer);
   const key=footer.querySelector('#terrain-key');
   const open=footer.querySelector('.legend-open');

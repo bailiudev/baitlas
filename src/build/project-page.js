@@ -2,9 +2,8 @@ import {escapeHTML as h} from '../app/escape.js';
 
 import {toolbarIcon,closeIcon} from '../app/toolbar-icon.js';
 
-function reading(notes,category){
-  const credit=category==='Hike'?'Tracks and photographs: personal archive. Park information: National Park Service.':'Historical accounts: National Park Service & National Archives. Map data: Natural Earth.';
-  return `<nav class="notes-toc" aria-label="Article sections"><p class="eyebrow">IN THIS ARTICLE</p><ol></ol></nav><div class="notes-reading"><article class="prose notes-copy">${notes}</article><section class="references" id="section-references" tabindex="-1" aria-labelledby="references-heading"><p class="eyebrow">FURTHER READING</p><h2 id="references-heading">References</h2><ol></ol><p class="reference-credit">${credit}</p></section></div>`;
+function reading(notes){
+  return `<nav class="notes-toc" aria-label="Article sections"><p class="eyebrow">IN THIS ARTICLE</p><ol></ol></nav><div class="notes-reading"><article class="prose notes-copy">${notes}</article></div>`;
 }
 
 export function projectPage({project,map,notes,cards},trail){
@@ -35,7 +34,7 @@ export function projectPage({project,map,notes,cards},trail){
         <article class="chapter-note prose" hidden><p class="chapter-period"></p><h2></h2><p class="chapter-summary"></p></article>
         <div class="chapter-events" hidden></div>
         <section class="story-place" aria-label="Selected place" tabindex="-1" hidden></section>
-        <div class="project-note${map.subpages?' trip-note prose':''}">${map.subpages?notes:reading(notes,project.category)}</div>
+        <div class="project-note${map.subpages?' trip-note prose':''}">${map.subpages?notes:reading(notes)}</div>
       </div>
     </section>
     <span class="map-selection-status" role="status"></span>

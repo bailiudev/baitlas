@@ -13,8 +13,8 @@ const root=new URL('../',import.meta.url);
 const json=async p=>JSON.parse(await readFile(new URL(p,root),'utf8'));
 const expedition=readProject(fileURLToPath(new URL('data/projects/lewis_and_clark_expedition/',root)));
 async function fixture(){
- const {project,map,timeline,features,cards,sources,dayLabels}=structuredClone(await expedition);
- return [project,map,timeline,features,cards,sources,dayLabels];
+ const {project,map,timeline,features,cards,dayLabels}=structuredClone(await expedition);
+ return [project,map,timeline,features,cards,dayLabels];
 }
 // Small synthetic fixtures still exercise the optional timeline and region schemas.
 async function annotated(){
@@ -29,7 +29,7 @@ async function annotated(){
 }
 test('all expedition stages have dated badges, route colors and credited marker photos',async()=>{
  const args=await fixture();validateContent(...args);
- const [,,,features,cards,,badges]=args;
+ const [,,,features,cards,badges]=args;
  assert.equal(badges.length,9);
  const {pigments}=await json('data/shared/colors/hiking.json');
  const counts={};
@@ -63,8 +63,8 @@ test('both collections compile inline paths and aligned profile samples',async()
   const pages=await Promise.all(files.map(async name=>yaml(await readFile(path.join(dir,name),'utf8'))));
   assert.deepEqual(files.sort(),[id,...pages.flatMap(p=>p.pages??[])].map(slug=>slug+'.yaml').sort());
   assert.ok(pages.every(p=>!Object.hasOwn(p,'id')&&p.info.body.trim()));
-  const {features,labels,map,notes,sources,timeline}=await readProject(dir);
-  assert.ok(notes.length&&sources.sources.length);
+  const {features,labels,map,notes,timeline}=await readProject(dir);
+  assert.ok(notes.length&&map.sources.length);
   if(id==='202602_big_bend')assert.equal(map.chapters.length,3);
   assert.equal(timeline.events.length,map.subpages?0:11);
   if(!map.subpages)assert.equal(labels.length,0);
@@ -185,22 +185,31 @@ test('map annotations validate coordinates, kinds, and marker references',async(
  const d=await annotated();d[3]=d[3].filter(f=>f.properties.kind!=='label');delete d[1].attribution;
  assert.doesNotThrow(()=>validateContent(...d));
 });
-test('sources on the overview page compile into the existing runtime format',async()=>{
- const [project,map,,,,sources]=await fixture();
+test('map sources stay with the map and narrative links stay in the rendered cards',async()=>{
+ const [project,map]=await fixture();
  const compiled=await json('dist/resources/projects/lewis_and_clark_expedition/project.json');
- assert.deepEqual(Object.keys(compiled).sort(),['cards','features','map','notes','project','sources','timeline']);
+ assert.deepEqual(Object.keys(compiled).sort(),['cards','features','map','notes','project','timeline']);
  assert.equal(project.map,undefined);
  assert.equal(project.sources,undefined);
  assert.equal(map.caption,undefined);
  assert.equal(map.basemap,'atlas');
- assert.equal(map.source.title,'Mapzen Terrain Tiles');
- assert.deepEqual(map.source.datasets,['Mapzen Terrarium','Natural Earth','National Park Service']);
+ assert.equal(map.source,undefined);
+ assert.equal(map.sources.length,5);
  assert.equal(map.style,undefined);
  assert.deepEqual(compiled.project,project);
  assert.equal(compiled.project.map,undefined);
  assert.equal(compiled.project.sources,undefined);
- assert.deepEqual(compiled.sources,sources.sources);
- assert.deepEqual(compiled.map.source,map.source);
+ assert.deepEqual(compiled.map.sources,map.sources);
+ assert.equal(compiled.map.note,map.note);
+ assert.match(compiled.notes,/href="https:\/\/www.archives.gov\/education\/lessons\/lewis-clark"/);
+ assert.match(compiled.cards.preparation_07,/departure-day.htm"/);
+ assert.match(compiled.cards.continental_divide_09,/journal-entries-weippe-prairie.htm"/);
+ const bend=await json('dist/resources/projects/202602_big_bend/project.json');
+ assert.equal(bend.sources,undefined);
+ assert.equal(bend.map.sources.filter(s=>s.layer).length,8);
+ assert.match(bend.notes,/stargazing.htm"/);
+ for(const id of ['emory_peak','lost_mine'])assert.match(bend.cards[id],/mountain_hikes.htm"/);
+ assert.match(bend.cards.santa_elena_canyon,/river_hikes.htm"/);
  assert.equal(compiled.map.basemap,'resources/projects/lewis_and_clark_expedition/maps/basemap.geojson');
  assert.deepEqual(compiled.map.style,map.style);
  assert.deepEqual(compiled.map.chapters,map.chapters);
@@ -214,15 +223,14 @@ test('rejects ambiguous chapters and missing map references',async()=>{
  duplicate[1].chapters[1].features.push(duplicate[1].chapters[0].features[0]);
  assert.throws(()=>validateContent(...duplicate),/belongs to more than one chapter/);
 });
-test('rejects malformed project sources and map provenance',async()=>{
+test('rejects invalid home anchors and malformed map sources',async()=>{
  const outside=await fixture();outside[0].home.anchor=[0,0];
  assert.throws(()=>validateContent(...outside),/Home anchor outside view bounds/);
- const a=await fixture();a[5].sources[0].url='http://example.com';
- assert.throws(()=>validateContent(...a),/lewis_and_clark_expedition\.yaml sources/);
- const b=await fixture();b[5].sources=[];
- assert.throws(()=>validateContent(...b),/lewis_and_clark_expedition\.yaml sources/);
- const c=await fixture();c[1].source.url='http://example.com';
- assert.throws(()=>validateContent(...c),/lewis_and_clark_expedition\/map\/map\.yaml/);
+ for(const sources of [[],[{url:'http://example.com',title:'Example'}],[{url:'https://example.com',title:'Example',mapCredit:{}}]]){
+   const args=await fixture();
+   args[1].sources=sources;
+   assert.throws(()=>validateContent(...args),/lewis_and_clark_expedition\/map\/map\.yaml/);
+ }
 });
 test('each project has exactly one Read or Hike category',async()=>{
  const [project,map,timeline,features,cards]=await fixture();
@@ -472,7 +480,7 @@ test('atlas subpages support parallel journeys, shared geometry and historical m
   const cards={intro:'Northern route',south:'Southern route',visit:{photo:'river_01',alt:'River & bank',body:'A **visit**.'},note:{body:'Text only.'}};
   await put('cards.yaml',{notes:'Overview',cards});
   const result=await readProject(dir);
-  validateContent(result.project,result.map,result.timeline,result.features,result.cards,result.sources);
+  validateContent(result.project,result.map,result.timeline,result.features,result.cards);
   assert.equal(result.map.chapters[0].period,period);
   assert.deepEqual(result.map.chapters[0].features,['river','ridge']);
   assert.equal(result.map.chapters[0].card,'intro');

@@ -1,19 +1,54 @@
 extent: [[-103.782242, 28.9718876], [-102.839989, 29.6950912]]
 zoom: {min: 7, max: 16}
 
-source:
-  title: Copernicus DEM GLO-30 and USGS 3DEP
-  url: https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM
-  license: Copernicus DEM public licence and USGS public domain
-  datasets:
-    - GLO-30
-    - GLO-90
-    - USGS-3DEP
-    - USGS-GNIS
-    - NHD
-    - TIGER-2025
-    - NPS-Trails
-  note: Generalized landscape colors and shaded relief for storytelling. All views share the same illustrative landscape boundaries. Not for navigation.
+note: Generalized landscape colors and shaded relief for storytelling. All views share the same illustrative landscape boundaries. Not for navigation.
+
+sources:
+  - layer: Park boundary
+    title: Big Bend National Park boundary data — National Park Service
+    label: National Park Service
+    url: https://catalog.data.gov/dataset/big-bend-national-park-tract-and-boundary-data
+  - layer: Trails
+    title: National Park Service public trails
+    label: National Park Service
+    url: https://mapservices.nps.gov/arcgis/rest/services/NationalDatasets/NPS_Public_Trails_Geographic/MapServer
+  - layer: Roads
+    title: U.S. Census Bureau TIGER/Line 2025 · Brewster County roads
+    label: U.S. Census Bureau
+    url: https://www2.census.gov/geo/tiger/TIGER2025/ROADS/
+  - layer: River
+    title: USGS National Hydrography Dataset · Rio Grande
+    label: USGS NHD
+    url: https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/6
+  - layer: Place names
+    title: USGS Geographic Names Information System · Texas
+    label: USGS GNIS
+    url: https://www.usgs.gov/us-board-on-geographic-names/download-gnis-data
+  - layer: Relief
+    title: USGS 3DEP · 1/3 arc-second elevation model
+    label: USGS 3DEP
+    url: https://www.usgs.gov/3d-elevation-program
+    license: USGS public domain
+  - layer: Relief
+    title: Copernicus DEM GLO-30
+    url: https://registry.opendata.aws/copernicus-dem/
+    license: Copernicus DEM public licence
+    notice: |-
+      produced using Copernicus WorldDEM-30
+      © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
+  - layer: Relief
+    title: Copernicus DEM GLO-90
+    url: https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM
+    license: Copernicus DEM public licence
+    notice: |-
+      produced using Copernicus WorldDEM-90
+      © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
+  - title: Big Bend National Park boundary geometry — National Park Service
+    url: https://services6.arcgis.com/YPZZRcK4Jvh09Ovf/ArcGIS/rest/services/Most_Suitable_trails_WFL1/FeatureServer/3
+  - title: National Park Service public road centerlines
+    url: https://mapservices.nps.gov/arcgis/rest/services/NationalDatasets/NPS_Public_Roads_Geographic/MapServer
+  - title: ESA WorldCover 10 m 2021 v200 · © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium
+    url: https://doi.org/10.5281/zenodo.7254221
 
 legend:
   - role: plain

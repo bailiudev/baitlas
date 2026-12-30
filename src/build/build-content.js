@@ -61,10 +61,10 @@ const output=[];
 for(const entry of (await readdir(projectsDir,{withFileTypes:true})).sort((a,b)=>a.name.localeCompare(b.name))) {
   if(!entry.isDirectory()) continue;
   const id=entry.name, dir=path.join(projectsDir,id);
-  const {project,map,views,sources,timeline,features,cards,notes,redirects,colors,legend,basemap:geography,labels,dayLabels,profiles,sharedRoad}=await readProject(dir);
+  const {project,map,views,timeline,features,cards,notes,redirects,colors,legend,basemap:geography,labels,dayLabels,profiles,sharedRoad}=await readProject(dir);
   if(project.id!==id || !projectIdPattern.test(id)) throw new Error(`Project ID must match its folder: ${id}`);
   if(reservedProjectIds.has(id)) throw new Error(`Project ID conflicts with a site path: ${id}`);
-  validateContent(project,map,timeline,features,cards,sources,dayLabels);
+  validateContent(project,map,timeline,features,cards,dayLabels);
   if(views)map.pages=views;
   const basemap=geography??await prepareBasemap(dir,map);
   let artwork;
@@ -93,7 +93,7 @@ for(const entry of (await readdir(projectsDir,{withFileTypes:true})).sort((a,b)=
     runtimeAssets.add(relative);
   }
   timeline.events.sort((a,b)=>a.date.localeCompare(b.date));
-  output.push({id,project,redirects,sources:sources.sources,map,basemap,timeline:timeline.events,features:{type:'FeatureCollection',features},cards,notes,profiles,runtimeAssets,artwork,dir});
+  output.push({id,project,redirects,map,basemap,timeline:timeline.events,features:{type:'FeatureCollection',features},cards,notes,profiles,runtimeAssets,artwork,dir});
 }
 const published=output.filter(item=>!item.project.draft);
 validateDirectory(directory,published.map(item=>item.project));
@@ -126,7 +126,7 @@ await Promise.all(sitePages.map(page=>writePage(`${page}/index.html`,page)));
 for(const item of published) {
   const dest=path.join(projectAssets,item.id);await mkdir(dest,{recursive:true});
   await preparePhotos(item,dest,version);
-  const payload={project:item.project,sources:item.sources,map:item.map,features:item.features,timeline:item.timeline,cards:item.cards,notes:item.notes};
+  const payload={project:item.project,map:item.map,features:item.features,timeline:item.timeline,cards:item.cards,notes:item.notes};
   await writeFile(path.join(dest,'project.json'),JSON.stringify(payload,null,2)+'\n');
   const thumbnail=item.map.atlas
     ? await atlasThumbnail(item.map,item.features.features,item.basemap.features,item.artwork.get('overview.webp'))

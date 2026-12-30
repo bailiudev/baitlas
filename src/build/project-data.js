@@ -127,7 +127,7 @@ function creditedPhoto(image,credit){
 export async function readProject(dir){
   const load=name=>read(path.join(dir,name+'.yaml'));
   const files=await readPages(dir,load);
-  const {project:{chapters,subpages,sources,...project},map:config,points:rawPoints,lines:rawLines,content,views}=files;
+  const {project:{chapters,subpages,...project},map:config,points:rawPoints,lines:rawLines,content,views}=files;
   if(!object(config)||!Array.isArray(rawPoints)||!Array.isArray(rawLines))throw Error('Invalid map data in '+dir);
   if(!object(content.cards)||typeof content.notes!=='string'||Object.keys(content).some(k=>!['cards','notes','events'].includes(k)))throw Error('Invalid cards in '+dir);
   const {legend=[],...map}=config;
@@ -232,7 +232,7 @@ export async function readProject(dir){
     if(card!==undefined&&(typeof card!=='string'||!cards[card]))throw Error('Missing card for '+id);
     const title=p.title??label?.full;
     if(!title||!['card','subpage'].includes(action.type))throw Error('Invalid marker '+id);
-    const properties={...common,kind:'marker',title,card,category:p.category,period:p.period,source:p.source,location_note:p.location_note,icon,connector,label};
+    const properties={...common,kind:'marker',title,card,category:p.category,period:p.period,location_note:p.location_note,icon,connector,label};
     if(p.display==='thumbnail'||preset==='photo')properties.trail=line;
     else if(line)properties.route=line;
     if(preset==='subpage')properties.subpage=action.target;
@@ -260,7 +260,7 @@ export async function readProject(dir){
   for(const page of pages){
     const p=anchors.get(page.id);
     if(!p?.label?.full||!page.lines.every(id=>lines.has(id)))throw Error('Missing page label or line for '+page.id);
-    const {id,storyTitle,summary,date,source}=page;
+    const {id,storyTitle,summary,date}=page;
     const card=subpages?(page.card??id):undefined;
     if(subpages&&!cards[card])throw Error('Missing page card '+card);
     if(page.regions?.some(region=>!areas.some(f=>f.properties.id===region)))throw Error('Unknown region in '+id);
@@ -281,7 +281,7 @@ export async function readProject(dir){
       continue;
     }
     detailPages.push({id,title,anchor:p.position,priority:p.priority,
-      ...(summary&&{summary}),...(storyTitle&&{storyTitle}),...(date&&{date}),...(source&&{source}),
+      ...(summary&&{summary}),...(storyTitle&&{storyTitle}),...(date&&{date}),
       ...(period&&{period}),...(card&&{card}),
       ...(subpages&&subtitle&&{trailStats:subtitle}),
       features:[...page.lines,...(page.regions??[])],places:subpages?[p.id]:page.places});
@@ -306,5 +306,5 @@ export async function readProject(dir){
   });
   const sharedRoad={gap:lineStyles.shared.gap,gapColor:color(lineStyles.shared.gapColor)};
   return {project,map,views,legend,basemap,redirects,labels,dayLabels,profiles,colors,sharedRoad,features:[...features,...routes,...areas],cards,
-    notes,sources:{sources},timeline:{events:content.events??[]}};
+    notes,timeline:{events:content.events??[]}};
 }

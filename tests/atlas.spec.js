@@ -763,7 +763,7 @@ test('Read projects can opt into credits without a terrain legend or notices',as
   await page.route('**/lewis_and_clark_expedition/project.json*',async route=>{
     const response=await route.fetch();
     const json=await response.json();
-    json.sources[0].mapCredit={layer:'Route',label:'Archives'};
+    json.map.sources=[{layer:'Route',title:'Archives',url:'https://www.archives.gov/'}];
     await route.fulfill({response,json});
   });
   await openCanvas(page);

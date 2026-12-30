@@ -49,7 +49,7 @@ data/
   shared/maps/                      Original supplied Natural Earth datasets
   shared/layout/                    Site header, responsive layout, typography and map presets
   projects/<id>/
-    <id>.yaml                       Overview story, project settings, sources and page order
+    <id>.yaml                       Overview story, project settings and page order
     <slug>.yaml                     One subpage with its label, info, markers and lines
     map/
       map.yaml                      Map extent, zoom limits, credits, legend and optional preparation
@@ -68,7 +68,7 @@ dist/                               Complete deployable site; built locally and 
     projects.json                   Shared project catalog
     directory.json                  Curated homepage rows
     projects/lewis_and_clark_expedition/
-      project.json                  Metadata, sources, map config/features, timeline, cards, notes
+      project.json                  Metadata, map config/features, timeline, cards, notes
       thumbnail.svg                 Generated geographic card preview
       maps/basemap.geojson          Generated at build time
       images/portage_04.jpg
@@ -80,14 +80,14 @@ The build compiles both collections into the same browser format. Page lines are
 
 - `data/pages/about.md`: all About copy. Use an introductory eyebrow paragraph, one H1, then the lead paragraph and article sections. The browser app supplies layout and typography. `build-content.js` sanitizes and embeds this into `dist/about/index.html`; rebuild after copy edits. Relative links resolve from the site root, including on repository subpaths.
 - Each content file in `data/projects/<id>/` corresponds to one URL. The overview is `<id>.yaml` at `/<id>/`. A sibling `<slug>.yaml` opens at `/<id>/<slug>/` regardless of nesting. Use lowercase letters, digits, hyphens and underscores. The filename supplies the ID.
-- The overview contains the title, subtitle, description, period, `category` (Read or Hike), `view` settings, `sources` with HTTPS URLs, and Markdown `info.body`. Set `draft: true` to omit a project from publication. Optional `home` settings include an anchor inside the overview bounds, a cover photo stem, title and subtitle. Order the homepage rows in `data/pages/directory.yaml`.
+- The overview contains the title, subtitle, description, period, `category` (Read or Hike), `view` settings and Markdown `info.body`. Link references directly in `info.body` or a marker’s `body` using Markdown. Set `draft: true` to omit a project from publication. Optional `home` settings include an anchor inside the overview bounds, a cover photo stem, title and subtitle. Order the homepage rows in `data/pages/directory.yaml`.
 - List child slugs in `pages` in reading order. Reference each file exactly once. For example, Big Bend lists `day1` and `day2`. Day 1 lists `emory_peak` and `lost_mine`. Both hikes are clickable from the overview and Day 1. Each track and its stops are authored once in the file that owns them.
 - Each page has a title and an `info.body` in Markdown. Set `info.title` to override the panel heading. Each child owns its entry `label` with a `badge`, `numbered` or `route` preset. The label text defaults to the page title. Use `aliases` to redirect earlier URLs.
 - Place `markers` on their owning page. Give each an ID, icon, title and WGS84 `position: [longitude, latitude]` or `position: {fraction: 0.35}` along a line. With multiple lines, supply the marker’s `line` ID. The label defaults to the first line unless you set `label.line`.
 - A marker owns its popup content. Use `body` for Markdown, `photo` for the JPEG stem, `alt` for an image description and `credit` for attribution. A timestamp, thumbnail, alt text or credit implies a same-ID photo by default. To reuse a card, set `action.target` instead of adding inline content.
 - Keep `lines` last. Each line has an `id`, a `preset` (`route` or `secondary-route`) and a single-line `path` of at least two coordinate pairs in travel order. Set `style.color` to a palette name or quoted hex. Record provenance in `source` with type `recorded`, `inferred` or `schematic`. Each optional `profile` sample corresponds to one vertex.
 - The overview’s `view` sets `framing`, optional `bounds`, `routeNote` and `photoMinZoom`. Set `selectedZoom` to override the default marker focus level, which follows `photoMinZoom` when present.
-- Each project’s `map/map.yaml` defines `extent`, `zoom.min`, `zoom.max`, `source`, optional `regionNote` and `legend`. The overview uses the full extent unless `view.bounds` specifies a smaller area.
+- Each project’s `map/map.yaml` defines `extent`, `zoom.min`, `zoom.max` and optional `note`, `sources`, `regionNote` and `legend`. The overview uses the full extent unless `view.bounds` specifies a smaller area.
 - Keep local Markdown image paths relative to the project root, e.g. `images/pacific_08.jpg`. Use `display: thumbnail` for a circular photo on the map. The default is `icon`. Supply a `thumb_` JPEG for thumbnails and timestamped photos. The build sanitizes Markdown, checks assets and generates 480px and 840px WebP previews with Sharp. Keep the originals in the project. The browser requests an original only when a reader opens the photo viewer.
 
 Shared settings in `data/shared/layout/` merge in order from defaults to preset to local fields. A local change to line width preserves the other stroke properties. Set `style.outline: false` to omit a casing. Supported patterns are solid, dashed, dotted and dash-dot. Arrows are reserved for future work. A Point in `map/geography.geojson` can set `scope` to a page ID, a list of IDs, `overview` or `all`. A lower priority number wins placement ties, from 0 for primary destinations through 1 for trip markers and major geographic names, 2 for ranges and 3 for local features.
@@ -235,7 +235,7 @@ legend:
   - {role: riverWash, label: River, symbol: river}
 ```
 
-In Hiking and Read projects, add `mapCredit: {layer: Roads, label: U.S. Census Bureau, order: 3}` to a source in the project overview YAML. The credits panel groups links by layer and uses the source URL. Optional `order` values sort first in ascending order without changing article references. Use a YAML block scalar (`notice: |-`) to preserve line breaks in a copyright notice. Identical notices appear once. Credits work with or without a terrain legend and apply to all project subpages. Rebuild the site to update the footer without regenerating terrain.
+List map sources in `map/map.yaml` under `sources`. Each entry needs a `title` and HTTPS `url`. Add `layer` to display a source in the credits panel. The panel groups sources by layer in file order, shows `label` when provided, and otherwise uses the title. Use `license` for provenance and `notice` for copyright text shown below the links. The map’s optional `note` appears above the links.
 
 ### Terrain sheets
 

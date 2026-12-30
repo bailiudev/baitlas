@@ -24,7 +24,7 @@ info:
 
     ![Ross Maxwell Scenic Drive](images/day2_morning_drive_02.jpg)
 
-    It has two main claims to fame: it's reputed to be the most biodiverse national park in the US, and the absolute best for stargazing. As for the wildlife, I only managed to spot a single roadrunner this time. The stargazing lived up to the hype, though. Even in the not-completely-dark environment around the hotel, the Milky Way was faintly visible to the naked eye.
+    It has two main claims to fame: it's reputed to be the most biodiverse national park in the US, and the absolute best for [stargazing](https://www.nps.gov/bibe/planyourvisit/stargazing.htm). As for the wildlife, I only managed to spot a single roadrunner this time. The stargazing lived up to the hype, though. Even in the not-completely-dark environment around the hotel, the Milky Way was faintly visible to the naked eye.
 
     ![Santa Elena Canyon](images/day2_elena_06.jpg)
 
@@ -35,71 +35,3 @@ pages:
 view:
   photoMinZoom: 13
   routeNote: Recorded GPS track
-
-sources:
-  - title: Big Bend National Park mountain hikes — National Park Service
-    url: https://www.nps.gov/bibe/planyourvisit/mountain_hikes.htm
-  - title: Big Bend National Park river hikes — National Park Service
-    url: https://www.nps.gov/bibe/planyourvisit/river_hikes.htm
-  - title: Big Bend National Park boundary data — National Park Service
-    mapCredit:
-      layer: Park boundary
-      label: National Park Service
-      order: 1
-    url: https://catalog.data.gov/dataset/big-bend-national-park-tract-and-boundary-data
-  - title: Big Bend National Park boundary geometry — National Park Service
-    url: https://services6.arcgis.com/YPZZRcK4Jvh09Ovf/ArcGIS/rest/services/Most_Suitable_trails_WFL1/FeatureServer/3
-  - title: National Park Service public road centerlines
-    url: https://mapservices.nps.gov/arcgis/rest/services/NationalDatasets/NPS_Public_Roads_Geographic/MapServer
-  - title: Big Bend night skies — National Park Service
-    url: https://www.nps.gov/bibe/planyourvisit/stargazing.htm
-  - title: National Park Service public trails
-    mapCredit:
-      layer: Trails
-      label: National Park Service
-      order: 2
-    url: https://mapservices.nps.gov/arcgis/rest/services/NationalDatasets/NPS_Public_Trails_Geographic/MapServer
-  - title: USGS National Hydrography Dataset · Rio Grande
-    mapCredit:
-      layer: River
-      label: USGS NHD
-      order: 4
-    url: https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/6
-  - title: U.S. Census Bureau TIGER/Line 2025 · Brewster County roads
-    mapCredit:
-      layer: Roads
-      label: U.S. Census Bureau
-      order: 3
-    url: https://www2.census.gov/geo/tiger/TIGER2025/ROADS/
-  - title: ESA WorldCover 10 m 2021 v200 · © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium
-    url: https://doi.org/10.5281/zenodo.7254221
-  - title: Copernicus DEM GLO-30
-    notice: |-
-      produced using Copernicus WorldDEM-30
-      © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
-    mapCredit:
-      layer: Relief
-      label: Copernicus DEM GLO-30
-      order: 7
-    url: https://registry.opendata.aws/copernicus-dem/
-  - title: Copernicus DEM GLO-90
-    mapCredit:
-      layer: Relief
-      label: Copernicus DEM GLO-90
-      order: 8
-    notice: |-
-      produced using Copernicus WorldDEM-90
-      © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
-    url: https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM
-  - title: USGS Geographic Names Information System · Texas
-    mapCredit:
-      layer: Place names
-      label: USGS GNIS
-      order: 5
-    url: https://www.usgs.gov/us-board-on-geographic-names/download-gnis-data
-  - title: USGS 3DEP · 1/3 arc-second elevation model
-    mapCredit:
-      layer: Relief
-      label: USGS 3DEP
-      order: 6
-    url: https://www.usgs.gov/3d-elevation-program

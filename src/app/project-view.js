@@ -14,7 +14,7 @@ import {renderNotes} from './notes-view.js';
 import {renderKeyDates} from './timeline-view.js';
 
 export function renderProject(container,data) {
-  const {project,sources,features,timeline,cards}=data;
+  const {project,features,timeline,cards}=data;
   const chapters=new Map((data.map.chapters||[]).map(chapter=>[chapter.id,chapter]));
   const byId=new Map(features.features.filter(f=>f.properties.kind==='marker').map(f=>[f.properties.id,f]));
   const areaColors=new Map(features.features.filter(f=>['route','region'].includes(f.properties.kind)).map(f=>[f.properties.id,f.properties.color]));
@@ -57,7 +57,7 @@ export function renderProject(container,data) {
       overviewLink.setAttribute('aria-label',overviewLink.title);
     }
   }
-  const notesView=trip?null:renderNotes(projectNote,sources,Object.values(cards));
+  const notesView=trip?null:renderNotes(projectNote);
   const keyDates=renderKeyDates(timeline,selectEvent);
   if(keyDates) projectNote.querySelector('.notes-copy').after(keyDates);
 
@@ -429,14 +429,14 @@ export function renderProject(container,data) {
 
   function revealLinkedNote() {
     const hash=location.hash.slice(1);
-    if(sheetMode!=='hidden'&&(hash.startsWith('section-')||hash.startsWith('reference-'))) {
+    if(sheetMode!=='hidden'&&hash.startsWith('section-')) {
       requestAnimationFrame(()=>notePanel.querySelector(`#${CSS.escape(hash)}`)?.scrollIntoView({block:'start',behavior:'instant'}));
     }
   }
 
   function readLocation(){
     const hash=location.hash.slice(1);
-    if(hash==='map-notes'||hash.startsWith('section-')||hash.startsWith('reference-')){
+    if(hash==='map-notes'||hash.startsWith('section-')){
       applyView(null);
       revealLinkedNote();
       return;
