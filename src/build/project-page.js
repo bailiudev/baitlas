@@ -1,14 +1,14 @@
 import {escapeHTML as h} from '../app/escape.js';
 import {toolbarIcon} from '../app/toolbar-icon.js';
 
-export function projectPage({project,map,notes,cards},trail){
-  const title=trail?.title??project.title;
-  const storyTitle=(trail??map).storyTitle||title;
-  if(trail)notes=cards[trail.card];
-  if(trail?.period&&!trail.profile)notes=`<p class="chapter-period">${h(trail.period)}</p>`+notes;
-  if(trail?.profile){
-    notes=`<div class="trail-profile" data-samples="${h(JSON.stringify(trail.profile))}" data-stats="${h(trail.trailStats)}">
-      <time datetime="${h(trail.date)}">${h(trail.date.replaceAll('-','.'))}<span></span></time>
+export function projectPage({project,pages,stories,profiles},id){
+  const {title,label,profile}=pages[id];
+  const {title:storyTitle=title,body,period,date}=stories[id];
+  let notes=body;
+  if(period&&!profile)notes=`<p class="chapter-period">${h(period)}</p>`+notes;
+  if(profile){
+    notes=`<div class="trail-profile" data-samples="${h(JSON.stringify(profiles.get(profile)))}" data-stats="${h(label.subtitle)}">
+      <time datetime="${h(date)}">${h(date.replaceAll('-','.'))}<span></span></time>
     </div>`+notes;
   }
   return `<section class="project-canvas" data-pending data-note="default" aria-label="${h(title)} project canvas">
@@ -18,7 +18,7 @@ export function projectPage({project,map,notes,cards},trail){
     <section id="map-notes" class="notes-section" aria-labelledby="note-title">
       <div class="note-toolbar">
         <a class="story-overview" href="${project.id+'/'}" aria-label="Back to overview" title="Back to overview" hidden>${toolbarIcon('M17 10H3m6-6-6 6 6 6')}</a>
-        <h1 id="note-title" class="note-title"${trail?.number?` data-stage="${trail.number}"`:""}>${h(storyTitle)}</h1>
+        <h1 id="note-title" class="note-title"${label?.number?` data-stage="${label.number}"`:""}>${h(storyTitle)}</h1>
         <div>
           <button type="button" class="note-expand" aria-controls="story-content" aria-label="Expand story">${toolbarIcon('M4 10h12M10 4v12')}</button>
           <button type="button" class="note-collapse" aria-controls="story-content" aria-label="Hide story">${toolbarIcon('M4 10h12')}</button>

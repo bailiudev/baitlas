@@ -35,6 +35,7 @@ export async function preparePhotos(item,dest,version) {
       return `<button type="button" class="photo-open" aria-haspopup="dialog" data-original="${src}?v=${version}"><img src="${url}" srcset="${set}" sizes="(max-width: 767px) calc(100vw - 36px), 420px" width="${width}" height="${height}"${attrs} ${loading} /></button>`;
     });
   }
-  item.notes=previews(item.notes);
-  for(const key of Object.keys(item.cards))item.cards[key]=previews(item.cards[key]);
+  for(const entry of [...Object.values(item.stories),...Object.values(item.markers)]){
+    if(entry.body)entry.body=previews(entry.body);
+  }
 }

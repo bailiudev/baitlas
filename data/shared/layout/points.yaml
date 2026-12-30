@@ -2,24 +2,18 @@ defaults:
   priority: 2
   scope: all
 presets:
-  subpage:
+  route:
     priority: 0
-    scope: overview
     label: {color: line}
     connector: {color: line, width: 1}
-    action: {type: subpage}
   badge:
-    action: {type: subpage}
     priority: 0
-    scope: overview
     offset: [0, -24]
     tolerance: 48
   marker:
     priority: 1
-    scope: related-subpage
     icon: {size: 14, color: line}
     connector: {color: line, width: 1}
-    action: {type: card}
   park:
     priority: 1
     tolerance: 80

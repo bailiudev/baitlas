@@ -23,41 +23,33 @@ const RoadLine=L.Polyline.extend({
 });
 
 export function createMap(element,data,{onPage,onPhoto}) {
-  const {basemap}=data;
-  const config=data.map;
-  // Keep display widths local to this map. The original geometry is shared.
-  const features={...data.features,features:data.features.features.map(f=>
-    f.properties.kind==='route'?{...f,properties:{...f.properties,style:structuredClone(f.properties.style)}}:f
-  )};
-  const atlas=config.atlas;
+  const {basemap,map:config,visibleMarkers,markers,lines,labels}=data;
+  // Display widths change on resize. Keep the shared paths immutable.
+  const tracks=data.visibleLines.map(line=>({...line,style:structuredClone(line.style)}));
   const fitRoutes=config.framing==='routes'&&!data.page.parent;
   const zoom=config.zoom;
   const extent=L.latLngBounds(config.extent.map(latLng));
-  const [west,south,east,north]=atlas.region;
+  const [west,south,east,north]=config.terrain.region;
   const coverage=L.latLngBounds([south,west],[north,east]);
   const map=L.map(element,{zoomControl:false,attributionControl:false,preferCanvas:true,
     minZoom:zoom.min,maxZoom:zoom.max,zoomSnap:fitRoutes ? .01 : .25,
     maxBounds:extent,maxBoundsViscosity:1,scrollWheelZoom:true});
-  element.style.setProperty('--atlas-exterior',atlas.colors.exteriorPaper);
+  element.style.setProperty('--atlas-exterior',config.colors.exteriorPaper);
   element.style.background='var(--atlas-exterior)';
   L.control.zoom({position:'topright'}).addTo(map);
   const basePane=map.createPane('project-basemap');
   basePane.style.zIndex='199';
   const baseRenderer=L.canvas({padding:0.5,pane:'project-basemap'});
   addAtlas(map,data,baseRenderer);
-  const featureById=new Map(features.features.map(feature=>[feature.properties.id,feature]));
-  const contextIds=new Set(data.page.context);
-  const areaStyle=({properties:p},casingColor)=>{
-    if(p.kind==='region')return {color:p.color,weight:1,opacity:.37,fill:true,fillOpacity:0};
-    return hikingRouteStyle(p,contextIds.has(p.id),casingColor);
-  };
+  const contextIds=new Set(data.page.contextLines);
+  const routeStyle=(line,casing)=>hikingRouteStyle(line,contextIds.has(line.id),casing);
   const areas=L.layerGroup().addTo(map);
-  const parallel=new Set(features.features.filter(({properties:p})=>p.parallel&&p.mode==='route').map(f=>f.properties.id));
+  const parallel=new Set(tracks.filter(p=>p.parallel&&p.mode==='route').map(p=>p.id));
   const separate=parallel.size>0&&!data.page.detail;
-  const isDrive=({properties:p})=>p.parallel&&(p.mode==='secondary-route'||separate);
+  const isDrive=p=>p.parallel&&(p.mode==='secondary-route'||separate);
   const projectMax=coords=>map.project(latLng(coords),zoom.max);
-  const sides=new Map(atlas.dayLabels.filter(p=>p.preferredSide).flatMap(p=>p.features.map(id=>[id,p.preferredSide])));
-  const roads=driveSections(features.features.filter(isDrive)).map(({path,routes})=>({
+  const sides=new Map(labels.filter(p=>p.label.side).flatMap(p=>p.lines.map(id=>[id,p.label.side])));
+  const roads=driveSections(tracks.filter(isDrive)).map(({path,routes})=>({
     path,routes,projected:path.map(projectMax)
   }));
   // Keep a single screen-space normal for a shared stage, independent of
@@ -65,7 +57,7 @@ export function createMap(element,data,{onPage,onPhoto}) {
   for(const road of roads){
     if(road.routes.length<2||!road.routes.every(r=>sides.has(r.id)))continue;
     road.routes.sort((a,b)=>sides.get(a.id).localeCompare(sides.get(b.id)));
-    const coords=featureById.get(road.routes[0].id).geometry.coordinates;
+    const coords=lines[road.routes[0].id].path;
     const delta=projectMax(coords.at(-1)).subtract(projectMax(coords[0]));
     road.axis=laneAxis(delta);
   }
@@ -84,7 +76,7 @@ export function createMap(element,data,{onPage,onPhoto}) {
     for(const {layer,ids:owners,outline,color,weight,opacity} of strokes){
       const active=owners.some(id=>ids.includes(id));
       layer.setStyle({
-        color:active&&!outline?atlas.colors.interactiveHover:color,
+        color:active&&!outline?config.colors.interactiveHover:color,
         weight:active&&outline?weight+2*(routeMetrics.hoverOutline-routeMetrics.outline):weight,
         opacity:ids.length&&!active?Math.min(.45,opacity):opacity
       });
@@ -94,14 +86,14 @@ export function createMap(element,data,{onPage,onPhoto}) {
     for(const casing of [true,false])for(const {path,route,offset,axis} of selected){
       new RoadLine(path.map(latLng),{
         renderer:areaRenderer,interactive:false,simplify:separate,offset,axis,smoothFactor:0,
-        color:casing?atlas.colors.routeCasing:route.color,weight:route.style.width+(casing?6:1)
+        color:casing?config.colors.routeCasing:route.color,weight:route.style.width+(casing?6:1)
       }).addTo(emphasis);
     }
   }
   function bindRoute(layer,p){
     const target=p.link;
-    const owner=data.entries.get(target);
-    if(!owner||target===data.page.id||contextIds.has(p.id)){
+    const owner=target&&data.pages[target];
+    if(!owner||target===data.pageId||contextIds.has(p.id)){
       layer.options.interactive=false;
       return;
     }
@@ -109,7 +101,7 @@ export function createMap(element,data,{onPage,onPhoto}) {
     layer.on('mousemove',()=>map.fire('trailhover',{id:target,active:true}));
     layer.on('mouseout',()=>map.fire('trailhover',{id:target,active:false}));
     const caveat=p.kind==='region'?config.regionNote:p.mode==='secondary-route'?p.description:config.routeNote;
-    const detail=[owner.trailStats||owner.period,caveat].filter(Boolean).join(' · ');
+    const detail=[owner.label?.subtitle,caveat].filter(Boolean).join(' · ');
     layer.bindTooltip(`${h(owner.title)}<br><small>${h(detail)}</small>`,{sticky:true});
     layer.on('click',()=>onPage(target));
   }
@@ -118,15 +110,11 @@ export function createMap(element,data,{onPage,onPhoto}) {
     emphasis.clearLayers();
     strokes.length=0;
     areas.clearLayers();
-    // Keep the selected trail above any overlapping approach roads.
-    const priority=f=>{
-      const p=f.properties;
-      if(p.kind!=='route')return 3;
-      if(contextIds.size)return contextIds.has(p.id)?p.context.priority:-1;
-      return p.priority;
-    };
-    // Draw higher priority tracks last. Preserve author order within each tier.
-    const ordered=[...features.features].sort((a,b)=>priority(b)-priority(a));
+    const priority=p=>contextIds.size?(contextIds.has(p.id)?p.context.priority:-1):p.priority;
+    const paths=tracks.filter(p=>!isDrive(p));
+    const draw=(p,casing)=>L.polyline(p.path.map(latLng),{
+      renderer:areaRenderer,interactive:false,...routeStyle(p,casing)
+    });
     const roadLine=(path,style,offset=0)=>new RoadLine(path.map(latLng),{
       ...style,offset,simplify:separate,renderer:areaRenderer,interactive:false,smoothFactor:0
     }).addTo(areas);
@@ -135,45 +123,43 @@ export function createMap(element,data,{onPage,onPhoto}) {
       const first=routes[0],outline=first.style.outline;
       if(!outline&&routes.length===1)continue;
       const {gap}=routeMetrics;
-      const {gapColor}=atlas.sharedRoad;
-      const color=routes.length>1?gapColor:outline.color;
+      const color=routes.length>1?config.colors.routeCasing:outline.color;
       const weight=driveWidth(routes,gap)+2*(outline?.width??0);
-      const casing=roadLine(path,{...areaStyle({properties:first},color),weight});
+      const casing=roadLine(path,{...routeStyle(first,color),weight});
       registerStroke(casing,routes.map(r=>r.id),true);
     }
-    L.geoJSON(features,{
-      filter:f=>!isDrive(f)&&f.properties.kind==='route'&&f.properties.style.outline,renderer:areaRenderer,interactive:false,
-      style:f=>areaStyle(f,f.properties.style.outline.color),
-      onEachFeature:(f,layer)=>registerStroke(layer,[f.properties.id],true)
-    }).addTo(areas);
+    for(const p of paths)if(p.style.outline){
+      registerStroke(draw(p,p.style.outline.color).addTo(areas),[p.id],true);
+    }
     for(const {path,lanes,axis} of roads){
       for(const {route,offset} of lanes){
-        const layer=roadLine(path,{...areaStyle({properties:route}),axis},offset);
+        const layer=roadLine(path,{...routeStyle(route),axis},offset);
         if(route.link)bindRoute(layer,route);
         registerStroke(layer,[route.id]);
         lanesByRoute.push({path,route,offset,axis});
       }
     }
-    for(const kind of ['region','route']) L.geoJSON(ordered,{
-      filter:f=>!isDrive(f)&&f.properties.kind===kind,
-      // The river wash covers the coincident park boundary, below trip tracks.
-      renderer:kind==='region' && basemap.riverWash ? baseRenderer : areaRenderer,
-      style:areaStyle,
-      onEachFeature(feature,layer){
-        const p=feature.properties;
-        if(kind==='route')registerStroke(layer,[p.id]);
-        bindRoute(layer,p);
-      }
+    // River wash covers the coincident park boundary, below trip tracks.
+    if(!data.page.detail)L.geoJSON(config.regions,{
+      renderer:basemap.riverWash?baseRenderer:areaRenderer,
+      style:({properties:p})=>({color:p.color,weight:1,opacity:.37,fill:true,fillOpacity:0}),
+      onEachFeature:(feature,layer)=>bindRoute(layer,feature.properties)
     }).addTo(areas);
+    for(const p of paths.sort((a,b)=>priority(b)-priority(a))){
+      const layer=draw(p);
+      registerStroke(layer,[p.id]);
+      bindRoute(layer,p);
+      layer.addTo(areas);
+    }
   };
   function setRouteMetrics(next){
     if(routeMetrics&&Object.keys(next).every(key=>next[key]===routeMetrics[key]))return;
     routeMetrics=next;
-    for(const {properties:p} of features.features){
-      if(p.kind!=='route'||!['secondary-route','route'].includes(p.mode))continue;
-      if(data.page.detail&&parallel.has(p.id)&&data.page.active.includes(p.id)){
+    for(const p of tracks){
+      if(!['secondary-route','route'].includes(p.mode))continue;
+      if(data.page.detail&&parallel.has(p.id)&&data.page.lines.includes(p.id)){
         p.style.width=next.hike+1;
-        p.style.outline={color:atlas.colors.routeCasing,width:2.5};
+        p.style.outline={color:config.colors.routeCasing,width:2.5};
         continue;
       }
       p.style.width=p.mode==='route'?next.hike:next.drive;
@@ -185,7 +171,6 @@ export function createMap(element,data,{onPage,onPhoto}) {
     if(highlighted.length)highlightRoutes(highlighted);
   }
   const photoLayer=L.layerGroup(),photoMarkers=new Map();
-  const photoFeatures=features.features.filter(f=>f.properties.kind==='marker'&&f.properties.photo);
   let selectedPhotos=[];
   function updatePhotoSelection(){
     const activeMarkers=new Set(selectedPhotos.map(id=>photoMarkers.get(id)));
@@ -198,9 +183,9 @@ export function createMap(element,data,{onPage,onPhoto}) {
       element.setAttribute('aria-pressed',String(active));
     }
   }
-  const thumbnailUrl=p=>versionedAsset(`resources/projects/${data.project.id}/${p.thumbnail}`);
+  const thumbnailUrl=p=>versionedAsset(`resources/projects/${data.projectId}/${p.thumbnail}`);
   function photoIcon(p,dx,dy,thumbnail,extra){
-    const color=p.icon.color||featureById.get(p.trail||p.route)?.properties.color||'#594b38';
+    const color=p.icon.color||lines[p.line].color||'#594b38';
     const trim=thumbnail?(thumbnail.diameter/2)/Math.hypot(dx,dy):0;
     const leader=p.connector && (dx||dy)
       ? `<polyline class="leader-hit" points="8,8 ${8+dx},${8+dy}"/>
@@ -221,18 +206,17 @@ export function createMap(element,data,{onPage,onPhoto}) {
       html:`<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" color="${h(color)}">${leader}${tripSymbol(p.icon.symbol,p.icon.size)}</svg>${extra?`<b class="event-count" style="background:${h(color)}">${extra+1}</b>`:''}`
     });
   }
-  const hasThumbnails=photoFeatures.some(f=>f.properties.display==='thumbnail');
-  const anchors=config.chapters.map(c=>projectMax(c.anchor));
+  const hasThumbnails=visibleMarkers.some(p=>p.display==='thumbnail');
+  const anchors=labels.filter(p=>p.label.preset==='route').map(p=>projectMax(p.label.position));
   const stops=rankPhotoStops(
-    photoFeatures.map(f=>({id:f.properties.id,...projectMax(f.geometry.coordinates)})),
+    visibleMarkers.map(p=>({id:p.id,...projectMax(p.position)})),
     anchors,
     // Trail thumbnails can fan out from the same GPS point. Let layout
     // decide which fit instead of merging nearby photos into a carousel.
     data.page.detail?0:undefined
   );
   const photoGroups=new Map(stops.map(stop=>[stop.id,stop.ids]));
-  const routes=new Map(features.features.filter(f=>f.properties.kind==='route'&&(photoFeatures.length||anchors.length||atlas.dayLabels.length))
-    .map(f=>[f.properties.id,f.geometry.coordinates.map(projectMax)]));
+  const routes=new Map(data.visibleLines.map(line=>[line.id,line.path.map(projectMax)]));
   let fittedZoom;
   function layoutInput(){
     const level=map.getZoom();
@@ -243,12 +227,12 @@ export function createMap(element,data,{onPage,onPhoto}) {
     const thumbnail=hasThumbnails?trailThumbnail(size.x,size.y):null;
     if(thumbnail)Object.assign(thumbnail,thumbnailFan(level,fittedZoom,zoom.max,responsive.hiking.photoFan));
     const candidates=stops.filter(stop=>{
-      const p=featureById.get(stop.id).properties;
+      const p=markers[stop.id];
       return level>=(p.zoom?.min??0)&&level<=(p.zoom?.max??Infinity);
     }).map((stop,rank)=>{
-      const p=featureById.get(stop.id).properties;
-      return {id:stop.id,priority:p.priority,route:p.route??p.trail,
-        icon:true,photo:true,groupable:p.symbolOnly&&data.page.detail,rank,thumbnail:p.display==='thumbnail'?thumbnail:null,...scaled(stop)};
+      const p=markers[stop.id];
+      return {id:stop.id,priority:p.priority,route:p.line,
+        icon:true,photo:true,groupable:!p.thumbnail&&data.page.detail,rank,thumbnail:p.display==='thumbnail'?thumbnail:null,...scaled(stop)};
     });
     // Collision checks only need subpixel accuracy, even on continental tracks.
     const screenPath=path=>L.LineUtil.simplify(path.map(scaled),.6);
@@ -265,11 +249,11 @@ export function createMap(element,data,{onPage,onPhoto}) {
     for(const [id,{anchor,hiddenPhotos=[]}] of layout){
       if(!anchor?.base?.photo)continue;
       const {x,y,base}=anchor;
-      const p=featureById.get(id).properties;
+      const p=markers[id];
       remaining.delete(id);
       const location=map.containerPointToLatLng([x,y]);
       if(hiddenPhotos.length){
-        const time=id=>featureById.get(id).properties.capturedAt??'';
+        const time=id=>markers[id].capturedAt??'';
         const others=[...hiddenPhotos].sort((a,b)=>time(a).localeCompare(time(b))||a.localeCompare(b));
         photoGroups.set(id,[id,...others]);
       }
@@ -280,8 +264,8 @@ export function createMap(element,data,{onPage,onPhoto}) {
         if(marker.options.icon.options.html!==icon.options.html)marker.setIcon(icon);
       }else{
         marker=L.marker(location,{alt:`Open ${p.title}`,keyboard:true,icon}).addTo(photoLayer);
-        marker.on('click',()=>onPhoto(p.id));
-        photoMarkers.set(p.id,marker);
+        marker.on('click',()=>onPhoto(id));
+        photoMarkers.set(id,marker);
       }
       // Leaflet rounds marker positions. Restore the fraction for both the
       // hit box and the leader, which must meet a narrow, subpixel lane.
@@ -299,8 +283,8 @@ export function createMap(element,data,{onPage,onPhoto}) {
     map.fire('photosplaced');
   }
   const journey=L.bounds([]);
-  if(fitRoutes)for(const f of features.features){
-    if(f.properties.kind==='route')for(const coord of f.geometry.coordinates)journey.extend(map.project(latLng(coord),0));
+  if(fitRoutes)for(const line of tracks){
+    for(const coord of line.path)journey.extend(map.project(latLng(coord),0));
   }
   let padding={top:90,right:35,bottom:90,left:35};
   const fitOptions=()=>({paddingTopLeft:[padding.left,padding.top],paddingBottomRight:[padding.right,padding.bottom],animate:false});
@@ -356,7 +340,7 @@ export function createMap(element,data,{onPage,onPhoto}) {
     fittedZoom=map.getZoom();
     updateBounds();
   }
-  const bounds=L.latLngBounds(config.bounds.map(latLng));
+  const bounds=L.latLngBounds(data.page.bounds.map(latLng));
   map.setView(bounds.getCenter(),zoom.min,{animate:false});
   map.on('zoomend',updateBounds);
   const observer=new ResizeObserver(()=>{map.invalidateSize({pan:false});});observer.observe(element);

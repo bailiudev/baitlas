@@ -38,12 +38,13 @@ function riverOverlay(map, wash, bounds, colors){
 }
 
 export function addAtlas(map,data,renderer){
-  const {bounds:[west,south,east,north],colors,labels,levels,detailZoom}=data.map.atlas;
+  const {colors,places:labels,terrain}=data.map;
+  const {bounds:[west,south,east,north],levels,detailZoom}=terrain;
   const pane=map.createPane('atlas-relief');
   pane.style.zIndex='190';
   pane.style.pointerEvents='none';
-  const [w,s,e,n]=data.map.atlas.region;
-  const background=L.imageOverlay(versionedAsset(`resources/projects/${data.project.id}/maps/atlas/region.webp`),
+  const [w,s,e,n]=terrain.region;
+  const background=L.imageOverlay(versionedAsset(`resources/projects/${data.projectId}/maps/atlas/region.webp`),
     [[s,w],[n,e]],{pane:'atlas-relief',alt:'',className:'atlas-region'});
   // Avoid requesting regional relief on trail pages that fit inside the core.
   const core=L.latLngBounds([south,west],[north,east]).pad(-.065);
@@ -64,10 +65,10 @@ export function addAtlas(map,data,renderer){
   const images={};
   function terrainLayer(file,bounds,className){
     return L.imageOverlay(
-      versionedAsset(`resources/projects/${data.project.id}/maps/atlas/${file}`),
+      versionedAsset(`resources/projects/${data.projectId}/maps/atlas/${file}`),
       bounds,{pane:file.startsWith('tiles/')?'atlas-tiles':'atlas-relief',alt:'',className});
   }
-  const contours=data.map.atlas.contours&&terrainLayer('contours-detail.webp',[[south,west],[north,east]],'atlas-contours');
+  const contours=terrain.contours&&terrainLayer('contours-detail.webp',[[south,west],[north,east]],'atlas-contours');
   const active=new Map();
   const sheets=levels.map(({zoom,minZoom,tiles,overlays,fade})=>{
     const corner=(x,y)=>map.unproject([x*256,y*256],zoom);
@@ -133,7 +134,7 @@ export function addAtlas(map,data,renderer){
   map.on('moveend',updateTerrain);
   function relief(){
     const level=detailZoom!==undefined&&map.getZoom()>=detailZoom?'detail':'overview';
-    images[level]??=L.imageOverlay(versionedAsset(`resources/projects/${data.project.id}/maps/atlas/${level}.webp`),
+    images[level]??=L.imageOverlay(versionedAsset(`resources/projects/${data.projectId}/maps/atlas/${level}.webp`),
       [[south,west],[north,east]],{pane:'atlas-relief',alt:'',className:'atlas-core'});
     images[level].addTo(map).bringToFront();
   }

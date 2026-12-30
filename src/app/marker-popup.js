@@ -31,7 +31,7 @@ export function popupPosition({x,y,clearance=16},width,height,bounds,obstacles){
   return best;
 }
 
-export function createMarkerPopup(root,view,byId,cards){
+export function createMarkerPopup(root,view,markers){
   const layer=document.createElement('div');
   layer.className='marker-overlay';
   layer.hidden=true;
@@ -85,7 +85,7 @@ export function createMarkerPopup(root,view,byId,cards){
     place();
   }
   function thumbnailButton(id){
-    const photo=byId.get(id).properties;
+    const photo=markers[id];
     const button=document.createElement('button');
     button.type='button';
     button.dataset.photo=id;
@@ -135,7 +135,7 @@ export function createMarkerPopup(root,view,byId,cards){
   function show(i){
     layer.hidden=false;
     selectThumbnail(i);
-    const id=group[index],{title,capturedAt,period,card}=byId.get(id).properties;
+    const id=group[index],{title,capturedAt,period,card}=markers[id];
     heading.textContent=title;
     time.hidden=!capturedAt&&!period;
     time.removeAttribute('datetime');
@@ -145,7 +145,7 @@ export function createMarkerPopup(root,view,byId,cards){
       time.dateTime=capturedAt;
       time.textContent=capturedAt.slice(0,16).replaceAll('-','.').replace('T',' ');
     }
-    content.innerHTML=cards[card??id];
+    content.innerHTML=markers[card??id].body;
     body.scrollTop=0;
     place();
   }

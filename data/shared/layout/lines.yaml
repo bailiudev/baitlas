@@ -2,13 +2,11 @@
 # hiking.routes for display widths, casing and the shared-lane gap.
 defaults:
   priority: 0
-  scope: all
   style:
     color: brick
     opacity: 1
     pattern: solid
     outline: {color: routeCasing, width: 0.7}
-    arrow: {type: none}
   context: {priority: 2}
 
 presets:
@@ -21,7 +19,3 @@ presets:
   expedition:
     style: {width: 3.5, opacity: 0.93, pattern: dashed, outline: false}
     context: {opacity: 0.25}
-
-shared:
-  gap: 0.7
-  gapColor: routeCasing

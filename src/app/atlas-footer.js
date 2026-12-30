@@ -21,8 +21,7 @@ function creditPanel(credits,note){
     </section>`;
 }
 
-export function createAtlasFooter(root,{map:{atlas,note,sources=[]}},refresh){
-  const {colors,legend=[]}=atlas;
+export function createAtlasFooter(root,{map:{colors,legend=[],note,sources=[]}},refresh){
   const credits=sources.filter(source=>source.layer);
   if(!legend.length&&!credits.length)return;
   const swatch=({role})=>`<i style="background:${h(colors[role])}" aria-hidden="true"></i>`;

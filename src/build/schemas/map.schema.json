@@ -10,27 +10,10 @@
       "layer":{"type":"string","minLength":1},"label":{"type":"string","minLength":1},
       "license":{"type":"string","minLength":1},"notice":{"type":"string","minLength":1}
     }}},
-    "storyTitle":{"type":"string","minLength":1},
-    "chapters":{"type":"array","minItems":1,"items":{
-      "type":"object","additionalProperties":false,
-      "required":["id","title","anchor","features","places","card"],
-      "properties":{
-        "id":{"type":"string","pattern":"^[a-z0-9_-]+$"},
-        "title":{"type":"string","minLength":1},
-        "storyTitle":{"type":"string","minLength":1},
-        "period":{"type":"string","minLength":1},
-        "card":{"type":"string","pattern":"^[a-z0-9_-]+$"},"priority":{"enum":[0,1,2]},"date":{"type":"string"},"trailStats":{"type":"string","minLength":1},
-        "anchor":{"$ref":"#/definitions/pair"},
-        "features":{"type":"array","minItems":1,"uniqueItems":true,"items":{"type":"string"}},
-        "places":{"type":"array","minItems":1,"maxItems":1,"items":{"type":"string"}},
-        "summary":{"type":"string","minLength":1}
-      }
-    }},
     "routeNote":{"type":"string"},"regionNote":{"type":"string"},
     "bounds":{"$ref":"#/definitions/bounds"},"extent":{"$ref":"#/definitions/bounds"}
   },
   "definitions":{
-    "pair":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"number"}},
     "bounds":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"number"}}}
   }
 }

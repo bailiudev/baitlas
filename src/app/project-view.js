@@ -9,9 +9,7 @@ import {createMapLabels} from './map-labels.js';
 import {createMarkerPopup} from './marker-popup.js';
 
 export function renderProject(container,data) {
-  const {project,features,cards}=data;
-  const byId=new Map(features.features.filter(f=>f.properties.kind==='marker').map(f=>[f.properties.id,f]));
-  const areaColors=new Map(features.features.filter(f=>['route','region'].includes(f.properties.kind)).map(f=>[f.properties.id,f.properties.color]));
+  const {projectId,page,pages,markers,lines}=data;
 
   const root=container.querySelector('.project-canvas');
   const controls=responsive.controls;
@@ -25,19 +23,17 @@ export function renderProject(container,data) {
   const reset=root.querySelector('#reset-map');
   const expand=root.querySelector('.note-expand');
   const collapse=root.querySelector('.note-collapse');
-  const parentURL=new URL(project.id+'/',document.baseURI);
-  const subpage=data.page.parent;
-  root.addEventListener('click',event=>{
-    const link=event.target.closest('a.day-label');
-    if(link)track('chapter_select',{chapter_id:link.pathname.split('/').filter(Boolean).at(-1)});
-  });
+  const parentURL=new URL(projectId+'/',document.baseURI);
+  const subpage=page.parent;
+  const parent=pages[page.parent];
+  const pageURL=id=>new URL(id+'/',parentURL);
   overviewLink.hidden=!subpage;
-  if(data.parent&&document.referrer){
+  if(parent?.label&&document.referrer){
     const referrer=new URL(document.referrer);
-    const parentPageURL=new URL(data.page.parent+'/',parentURL);
+    const parentPageURL=pageURL(page.parent);
     if(referrer.origin===parentPageURL.origin&&referrer.pathname===parentPageURL.pathname){
       overviewLink.href=parentPageURL;
-      overviewLink.title='Back to '+(data.parent.label?.full??data.parent.title);
+      overviewLink.title='Back to '+parent.label.text;
       overviewLink.setAttribute('aria-label',overviewLink.title);
     }
   }
@@ -45,32 +41,26 @@ export function renderProject(container,data) {
   let layoutMode='';
   let cameraMode='fit';
 
-  function openPage(id){
+  function openPage(id,{nativeLink=false}={}){
     track('chapter_select',{chapter_id:id});
-    location.assign(new URL(id+'/',parentURL));
+    if(!nativeLink)location.assign(pageURL(id));
   }
   const map=createMap(element,data,{
     onPage:openPage,
     onPhoto(id){
-      if(popup.toggle(id))track('place_open',{place_id:id,chapter_id:subpage?data.page.id:undefined});
+      if(popup.toggle(id))track('place_open',{place_id:id,chapter_id:subpage?data.pageId:undefined});
     }
   });
-  const popup=createMarkerPopup(root,map,byId,cards);
+  const popup=createMarkerPopup(root,map,markers);
   const chart=projectNote.querySelector('.trail-profile');
-  const profile=chart&&createProfile(chart,map.map,features.features.find(f=>f.properties.id===data.page.profile));
+  const profile=chart&&createProfile(chart,map.map,lines[page.profile]);
   const footer=createAtlasFooter(root,data,refreshMap);
   let footerSpace=0;
-  const labels=createMapLabels(labelLayer,map.map,focusRect,openPage,map);
+  const labels=createMapLabels(labelLayer,map,data.labels,focusRect,openPage,pageURL);
   labelLayer.classList.add('atlas-chapters');
   for(const role of ['paper','ink','routeCasing','interactiveLabel','interactiveHover']){
-    root.style.setProperty('--atlas-'+role,data.map.atlas.colors[role]);
+    root.style.setProperty('--atlas-'+role,data.map.colors[role]);
   }
-  const trails=data.map.chapters.map(item=>{
-    const point=byId.get(item.places[0]).properties;
-    return {...item,point,title:point.label.full,period:item.trailStats??item.period,
-      coordinates:item.anchor,color:areaColors.get(item.features[0])};
-  });
-  labels.set(trails,data.map.atlas.dayLabels);
   root.querySelector('.leaflet-control-zoom').prepend(reset);
 
   function focusRect(reserve=footerSpace){
@@ -147,7 +137,7 @@ export function renderProject(container,data) {
     const panel=responsive.panel;
     root.style.setProperty('--panel-width',panelWidthFor(width,panel)+'px');
     root.style.setProperty('--sheet-height',panel.sheetFraction*100+'%');
-    layoutMode=panelLayout(width,height,data.map.bounds,panel);
+    layoutMode=panelLayout(width,height,page.bounds,panel);
     if(layoutMode==='side'&&sheetMode==='full')sheetMode='default';
     map.map.invalidateSize({pan:false});
     updateNote();

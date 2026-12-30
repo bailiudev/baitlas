@@ -68,13 +68,13 @@ dist/                               Complete deployable site; built locally and 
     projects.json                   Shared project catalog
     directory.json                  Curated homepage rows
     projects/lewis_and_clark_expedition/
-      project.json                  Metadata, map config/features, cards, notes
+      project.json                  Map, pages, markers and lines
       thumbnail.svg                 Generated geographic card preview
       maps/basemap.geojson          Generated at build time
       images/portage_04.jpg
 ```
 
-The build compiles both collections into the same browser format. Page lines are bundled into `project.json`. The browser loads the basemap separately from the existing public `maps/` URLs. The shared page template supplies the project, home and About pages. Run `npm run build` after changes.
+Both collections use the same `project.json`. The `pages` dictionary includes the overview under its project ID. Each page defines its bounds, parent, entry label and visible IDs. Its `labels` point to other pages. Its `markers`, `lines` and `contextLines` reference the shared marker and line dictionaries. The `map` holds the terrain, geographic places, regions, styles and credits. Each page’s HTML contains its story and any elevation samples. Popup HTML lives on the marker that owns it. The browser loads the basemap separately from the existing public `maps/` URLs. The shared page template supplies the project, home and About pages. Run `npm run build` after changes.
 
 ## Author content
 
@@ -85,7 +85,7 @@ The build compiles both collections into the same browser format. Page lines are
 - Each page has a title and an `info.body` in Markdown. Set `info.title` to override the panel heading. Each child owns its entry `label` with a `badge`, `numbered` or `route` preset. The label text defaults to the page title. Use `aliases` to redirect earlier URLs.
 - Place `markers` on their owning page. Give each an ID, icon, title and WGS84 `position: [longitude, latitude]` or `position: {fraction: 0.35}` along a line. With multiple lines, supply the marker’s `line` ID. The label defaults to the first line unless you set `label.line`.
 - A marker owns its popup content. Use `body` for Markdown, `photo` for the JPEG stem, `alt` for an image description and `credit` for attribution. A timestamp, thumbnail, alt text or credit implies a same-ID photo by default. To reuse a card, set `action.target` instead of adding inline content.
-- Keep `lines` last. Each line has an `id`, a `preset` (`route` or `secondary-route`) and a single-line `path` of at least two coordinate pairs in travel order. Set `style.color` to a palette name or quoted hex. Record provenance in `source` with type `recorded`, `inferred` or `schematic`. Each optional `profile` sample corresponds to one vertex.
+- Keep `lines` last. Each line has an `id`, a `preset` (`route`, `secondary-route` or `expedition`) and a single-line `path` of at least two coordinate pairs in travel order. Set `style.color` to a palette name or quoted hex. Record provenance in `source` with type `recorded`, `inferred` or `schematic`. Each optional `profile` sample corresponds to one vertex.
 - The overview’s `view` sets `framing`, optional `bounds` and `routeNote`. All pages support wheel zoom. Use a marker’s `zoom.min` and `zoom.max` to control its visibility.
 - Each project’s `map/map.yaml` defines `extent`, `zoom.min`, `zoom.max` and optional `note`, `sources`, `regionNote` and `legend`. The overview uses the full extent unless `view.bounds` specifies a smaller area.
 - Keep local Markdown image paths relative to the project root, e.g. `images/pacific_08.jpg`. Use `display: thumbnail` for a circular photo on the map. The default is `icon`. Supply a `thumb_` JPEG for thumbnails and timestamped photos. The build sanitizes Markdown, checks assets and generates 480px and 840px WebP previews with Sharp. Keep the originals in the project. The browser requests an original only when a reader opens the photo viewer.
@@ -122,7 +122,7 @@ The homepage links each project card to its project page and overlays a square m
 
 The homepage shows History with Lewis & Clark and Bai's Journey: National Parks with Big Bend. The homepage has no footer. The logo and About link float above the project rows. References remain in the Project Note. Big Bend's three hike lines are simplified from personal AllTrails GPX activity recordings. The map reveals the 15 roadside photos and 29 trail photos as screen space permits. Short leaders connect symbols to their original coordinates. Stops that still collide reappear as the map zooms in. Photos too close to separate even at maximum zoom share a card. Select another symbol to switch photos or select the same symbol again to close the popup. Two driving routes are inferred from photo stops and National Park Service public road centerlines. The Hike map fades terrain beyond the National Park Service boundary.
 
-Each stage has a reloadable URL such as `/lewis_and_clark_expedition/pacific/`. The back arrow returns to the overview. On GitHub Pages directory routes use a trailing slash.
+Each stage has a reloadable URL such as `/lewis_and_clark_expedition/pacific/`. The back arrow returns to the parent when arriving from that page, or to the overview otherwise. On GitHub Pages directory routes use a trailing slash.
 
 ## Historical scope and provenance
 

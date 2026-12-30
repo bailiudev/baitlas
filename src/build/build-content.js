@@ -7,7 +7,6 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {randomUUID} from 'node:crypto';
 import {yaml,markdown} from './content-utils.js';
-import {validateContent} from './validate.js';
 import {serializeBasemap} from './build-map.js';
 import {validateDirectory,atlasThumbnail} from './catalog.js';
 const root=fileURLToPath(new URL('../../',import.meta.url));
@@ -26,7 +25,7 @@ const shell=await read(path.join(root,'src/app/page-template.html'));
 const directory=yaml(await read(path.join(root,'data/pages/directory.yaml')));
 const version=randomUUID();
 const loading='<p class="loading" role="status">Opening the atlas…</p>';
-async function writePage(relative,page,item,trail) {
+async function writePage(relative,page,item,pageId) {
   const project=item?.id??'';
   const depth=relative.split('/').length-1;
   const base='../'.repeat(depth)||'./';
@@ -45,11 +44,11 @@ async function writePage(relative,page,item,trail) {
     const basePath=`resources/projects/${project}/`;
     const hints=['project.json','maps/basemap.geojson'].map(file=>
       `<link rel="preload" as="fetch" crossorigin href="${basePath}${file}?v=${version}">`);
-    const level=trail&&!trail.target&&item.map.atlas.detailZoom!==undefined?'detail':'overview';
+    const level=item.pages[pageId].label?.preset==='route'&&item.map.terrain.detailZoom!==undefined?'detail':'overview';
     hints.push(`<link rel="preload" as="image" href="${basePath}maps/atlas/${level}.webp?v=${version}">`);
-    html=html.replace('<body ', `<body class="project-page" data-page-id="${trail?.target??trail?.id??project}" `)
+    html=html.replace('<body ', `<body class="project-page" data-page-id="${pageId}" `)
       .replace('</head>',hints.join('\n  ')+'\n</head>')
-      .replace(loading,()=>projectPage(item,trail));
+      .replace(loading,()=>projectPage(item,pageId));
   }
   const destination=path.join(dist,relative);
   await mkdir(path.dirname(destination),{recursive:true});
@@ -59,32 +58,32 @@ const output=[];
 for(const entry of (await readdir(projectsDir,{withFileTypes:true})).sort((a,b)=>a.name.localeCompare(b.name))) {
   if(!entry.isDirectory()) continue;
   const id=entry.name, dir=path.join(projectsDir,id);
-  const {project,map,views,features,cards,notes,redirects,colors,legend,basemap,labels,dayLabels,profiles,sharedRoad}=await readProject(dir);
+  const item=await readProject(dir);
+  const {project,map,markers,stories}=item;
   if(project.id!==id || !projectIdPattern.test(id)) throw new Error(`Project ID must match its folder: ${id}`);
   if(reservedProjectIds.has(id)) throw new Error(`Project ID conflicts with a site path: ${id}`);
-  validateContent(project,map,features,cards,dayLabels);
-  map.pages=views;
   const runtimeAssets=new Set();
   if(project.home?.photo){
     const photo='images/'+project.home.photo+'.jpg';
     await access(path.join(dir,photo));
     runtimeAssets.add(photo);
   }
+  const {legend,colors}=map;
   for(const {role,label,symbol} of legend){
     if(!Object.hasOwn(colors,role)||typeof label!=='string'||!label.trim()||
        (symbol!==undefined && symbol!=='river'))throw new Error('Invalid atlas legend for '+id);
   }
   const {atlas,assets:artwork}=await buildTerrain(path.join(dir,'map'));
-  map.atlas={...atlas,colors,sharedRoad,labels,dayLabels,legend};
-  for(const f of features)if(f.properties.thumbnail)runtimeAssets.add(f.properties.thumbnail);
-  for(const html of [...Object.values(cards),notes]) for(const m of html.matchAll(/src="([^"]+)"/g)) {
+  map.terrain=atlas;
+  for(const marker of Object.values(markers))if(marker.thumbnail)runtimeAssets.add(marker.thumbnail);
+  for(const {body=''} of [...Object.values(markers),...Object.values(stories)])for(const m of body.matchAll(/src="([^"]+)"/g)){
     const prefix=`resources/projects/${id}/`;
     if(!m[1].startsWith(prefix))throw new Error(`Invalid image path: ${m[1]}`);
     const relative=m[1].slice(prefix.length);
     await access(path.join(dir,relative));
     runtimeAssets.add(relative);
   }
-  output.push({id,project,redirects,map,basemap,features:{type:'FeatureCollection',features},cards,notes,profiles,runtimeAssets,artwork,dir});
+  output.push({...item,id,runtimeAssets,artwork,dir});
 }
 const published=output.filter(item=>!item.project.draft);
 validateDirectory(directory,published.map(item=>item.project));
@@ -117,9 +116,9 @@ await Promise.all(sitePages.map(page=>writePage(`${page}/index.html`,page)));
 for(const item of published) {
   const dest=path.join(projectAssets,item.id);await mkdir(dest,{recursive:true});
   await preparePhotos(item,dest,version);
-  const payload={project:item.project,map:item.map,features:item.features,cards:item.cards,notes:item.notes};
-  await writeFile(path.join(dest,'project.json'),JSON.stringify(payload,null,2)+'\n');
-  const thumbnail=await atlasThumbnail(item.map,item.features.features,item.basemap.features,item.artwork.get('overview.webp'));
+  const {map,pages,markers,lines}=item;
+  await writeFile(path.join(dest,'project.json'),JSON.stringify({map,pages,markers,lines})+'\n');
+  const thumbnail=await atlasThumbnail(map,pages[item.id].bounds,item.basemap.features,item.artwork.get('overview.webp'));
   await writeFile(path.join(dest,'thumbnail.svg'),thumbnail);
   await mkdir(path.join(dest,'maps'),{recursive:true});
   await writeFile(path.join(dest,'maps/basemap.geojson'),serializeBasemap(item.basemap));
@@ -131,18 +130,16 @@ for(const item of published) {
     await mkdir(path.dirname(target),{recursive:true});
     await copyFile(path.join(item.dir,relative),target);
   }
-  await writePage(`${item.id}/index.html`,'project',item);
-  for(const page of [...(item.map.chapters??[]),...item.map.atlas.dayLabels]){
-    const id=page.target??page.id;
-    const profile=item.profiles.get(item.map.pages[id].profile);
-    await writePage(`${item.id}/${id}/index.html`,'project',item,{...page,profile});
+  for(const id of Object.keys(pages)){
+    const folder=id===item.id?item.id:item.id+'/'+id;
+    await writePage(folder+'/index.html','project',item,id);
   }
   for(const [alias,target] of item.redirects){
     const dir=path.join(dist,item.id,alias);
     await mkdir(dir,{recursive:true});
     await writeFile(path.join(dir,'index.html'),`<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=../${target}/"><a href="../${target}/">Continue to the new page</a>`);
   }
-  console.log(`Built ${item.id}: ${item.features.features.length} features, ${Object.keys(item.cards).length} cards`);
+  console.log(`Built ${item.id}: ${Object.keys(pages).length} pages, ${Object.keys(markers).length} markers`);
 }
 const catalog=published.map(({project:p,cover})=>({id:p.id,title:p.title,description:p.description,period:p.period,category:p.category,region:p.region,featured:p.featured,published:p.published,home:p.home,cover,url:`${p.id}/`,thumbnail:`resources/projects/${p.id}/thumbnail.svg`}));
 await writeFile(path.join(dist,'resources/projects.json'),JSON.stringify(catalog,null,2)+'\n');

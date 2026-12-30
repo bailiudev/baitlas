@@ -291,9 +291,9 @@ test('mobile story defaults to one-third and the map refits to the available spa
 });
 
 test('Big Bend fits the entire park on load and reset',async({page},testInfo)=>{
-  const {map}=JSON.parse(await readFile(new URL('../dist/resources/projects/202602_big_bend/project.json',import.meta.url)));
-  const [west,south,east,north]=map.atlas.bounds;
-  const [[left,bottom],[right,top]]=map.bounds;
+  const {map,pages}=JSON.parse(await readFile(new URL('../dist/resources/projects/202602_big_bend/project.json',import.meta.url)));
+  const [west,south,east,north]=map.terrain.bounds;
+  const [[left,bottom],[right,top]]=pages['202602_big_bend'].bounds;
   const mercator=lat=>Math.asinh(Math.tan(lat*Math.PI/180));
   const x=lon=>(lon-west)/(east-west);
   const y=lat=>(mercator(north)-mercator(lat))/(mercator(north)-mercator(south));
@@ -1470,10 +1470,11 @@ test('Emory Peak keeps surviving photo buttons attached when a mobile group chan
 });
 
 test('each expedition stage exposes all its events and loads local detail on zoom',async({page})=>{
-  const {map,features}=JSON.parse(await readFile(new URL('../dist/resources/projects/lewis_and_clark_expedition/project.json',import.meta.url)));
-  for(const stage of map.atlas.dayLabels){
-    await page.goto(lewis+stage.target+'/');
-    const events=features.features.filter(f=>f.properties.photo&&stage.features.includes(f.properties.route));
+  const {pages,markers}=JSON.parse(await readFile(new URL('../dist/resources/projects/lewis_and_clark_expedition/project.json',import.meta.url)));
+  for(const id of pages.lewis_and_clark_expedition.labels){
+    const stage=pages[id];
+    await page.goto(lewis+id+'/');
+    const events=Object.values(markers).filter(m=>stage.lines.includes(m.line));
     await expect(page.locator('.note-title')).toHaveText(stage.title);
     await expect.poll(()=>page.locator('.drive-dot').evaluateAll(nodes=>
       nodes.reduce((sum,node)=>sum+Number(node.querySelector('.event-count')?.textContent??1),0)

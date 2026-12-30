@@ -16,30 +16,19 @@ export async function loadProject(id) {
   const [content,basemap]=await Promise.all([
     fetchData(base+'project.json'),fetchData(base+'maps/basemap.geojson')
   ]);
-  const {map}=content;
-  const page=map.pages[document.body.dataset.pageId];
-  if(!page)throw Error('Unknown project page');
-  content.page=page;
-  const badges=map.atlas.dayLabels;
-  const entries=new Map([...badges,...(map.chapters??[])].map(p=>[p.target??p.id,p]));
-  if(page.parent){
-    content.project.title=entries.get(page.id).title;
-    content.parent=entries.get(page.parent);
-    map.bounds=page.bounds;
+  const {map,pages,markers,lines}=content;
+  const pageId=document.body.dataset.pageId;
+  if(!Object.hasOwn(pages,pageId))throw Error('Unknown project page');
+  const page=pages[pageId];
+  const scope=page.parent?pageId:'overview';
+  map.places=map.places.filter(p=>[p.scope].flat().some(s=>s==='all'||s===scope));
+  const labels=page.labels.map(id=>({id,...pages[id]}));
+  // Preserve drawing order within each layer, including overlapping road casings.
+  function select(items,ids){
+    const visible=new Set(ids);
+    return Object.keys(items).filter(id=>visible.has(id)).map(id=>({id,...items[id]}));
   }
-  content.entries=entries;
-  const visible=new Set(page.labels);
-  map.atlas.dayLabels=badges.filter(p=>visible.has(p.target));
-  const scope=page.parent?page.id:'overview';
-  map.atlas.labels=map.atlas.labels.filter(p=>[p.scope].flat().some(s=>s==='all'||s===scope));
-  map.chapters=(map.chapters??[]).filter(p=>visible.has(p.id));
-  const ids=new Set([...page.active,...page.context,...page.markers]);
-  content.features.features=content.features.features.filter(({properties:p})=>{
-    if(p.kind==='region')return !page.detail;
-    return p.subpage?visible.has(p.subpage):ids.has(p.id);
-  });
-  // Context casings must also be painted below active tracks at crossings.
-  const background=f=>page.context.includes(f.properties.id);
-  if(page.context.length)content.features.features.sort((a,b)=>background(b)-background(a));
-  return {...content,basemap};
+  const visibleLines=[...select(lines,page.contextLines),...select(lines,page.lines)];
+  const visibleMarkers=select(markers,page.markers);
+  return {...content,projectId:id,pageId,page,labels,visibleLines,visibleMarkers,basemap};
 }

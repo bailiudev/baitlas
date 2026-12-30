@@ -11,15 +11,15 @@ export function hikingRouteStyle(route,muted,casingColor){
 // A change in the set of route IDs starts a new stretch of road.
 export function driveSections(drives){
   const edges=new Map();
-  for(const {geometry,properties} of drives){
-    const path=geometry.coordinates;
+  for(const line of drives){
+    const {path}=line;
     for(let i=1;i<path.length;i++){
       const a=path[i-1],b=path[i];
       const start=a.join(','),end=b.join(',');
       if(start===end)continue;
       const key=start<end?start+';'+end:end+';'+start;
       if(!edges.has(key))edges.set(key,{a,b,lines:new Map()});
-      edges.get(key).lines.set(properties.id,properties);
+      edges.get(key).lines.set(line.id,line);
     }
   }
   const sections=[];

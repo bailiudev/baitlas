@@ -49,7 +49,7 @@ function placeTip(tip,plot,x,y,points){
 
 export function createProfile(chart,map,route){
   const samples=JSON.parse(chart.dataset.samples);
-  const coords=route.geometry.coordinates;
+  const coords=route.path;
   const [total,,end]=samples.at(-1);
   const elevations=samples.map(p=>p[1]/.3048);
   const min=Math.min(...elevations),max=Math.max(...elevations);
@@ -67,7 +67,7 @@ export function createProfile(chart,map,route){
   for(let v=0;v<=distance;v+=interval){
     grid+=`<div class="profile-mile" style="left:${100*v/distance}%"><span>${v}${v===0?' mi':''}</span></div>`;
   }
-  chart.style.setProperty('--trail',route.properties.color);
+  chart.style.setProperty('--trail',route.color);
   chart.insertAdjacentHTML('beforeend',summary(chart,samples[0][2],end)+`
     <div class="profile-plot" tabindex="0" role="slider" aria-label="Distance along trail" aria-valuemin="0" aria-valuemax="${total}">
       ${grid}
@@ -84,7 +84,7 @@ export function createProfile(chart,map,route){
   const values=tip.querySelectorAll('b');
   const marker=L.marker([coords[0][1],coords[0][0]],{interactive:false,keyboard:false,zIndexOffset:2000,
     icon:L.divIcon({className:'profile-marker',iconSize:[16,16]})}).addTo(map);
-  marker.getElement().style.background=route.properties.color;
+  marker.getElement().style.background=route.color;
 
   function sample(d){
     let i=1;

@@ -10,7 +10,7 @@ const cycle=['#BF8172','#7291AA','#C2A052','#739A80'];
 test('primary and secondary routes accept named or literal colors independently of day',()=>{
   for(const preset of ['route','secondary-route']){
     const line={id:'leg',preset,path:[[0,0],[1,1]]};
-    for(const color of ['brick',cycle[0]])assert.equal(compileLine({...line,style:{color}}).properties.color,cycle[0]);
+    for(const color of ['brick',cycle[0]])assert.equal(compileLine({...line,style:{color}}).color,cycle[0]);
     assert.throws(()=>compileLine({...line,style:{color:'missing'}}),/Invalid color/);
   }
 });
@@ -18,11 +18,11 @@ test('primary and secondary routes accept named or literal colors independently 
 test('Big Bend distinguishes approach roads and exterior paper from the journey',async()=>{
   const base=new URL('../dist/resources/projects/202602_big_bend/',import.meta.url);
   const {map}=JSON.parse(await readFile(new URL('project.json',base)));
-  assert.equal(map.atlas.colors.exteriorPaper,'#F0ECE2');
-  assert.equal(map.atlas.colors.paper,'#F7F3E9');
+  assert.equal(map.colors.exteriorPaper,'#F0ECE2');
+  assert.equal(map.colors.paper,'#F7F3E9');
   const lines=JSON.parse(await readFile(new URL('maps/basemap.geojson',base)));
-  assert.equal(map.atlas.colors.riverWash,'#BCD2D8');
-  assert.equal(map.atlas.colors.riverEdge,'#829FA9');
+  assert.equal(map.colors.riverWash,'#BCD2D8');
+  assert.equal(map.colors.riverEdge,'#829FA9');
   assert.match(lines.riverWash.fill,/^M[0-9.L MZ-]+Z$/);
   assert.match(lines.riverWash.line,/^M[0-9.L -]+$/);
   assert.ok(lines.riverWash.width>0 && lines.riverWash.height>0);
@@ -33,15 +33,15 @@ test('Big Bend distinguishes approach roads and exterior paper from the journey'
 
 test('Big Bend uses wider solid hiking tracks with muted inactive layers',async()=>{
   const data=JSON.parse(await readFile(new URL('../dist/resources/projects/202602_big_bend/project.json',import.meta.url)));
-  const routes=data.features.features.map(f=>f.properties).filter(p=>p.kind==='route');
+  const routes=Object.entries(data.lines).map(([id,p])=>({id,...p}));
   assert.deepEqual(Object.fromEntries(routes.map(p=>[p.id,p.color])),{
     emory:cycle[0],lost:cycle[0],santa:cycle[1],'drive-day1':cycle[0],'drive-day2':cycle[1]
   });
   for(const route of routes){
     const style=hikingRouteStyle(route,false);
     assert.deepEqual(style,{color:route.color,weight:route.mode==='secondary-route'?2.6:3.5,opacity:1,dashArray:null});
-    assert.equal(data.map.atlas.colors.routeCasing,'#FFFFFF');
-    assert.deepEqual(hikingRouteStyle(route,false,data.map.atlas.colors.routeCasing),
+    assert.equal(data.map.colors.routeCasing,'#FFFFFF');
+    assert.deepEqual(hikingRouteStyle(route,false,data.map.colors.routeCasing),
       {...style,color:'#FFFFFF',weight:route.mode==='secondary-route'?4:4.9});
     assert.deepEqual(hikingRouteStyle(route,true),{...style,opacity:route.mode==='secondary-route'?0.22:0.26});
   }
@@ -49,13 +49,12 @@ test('Big Bend uses wider solid hiking tracks with muted inactive layers',async(
 
 test('Big Bend has 15 roadside stops, 29 hiking photos and two closed drives with parallel lanes',async()=>{
   const data=JSON.parse(await readFile(new URL('../dist/resources/projects/202602_big_bend/project.json',import.meta.url)));
-  const features=data.features.features;
-  const photos=features.filter(f=>f.properties.photo);
+  const photos=Object.values(data.markers);
   assert.equal(photos.length,44);
-  assert.equal(photos.filter(f=>!f.properties.trail).length,15);
-  const paths=features.filter(f=>f.properties.mode==='secondary-route').map(f=>f.geometry.coordinates);
-  for(const path of paths)assert.deepEqual(path,[...path].reverse());
-  const sections=driveSections(features.filter(f=>f.properties.mode==='secondary-route'));
+  assert.equal(photos.filter(p=>p.display==='icon').length,15);
+  const drives=Object.entries(data.lines).map(([id,p])=>({id,...p})).filter(p=>p.mode==='secondary-route');
+  for(const {path} of drives)assert.deepEqual(path,[...path].reverse());
+  const sections=driveSections(drives);
   const shared=sections.filter(s=>s.routes.length===2);
   assert.ok(shared.length>0);
   assert.ok(sections.some(s=>s.routes.length===1));
@@ -68,7 +67,7 @@ test('Big Bend has 15 roadside stops, 29 hiking photos and two closed drives wit
 });
 
 test('shared drives group reversed and repeated segments away from the start',()=>{
-  const drive=(color,xs)=>({properties:{id:color,color},geometry:{coordinates:xs.map(x=>[x,0])}});
+  const drive=(color,xs)=>({id:color,color,path:xs.map(x=>[x,0])});
   const sections=driveSections([drive('red',[0,1,2,3,2,1,0]),drive('blue',[4,3,2,1,5])]);
   const common=sections.filter(s=>s.routes.length===2);
   assert.equal(common.length,1);
@@ -144,8 +143,7 @@ test('trail symbols get priority and share clearance with photo leaders at a jun
 });
 
 test('shared lanes preserve source order and separate IDs even with the same pigment',()=>{
-  const drives=[5,1].map(day=>({properties:{id:'day-'+day,color:cycle[0]},
-    geometry:{coordinates:[[1,2],[3,4]]}}));
+  const drives=[5,1].map(day=>({id:'day-'+day,color:cycle[0],path:[[1,2],[3,4]]}));
   assert.deepEqual(driveSections(drives)[0].routes.map(r=>r.id),['day-5','day-1']);
 });
 

@@ -23,11 +23,11 @@ try {
     const data=await loadProject(projectId);
     // Old chapter bookmarks now point at the corresponding static page.
     const chapter=new URLSearchParams(location.hash.slice(1)).get('chapter');
-    if(data.entries.has(chapter)){
+    if(chapter&&chapter!==projectId&&Object.hasOwn(data.pages,chapter)){
       location.replace(new URL(projectId+'/'+chapter+'/',document.baseURI));
     }else{
       renderProject(main,data);
-      document.title=`${data.project.title} · Baitlas`;
+      document.title=`${data.page.title} · Baitlas`;
       startAnalytics();
     }
   }else{

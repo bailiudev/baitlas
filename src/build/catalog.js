@@ -24,17 +24,17 @@ export function validateDirectory(config, projects) {
 
 // Reuse the shaded, unlabeled overview. Match the map's Mercator projection
 // so the park boundary and river stay aligned with the terrain at any size.
-export async function atlasThumbnail(map,features,base,overview){
-  const [west,south,east,north]=map.atlas.bounds;
+export async function atlasThumbnail(map,bounds,base,overview){
+  const [west,south,east,north]=map.terrain.bounds;
   const merc=lat=>Math.asinh(Math.tan(lat*Math.PI/180));
   const x=lon=>(lon-west)/(east-west);
   const y=lat=>(merc(north)-merc(lat))/(merc(north)-merc(south));
-  const [[left,bottom],[right,top]]=map.bounds;
+  const [[left,bottom],[right,top]]=bounds;
   const side=Math.min(1,Math.max(x(right)-x(left),y(bottom)-y(top))/.82);
   const start=center=>Math.max(0,Math.min(1-side,center-side/2))*1000;
   const view=[start((x(left)+x(right))/2),start((y(top)+y(bottom))/2),side*1000,side*1000];
   const xy=([lon,lat])=>Math.round(x(lon)*1000)+','+Math.round(y(lat)*1000);
-  const outlines=features.filter(f=>f.properties.kind==='region').map(f=>
+  const outlines=map.regions.map(f=>
     `<polygon points="${f.geometry.coordinates[0].map(xy).join(' ')}"/>`);
   const rivers=base.filter(f=>f.properties.kind==='river').map(f=>
     `<polyline points="${f.geometry.coordinates.map(xy).join(' ')}"/>`);

@@ -3,18 +3,21 @@ import {escapeHTML as h} from './project-loader.js';
 
 const svgNS = 'http://www.w3.org/2000/svg';
 const clamp = (value, low, high) => Math.min(Math.max(value, low), high);
-export function createMapLabels(container, map, getArea, onSelect, view) {
+export function createMapLabels(container, view, pages, getArea, onSelect, pageURL) {
+  const {map}=view;
   const leaders = document.createElementNS(svgNS, 'svg');
   leaders.setAttribute('aria-hidden', 'true');
   container.append(leaders);
-  let entries = [],days = [];
+  const entries=new Map();
+  const badges=[],routeLabels=[];
   let frame = 0;
 
   function place() {
     const area=getArea();
     const {points,routes,roads}=view.layoutInput();
-    for(const entry of entries){
-      const {button,title,period,point,id,coordinates:[lon,lat]}=entry;
+    for(const entry of routeLabels){
+      const {button,page:{id,label:point}}=entry;
+      const {text:title,subtitle:period,position:[lon,lat]}=point;
       const name=button.querySelector('strong'),subtitle=button.querySelector('span');
       const variants=[];
       function measure(text,detail){
@@ -24,17 +27,17 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
       }
       measure(title,!!period);
       if(period)measure(title,false);
-      if(point.label.short&&point.label.short!==title)measure(point.label.short,false);
+      if(point.short&&point.short!==title)measure(point.short,false);
       const {x,y}=map.latLngToContainerPoint([lat,lon]);
-      points.push({id,x,y,trail:true,variants,route:point.route,priority:point.priority});
+      points.push({id:'page:'+id,x,y,trail:true,variants,route:point.line,priority:point.priority});
     }
     const level=map.getZoom();
-    for(const {point,node} of days){
-      const {id,position:[lon,lat],priority,zoom,offset,tolerance,line}=point;
+    for(const {page:{id,label:point},button:node} of badges){
+      const {position:[lon,lat],priority,zoom,offset,tolerance,line}=point;
       if(level<(zoom?.min??0)||level>(zoom?.max??Infinity))continue;
       const {x,y}=map.latLngToContainerPoint([lat,lon]);
-      points.push({id,x,y,priority,route:line,offset,tolerance,
-        badge:{side:point.preferredSide,extended:point.focus,width:node.offsetWidth,height:node.offsetHeight}});
+      points.push({id:'page:'+id,x,y,priority,route:line,offset,tolerance,
+        badge:{side:point.side,extended:point.preset==='numbered',width:node.offsetWidth,height:node.offsetHeight}});
     }
     const pane=map.getContainer(),origin=pane.getBoundingClientRect();
     const names=pane.querySelectorAll('.atlas-label span');
@@ -86,8 +89,8 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
     const layout=layoutPoints({points,routes,roads,area,
       leader:parseFloat(getComputedStyle(pane).getPropertyValue('--map-leader'))||16});
     view.renderPhotos(layout);
-    for(const {point,node,leader} of days){
-      const {box,end}=layout.get(point.id)??{};
+    for(const {page:{id},button:node,line:leader} of badges){
+      const {box,end}=layout.get('page:'+id)??{};
       if(leader){
         leader.style.visibility=end?'':'hidden';
         if(end){
@@ -109,8 +112,8 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
       if(placed?.dx||placed?.dy)node.style.translate=`${placed.dx}px ${placed.dy}px`;
       if(placed?.text)node.textContent=placed.text;
     }
-    for(const {id,button,line,dot,hit} of entries){
-      const {anchor,box,variant,end}=layout.get(id)||{};
+    for(const {page:{id},button,line,dot,hit} of routeLabels){
+      const {anchor,box,variant,end}=layout.get('page:'+id)||{};
       button.style.visibility=box?'':'hidden';
       line.style.visibility=box?'':'hidden';
       hit.style.visibility=line.style.visibility;
@@ -142,7 +145,7 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
     highlighted=active?entry:null;
     highlighted?.button.classList.add('highlighted');
     highlighted?.line?.classList.add('highlighted');
-    view.highlightRoutes(highlighted?.features??[]);
+    view.highlightRoutes(highlighted?.page.lines??[]);
   }
   function clearHover(){
     highlight(highlighted,false);
@@ -159,7 +162,7 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
     entry.button.addEventListener('blur',()=>highlight(entry,false));
   }
   function trackHover({id,active}){
-    highlight(entries.find(entry=>entry.id===id)??days.find(day=>day.point.target===id),active);
+    highlight(entries.get(id),active);
   }
   map.on('trailhover',trackHover);
 
@@ -173,93 +176,23 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
 
   document.fonts.addEventListener('loadingdone',schedule);
   map.on('move zoom resize zoomend moveend', schedule);
+  for(const page of pages){
+    const route=page.label.preset==='route';
+    const entry=route?routeLabel(page):badge(page);
+    entries.set(page.id,entry);
+    (route?routeLabels:badges).push(entry);
+    bindHighlight(entry,route?[entry.button,entry.dot,entry.hit]:[entry.button]);
+    entry.button.addEventListener('click',()=>onSelect(page.id,{nativeLink:!route}));
+    container.append(entry.button);
+  }
+  schedule();
   return {
     clearHover,
-    set(items,dayLabels) {
-      clearHover();
-      leaders.replaceChildren();
-      container.replaceChildren(leaders);
-      days=dayLabels.map(point=>{
-        const node=document.createElement('a');
-        node.href=new URL(document.body.dataset.project+'/'+point.target+'/',document.baseURI);
-        node.title=point.title;
-        node.className='day-label';
-        node.style.visibility='hidden';
-        node.style.setProperty('--day-color',point.label.color);
-        if(point.number){
-          const number=document.createElement('span');
-          number.className='stage-number';
-          number.textContent=point.number;
-          node.append(number);
-        }
-        node.append(point.label.full);
-        if(point.focus&&point.period){
-          const period=document.createElement('small');
-          period.textContent=point.period;
-          node.append(period);
-        }
-        let leader;
-        if(point.focus){
-          leader=document.createElementNS(svgNS,'g');
-          leader.classList.add('badge-leader');
-          leader.style.color=point.label.color;
-          leader.style.visibility='hidden';
-          leader.append(document.createElementNS(svgNS,'path'),document.createElementNS(svgNS,'circle'));
-          leaders.append(leader);
-        }
-        const entry={point,node,leader,button:node,line:leader,features:point.features};
-        bindHighlight(entry,[node]);
-        container.append(node);
-        return entry;
-      });
-      entries = items.map(item => {
-        const {id, title, period, color} = item;
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'map-label-button';
-        button.style.visibility='hidden';
-        button.dataset.chapter = id;
-        button.innerHTML = `<strong>${h(title)}</strong>${period ? `<span>${h(period)}</span>` : ''}`;
-        button.addEventListener('click', () => onSelect(id));
-        container.append(button);
-        const line = document.createElementNS(svgNS, 'line');
-        button.classList.add('trail-label');
-        button.style.setProperty('--trail-color',item.point.label.color);
-        button.style.fontSize=item.point.label.size?item.point.label.size+'px':'var(--map-title)';
-        const dot=document.createElementNS(svgNS,'g');
-        dot.dataset.chapterAnchor=id;
-        if (color) {
-          const rgb = color.slice(1).match(/../g).map(value => parseInt(value, 16)).join(',');
-          for (const node of [button, line, dot]) node.style.setProperty('--marker-rgb', rgb);
-        }
-        leaders.append(line, dot);
-        const entry={...item,button,line,dot};
-        line.classList.add('map-leader','trail-leader');
-        const hit=document.createElementNS(svgNS,'polyline');
-        hit.classList.add('leader-hit');
-        line.before(hit);
-        entry.hit=hit;
-        const {connector}=item.point;
-        if(connector){
-          line.style.setProperty('--leader-color',connector.color);
-          line.style.setProperty('--leader-width',connector.width+'px');
-        }else if(connector===false){
-          hit.style.display=line.style.display='none';
-        }
-        // Keep the track endpoint tappable without painting a dot.
-        dot.classList.add('trail-anchor');
-        dot.innerHTML=`<rect x="-${trailRadius}" y="-${trailRadius}" width="${2*trailRadius}" height="${2*trailRadius}" fill="transparent"/>`;
-        for(const target of [dot,hit])target.addEventListener('click',()=>button.click());
-        bindHighlight(entry,[button,dot,hit]);
-        return entry;
-      });
-      schedule();
-    },
     place: schedule,
     missingBadges(){
-      if(!days.length)return 0;
+      if(!badges.length)return 0;
       place();
-      return days.filter(({node})=>node.style.visibility==='hidden').length;
+      return badges.filter(({button})=>button.style.visibility==='hidden').length;
     },
     destroy() {
       map.off('trailhover',trackHover);
@@ -268,4 +201,72 @@ export function createMapLabels(container, map, getArea, onSelect, view) {
       map.off('move zoom resize zoomend moveend', schedule);
     }
   };
+
+  function badge(page){
+    const point=page.label;
+    const node=document.createElement('a');
+    node.href=pageURL(page.id);
+    node.title=page.title;
+    node.className='day-label';
+    node.style.visibility='hidden';
+    node.style.setProperty('--day-color',point.color);
+    if(point.number){
+      const number=document.createElement('span');
+      number.className='stage-number';
+      number.textContent=point.number;
+      node.append(number);
+    }
+    node.append(point.text);
+    if(point.preset==='numbered'&&point.subtitle){
+      const period=document.createElement('small');
+      period.textContent=point.subtitle;
+      node.append(period);
+    }
+    let leader;
+    if(point.preset==='numbered'){
+      leader=document.createElementNS(svgNS,'g');
+      leader.classList.add('badge-leader');
+      leader.style.color=point.color;
+      leader.style.visibility='hidden';
+      leader.append(document.createElementNS(svgNS,'path'),document.createElementNS(svgNS,'circle'));
+      leaders.append(leader);
+    }
+    return {page,button:node,line:leader};
+  }
+
+  function routeLabel(page){
+    const {id,label:{text:title,subtitle:period,color,size,connector}}=page;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'map-label-button';
+    button.style.visibility='hidden';
+    button.dataset.chapter = id;
+    button.innerHTML = `<strong>${h(title)}</strong>${period ? `<span>${h(period)}</span>` : ''}`;
+    const line = document.createElementNS(svgNS, 'line');
+    button.classList.add('trail-label');
+    button.style.setProperty('--trail-color',color);
+    button.style.fontSize=size?size+'px':'var(--map-title)';
+    const dot=document.createElementNS(svgNS,'g');
+    dot.dataset.chapterAnchor=id;
+    if (color) {
+      const rgb = color.slice(1).match(/../g).map(value => parseInt(value, 16)).join(',');
+      for (const node of [button, line, dot]) node.style.setProperty('--marker-rgb', rgb);
+    }
+    leaders.append(line, dot);
+    line.classList.add('map-leader','trail-leader');
+    const hit=document.createElementNS(svgNS,'polyline');
+    hit.classList.add('leader-hit');
+    line.before(hit);
+    if(connector){
+      line.style.setProperty('--leader-color',connector.color);
+      line.style.setProperty('--leader-width',connector.width+'px');
+    }else if(connector===false){
+      hit.style.display=line.style.display='none';
+    }
+    // Keep the track endpoint tappable without painting a dot.
+    dot.classList.add('trail-anchor');
+    dot.innerHTML=`<rect x="-${trailRadius}" y="-${trailRadius}" width="${2*trailRadius}" height="${2*trailRadius}" fill="transparent"/>`;
+    for(const target of [dot,hit])target.addEventListener('click',()=>button.click());
+    return {page,button,line,dot,hit};
+  }
 }
