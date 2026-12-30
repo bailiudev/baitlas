@@ -14,34 +14,11 @@ presets:
     scope: overview
     offset: [0, -24]
     tolerance: 48
-  drive-label:
-    priority: 0
-    scope: overview
-    label: {color: interactiveLabel}
   marker:
     priority: 1
     scope: related-subpage
     icon: {size: 14, color: line}
     connector: {color: line, width: 1}
-    action: {type: card}
-  poi:
-    priority: 1
-    scope: overview
-    icon: {size: 14, color: line}
-    connector: {color: line, width: 1}
-    action: {type: card}
-  photo:
-    priority: 1
-    scope: related-subpage
-    icon: {symbol: camera, size: 14, color: line}
-    connector: {color: line, width: 1}
-    action: {type: card}
-  chapter:
-    priority: 0
-    scope: overview
-    action: {type: chapter}
-  place:
-    priority: 0
     action: {type: card}
   park:
     priority: 1

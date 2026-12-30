@@ -68,7 +68,7 @@ dist/                               Complete deployable site; built locally and 
     projects.json                   Shared project catalog
     directory.json                  Curated homepage rows
     projects/lewis_and_clark_expedition/
-      project.json                  Metadata, map config/features, timeline, cards, notes
+      project.json                  Metadata, map config/features, cards, notes
       thumbnail.svg                 Generated geographic card preview
       maps/basemap.geojson          Generated at build time
       images/portage_04.jpg
@@ -86,7 +86,7 @@ The build compiles both collections into the same browser format. Page lines are
 - Place `markers` on their owning page. Give each an ID, icon, title and WGS84 `position: [longitude, latitude]` or `position: {fraction: 0.35}` along a line. With multiple lines, supply the marker’s `line` ID. The label defaults to the first line unless you set `label.line`.
 - A marker owns its popup content. Use `body` for Markdown, `photo` for the JPEG stem, `alt` for an image description and `credit` for attribution. A timestamp, thumbnail, alt text or credit implies a same-ID photo by default. To reuse a card, set `action.target` instead of adding inline content.
 - Keep `lines` last. Each line has an `id`, a `preset` (`route` or `secondary-route`) and a single-line `path` of at least two coordinate pairs in travel order. Set `style.color` to a palette name or quoted hex. Record provenance in `source` with type `recorded`, `inferred` or `schematic`. Each optional `profile` sample corresponds to one vertex.
-- The overview’s `view` sets `framing`, optional `bounds`, `routeNote` and `photoMinZoom`. Set `selectedZoom` to override the default marker focus level, which follows `photoMinZoom` when present.
+- The overview’s `view` sets `framing`, optional `bounds` and `routeNote`. All pages support wheel zoom. Use a marker’s `zoom.min` and `zoom.max` to control its visibility.
 - Each project’s `map/map.yaml` defines `extent`, `zoom.min`, `zoom.max` and optional `note`, `sources`, `regionNote` and `legend`. The overview uses the full extent unless `view.bounds` specifies a smaller area.
 - Keep local Markdown image paths relative to the project root, e.g. `images/pacific_08.jpg`. Use `display: thumbnail` for a circular photo on the map. The default is `icon`. Supply a `thumb_` JPEG for thumbnails and timestamped photos. The build sanitizes Markdown, checks assets and generates 480px and 840px WebP previews with Sharp. Keep the originals in the project. The browser requests an original only when a reader opens the photo viewer.
 

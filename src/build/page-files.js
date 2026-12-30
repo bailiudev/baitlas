@@ -25,12 +25,7 @@ function pageDefaults(parent,defaults,id){
 export async function readPages(dir,load){
   const root=path.basename(dir);
   const files=new Set((await readdir(dir)).filter(f=>f.endsWith('.yaml')).map(f=>f.slice(0,-5)));
-  if(!files.has(root)&&files.has('project')){
-    const [{view,...project},{points},{lines},content,base]=await Promise.all(
-      ['project','points','lines','cards','base/config'].map(load));
-    return {project,map:{...base,...view},points,lines,content};
-  }
-  const cards=Object.create(null),subpages=[],anchors=[],markers=[],routes=[];
+  const cards=Object.create(null),children=[],anchors=[],markers=[],routes=[];
   const views=Object.create(null);
   function addCard(id,card){
     if(Object.hasOwn(cards,id))throw Error('Duplicate page or point card '+id);
@@ -88,7 +83,7 @@ export async function readPages(dir,load){
       if(visible(label,'label'))for(const ancestor of ancestors)ancestor.labels.push(id);
       anchors.push({...style,id:id+'_label',preset:preset==='route'?'subpage':'badge',line,label:{full:text,short,subtitle},action:{target:id}});
       const {body,title,...details}=info;
-      subpages.push({...meta,...details,storyTitle:title,id,lines:view.active,preferredSide:side,focus});
+      children.push({...meta,...details,storyTitle:title,id,lines:view.active,preferredSide:side,focus});
       addCard(id,body);
     }
     for(const line of lines){
@@ -100,7 +95,7 @@ export async function readPages(dir,load){
     routes.push({depth,lines,view,ancestors,mode});
     for(const child of pages)await visit(child,[...ancestors,view],settings);
     for(const point of points)addMarker(point,own,id);
-    if(!depth)return {...meta,id,subpages,notes:info.body,storyTitle:info.title};
+    if(!depth)return {...meta,id,notes:info.body,storyTitle:info.title};
   }
 
   const {notes,view={},storyTitle,...project}=await visit(root,[],{page:'none',marker:true,line:true,label:true});
@@ -116,14 +111,12 @@ export async function readPages(dir,load){
     }
   }
   const lines=routes.sort((a,b)=>b.depth-a.depth).flatMap(page=>page.lines);
-  checkFields(view,['bounds','framing','photoMinZoom','selectedZoom','routeNote'],root+' view');
+  checkFields(view,['bounds','framing','routeNote'],root+' view');
   const config=await load('map/map');
   checkFields(config,['extent','zoom','note','sources','regionNote','legend','preparation'],'map/map.yaml');
   checkFields(config.zoom,['min','max'],'map/map.yaml zoom');
   const {preparation,...settings}=config;
-  const {selectedZoom,...framing}=view;
-  const map={basemap:'atlas',...settings,bounds:settings.extent,...framing};
-  if(selectedZoom!==undefined)map.zoom.selected=selectedZoom;
+  const map={...settings,bounds:settings.extent,...view};
   if(storyTitle)map.storyTitle=storyTitle;
-  return {project,map,points:[...anchors,...markers],lines,content:{notes,cards},views};
+  return {project,pages:children,map,points:[...anchors,...markers],lines,content:{notes,cards},views};
 }

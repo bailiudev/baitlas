@@ -56,5 +56,4 @@ pages:
 view:
   framing: routes
   bounds: [[-125, 25], [-67, 52]]
-  photoMinZoom: 10
   routeNote: Approximate historical route

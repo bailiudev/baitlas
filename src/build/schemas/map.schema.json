@@ -1,32 +1,19 @@
 {
   "type":"object", "additionalProperties":false,
-  "required":["basemap","bounds","extent"],
-  "if":{"properties":{"basemap":{"const":"atlas"}}},
-  "else":{"required":["style"]},
+  "required":["zoom","bounds","extent"],
   "properties":{
-    "basemap":{"anyOf":[{"const":"natural-earth"},{"const":"atlas"},{"type":"string","pattern":"^base/[a-zA-Z0-9_-]+\\.geojson$"}]},
-    "tileLayer":{"type":"object","additionalProperties":false,"required":["url","attribution"],"properties":{"url":{"type":"string","const":"https://tile.openstreetmap.org/{z}/{x}/{y}.png"},"attribution":{"type":"object","additionalProperties":false,"required":["title","url"],"properties":{"title":{"type":"string","minLength":1},"url":{"type":"string","pattern":"^https://"}}}}},
-    "zoom":{"type":"object","additionalProperties":false,"required":["min","max"],"properties":{"min":{"type":"number","minimum":0,"maximum":18},"max":{"type":"number","minimum":0,"maximum":18},"selected":{"type":"number","minimum":0,"maximum":18}}},
-    "framing":{"enum":["bounds","routes"]},"numberedLabels":{"type":"boolean"},
-    "photoMinZoom":{"type":"number","minimum":0,"maximum":18},
+    "zoom":{"type":"object","additionalProperties":false,"required":["min","max"],"properties":{"min":{"type":"number","minimum":0,"maximum":18},"max":{"type":"number","minimum":0,"maximum":18}}},
+    "framing":{"enum":["bounds","routes"]},
     "note":{"type":"string"},
     "sources":{"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["title","url"],"properties":{
       "title":{"type":"string","minLength":1},"url":{"type":"string","pattern":"^https://"},
       "layer":{"type":"string","minLength":1},"label":{"type":"string","minLength":1},
       "license":{"type":"string","minLength":1},"notice":{"type":"string","minLength":1}
     }}},
-    "style":{"type":"object","additionalProperties":false,"required":["ocean","land","lakes","rivers"],"properties":{
-      "ocean":{"$ref":"#/definitions/color"},
-      "land":{"$ref":"#/definitions/pathStyle"},
-      "lakes":{"$ref":"#/definitions/pathStyle"},
-      "rivers":{"$ref":"#/definitions/pathStyle"}
-    }},
-    "attribution":{"type":"object","additionalProperties":false,"required":["title","url"],"properties":{"title":{"type":"string"},"url":{"type":"string","pattern":"^https://"},"note":{"type":"string"}}},
     "storyTitle":{"type":"string","minLength":1},
-    "subpages":{"type":"boolean"},
     "chapters":{"type":"array","minItems":1,"items":{
       "type":"object","additionalProperties":false,
-      "required":["id","title","anchor","features","places"],
+      "required":["id","title","anchor","features","places","card"],
       "properties":{
         "id":{"type":"string","pattern":"^[a-z0-9_-]+$"},
         "title":{"type":"string","minLength":1},
@@ -35,21 +22,14 @@
         "card":{"type":"string","pattern":"^[a-z0-9_-]+$"},"priority":{"enum":[0,1,2]},"date":{"type":"string"},"trailStats":{"type":"string","minLength":1},
         "anchor":{"$ref":"#/definitions/pair"},
         "features":{"type":"array","minItems":1,"uniqueItems":true,"items":{"type":"string"}},
-        "places":{"type":"array","uniqueItems":true,"items":{"type":"string"}},
-        "summary":{"type":"string","minLength":1},
-        "regionalPhotos":{"type":"boolean"}
+        "places":{"type":"array","minItems":1,"maxItems":1,"items":{"type":"string"}},
+        "summary":{"type":"string","minLength":1}
       }
     }},
     "routeNote":{"type":"string"},"regionNote":{"type":"string"},
     "bounds":{"$ref":"#/definitions/bounds"},"extent":{"$ref":"#/definitions/bounds"}
   },
   "definitions":{
-    "color":{"type":"string","pattern":"^#[0-9a-fA-F]{6}$"},
-    "pathStyle":{"type":"object","additionalProperties":false,"required":["color","weight"],"properties":{
-      "color":{"$ref":"#/definitions/color"},"fillColor":{"$ref":"#/definitions/color"},
-      "weight":{"type":"number","minimum":0},"opacity":{"type":"number","minimum":0,"maximum":1},
-      "fillOpacity":{"type":"number","minimum":0,"maximum":1}
-    }},
     "pair":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"number"}},
     "bounds":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"number"}}}
   }

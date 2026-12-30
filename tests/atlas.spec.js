@@ -173,6 +173,9 @@ test('legacy home links reach the new project routes while retired paths return 
   await expect(page).toHaveURL(`${lewis}#event=leave-clatsop`);
   await page.goto('/#lewis_and_clark_expedition/leave-clatsop');
   await expect(page).toHaveURL(`${lewis}#event=leave-clatsop`);
+  await page.goto(bigBend+'#chapter=emory_peak');
+  await expect(page).toHaveURL(bigBend+'emory_peak/');
+  await expect(page.locator('.trail-profile')).toBeVisible();
   await page.goto('/?page=hike');
   await expect(page).toHaveURL('/');
   await expect(page.locator('.directory-card')).toHaveCount(2);

@@ -21,9 +21,15 @@ try {
   }else if(page==='project'&&projectId){
     enablePhotos(main);
     const data=await loadProject(projectId);
-    renderProject(main,data);
-    document.title=`${data.project.title} · Baitlas`;
-    startAnalytics();
+    // Old chapter bookmarks now point at the corresponding static page.
+    const chapter=new URLSearchParams(location.hash.slice(1)).get('chapter');
+    if(data.entries.has(chapter)){
+      location.replace(new URL(projectId+'/'+chapter+'/',document.baseURI));
+    }else{
+      renderProject(main,data);
+      document.title=`${data.project.title} · Baitlas`;
+      startAnalytics();
+    }
   }else{
     const catalog=await fetchData('resources/projects.json');
     const legacyPage=params.get('page');

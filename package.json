@@ -14,8 +14,6 @@
   },
   "engines": {"node": ">=20"},
   "dependencies": {
-    "@turf/bbox-clip": "7.2.0",
-    "@turf/simplify": "7.2.0",
     "ajv": "8.17.1",
     "dom-serializer": "2.0.0",
     "htmlparser2": "8.0.2",

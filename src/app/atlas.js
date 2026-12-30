@@ -173,7 +173,7 @@ export function addAtlas(map,data,renderer){
     homelands.setStyle({weight:weights.homeland});
   }
   function draw(){
-    if(!data.page?.detail)relief();
+    if(!data.page.detail)relief();
     updateTerrain();
     const zoom=map.getZoom();
     linework.context.setStyle({color:colors.road,weight:zoom < 11 ? .65:1.3,opacity:zoom < 11 ? 0:.32});
@@ -201,7 +201,7 @@ export function addAtlas(map,data,renderer){
     });
   }
   // The placeholder zoom on trail pages would request an unused overview.
-  if(data.page?.detail){
+  if(data.page.detail){
     let reliefFrame;
     function scheduleRelief(){
       cancelAnimationFrame(reliefFrame);

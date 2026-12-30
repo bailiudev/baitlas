@@ -1,5 +1,4 @@
 import sharp from 'sharp';
-import {simplify} from '@turf/simplify';
 import {coordinate} from './validate.js';
 
 export function validateDirectory(config, projects) {
@@ -21,29 +20,6 @@ export function validateDirectory(config, projects) {
     keys.add(collection.id);checkIds(collection.projects,`Collection ${collection.id}`);
   }
   return config;
-}
-
-// Fit geographic features into a square without stretching the region.
-export function mapThumbnail(map,features,base=[]) {
-  const [[west,south],[east,north]]=map.bounds;
-  const aspect=Math.cos((north+south)*Math.PI/360);
-  const scale=88/Math.max((east-west)*aspect,north-south);
-  const xy=([lon,lat])=>[(50+(lon-(east+west)/2)*scale*aspect).toFixed(1),
-    (50-(lat-(north+south)/2)*scale).toFixed(1)].join(',');
-  const safe=color=>/^#[a-f0-9]{6}$/i.test(color)?color:'#385e59';
-  function shape({geometry}){
-    const rings=geometry.type==='MultiPolygon'?geometry.coordinates.flat():geometry.coordinates;
-    // Simplify as lines so tiny islands can collapse without preserving a polygon.
-    return rings.map(ring=>{
-      const line=simplify({type:'LineString',coordinates:ring},{tolerance:.45/scale});
-      return line.coordinates.length<4?'':'M'+line.coordinates.map(xy).join(' ')+'Z';
-    }).join('');
-  }
-  const regions=features.filter(f=>f.properties.kind==='region');
-  const land=base.filter(f=>f.properties.kind==='land').map(shape).join('');
-  const layers=(land?`<rect width="100" height="100" fill="#bcd2d8"/><path d="${land}" fill="#e6dfbe" fill-rule="evenodd"/>`:'')
-    +regions.map(f=>`<path d="${shape(f)}" fill="${safe(f.properties.color)}" opacity=".4"/>`).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#f7f5ee"/>${layers}</svg>`;
 }
 
 // Reuse the shaded, unlabeled overview. Match the map's Mercator projection

@@ -1,10 +1,5 @@
 import {escapeHTML as h} from '../app/escape.js';
-
-import {toolbarIcon,closeIcon} from '../app/toolbar-icon.js';
-
-function reading(notes){
-  return `<nav class="notes-toc" aria-label="Article sections"><p class="eyebrow">IN THIS ARTICLE</p><ol></ol></nav><div class="notes-reading"><article class="prose notes-copy">${notes}</article></div>`;
-}
+import {toolbarIcon} from '../app/toolbar-icon.js';
 
 export function projectPage({project,map,notes,cards},trail){
   const title=trail?.title??project.title;
@@ -25,18 +20,13 @@ export function projectPage({project,map,notes,cards},trail){
         <a class="story-overview" href="${project.id+'/'}" aria-label="Back to overview" title="Back to overview" hidden>${toolbarIcon('M17 10H3m6-6-6 6 6 6')}</a>
         <h1 id="note-title" class="note-title"${trail?.number?` data-stage="${trail.number}"`:""}>${h(storyTitle)}</h1>
         <div>
-          <button type="button" class="note-close" data-close-card aria-label="Close place card" hidden>${closeIcon}</button>
           <button type="button" class="note-expand" aria-controls="story-content" aria-label="Expand story">${toolbarIcon('M4 10h12M10 4v12')}</button>
           <button type="button" class="note-collapse" aria-controls="story-content" aria-label="Hide story">${toolbarIcon('M4 10h12')}</button>
         </div>
       </div>
       <div id="story-content" class="note-content">
-        <article class="chapter-note prose" hidden><p class="chapter-period"></p><h2></h2><p class="chapter-summary"></p></article>
-        <div class="chapter-events" hidden></div>
-        <section class="story-place" aria-label="Selected place" tabindex="-1" hidden></section>
-        <div class="project-note${map.subpages?' trip-note prose':''}">${map.subpages?notes:reading(notes)}</div>
+        <div class="project-note trip-note prose">${notes}</div>
       </div>
     </section>
-    <span class="map-selection-status" role="status"></span>
   </section>`;
 }

@@ -72,7 +72,7 @@ export function compilePoint(raw,lines){
   if(typeof item.icon==='string')item.icon={symbol:item.icon};
   const p=resolve(pointStyles,item);
   const line=lines.get(p.line);
-  if((p.line||['subpage','badge','chapter','marker','photo','poi','drive-label'].includes(p.preset))&&!line)throw Error('Unknown line for '+p.id);
+  if((p.line||['subpage','badge','marker'].includes(p.preset))&&!line)throw Error('Unknown line for '+p.id);
   if(p.preset==='badge'){
     if(!p.label?.full||p.scope!=='overview'||p.action?.type!=='subpage'||!p.action.target||p.icon||
        !Array.isArray(p.offset)||p.offset.length!==2||!p.offset.every(Number.isFinite)||
@@ -127,21 +127,15 @@ function creditedPhoto(image,credit){
 export async function readProject(dir){
   const load=name=>read(path.join(dir,name+'.yaml'));
   const files=await readPages(dir,load);
-  const {project:{chapters,subpages,...project},map:config,points:rawPoints,lines:rawLines,content,views}=files;
-  if(!object(config)||!Array.isArray(rawPoints)||!Array.isArray(rawLines))throw Error('Invalid map data in '+dir);
-  if(!object(content.cards)||typeof content.notes!=='string'||Object.keys(content).some(k=>!['cards','notes','events'].includes(k)))throw Error('Invalid cards in '+dir);
+  const {project,pages,map:config,points:rawPoints,lines:rawLines,content,views}=files;
   const {legend=[],...map}=config;
-  const {regions,places,basemap}=map.basemap==='atlas'?await readGeography(dir):
-    {regions:(await json(path.join(dir,'base/regions.geojson'))).features};
-  if(subpages&&chapters)throw Error('Choose chapters or subpages');
-  if(subpages)map.subpages=true;
-  const pages=subpages??chapters??[];
-  if(!Array.isArray(pages)||pages.some(p=>!Array.isArray(p.lines)||!p.lines.length))throw Error('Each page needs a lines list');
+  const {regions,places,basemap}=await readGeography(dir);
+  if(pages.some(p=>!p.lines.length))throw Error('Each page needs a lines list');
   const pageIds=new Set();
   for(const page of pages){
-    if(typeof page.id!=='string'||!/^[a-z0-9_-]+$/.test(page.id)||pageIds.has(page.id)||page.id==='overview')throw Error('Invalid or duplicate page '+page.id);
+    if(page.id==='overview')throw Error('Reserved page id '+page.id);
     if(new Set(page.lines).size!==page.lines.length)throw Error('Duplicate line on page '+page.id);
-    for(const key of ['title','subtitle','period','date','card']){
+    for(const key of ['title','period','date']){
       if(page[key]!==undefined&&(typeof page[key]!=='string'||!page[key].trim()))throw Error('Invalid '+key+' on page '+page.id);
     }
     pageIds.add(page.id);
@@ -150,7 +144,7 @@ export async function readProject(dir){
   for(const {id,aliases=[]} of pages){
     if(!Array.isArray(aliases))throw Error('Invalid aliases for '+id);
     for(const alias of aliases){
-      if(!subpages||typeof alias!=='string'||!/^[a-z0-9_-]+$/.test(alias)||alias==='overview'||pageIds.has(alias)||redirects.has(alias))
+      if(typeof alias!=='string'||!/^[a-z0-9_-]+$/.test(alias)||alias==='overview'||pageIds.has(alias)||redirects.has(alias))
         throw Error('Invalid subpage alias '+alias);
       redirects.set(alias,id);
     }
@@ -189,18 +183,15 @@ export async function readProject(dir){
     profiles.set(id,profile);
   }
   const areas=regions.map(f=>({...f,properties:{...f.properties,kind:'region'}}));
-  const colors=map.basemap==='atlas'?Object.fromEntries(Object.keys(palette.roles).map(key=>[key,color(key)])):null;
-  if(colors)for(const area of areas)area.properties.color=colors.boundary;
+  const colors=Object.fromEntries(Object.keys(palette.roles).map(key=>[key,color(key)]));
+  for(const area of areas)area.properties.color=colors.boundary;
   const lines=new Map(routes.map(f=>[f.properties.id,f]));
   const scopes=new Set(['all','overview',...pages.map(c=>c.id)]);
   for(const {properties:r} of routes){
     if(![r.scope].flat().every(s=>scopes.has(s)))throw Error('Unknown line scope for '+r.id);
   }
   const points=rawPoints.map(p=>compilePoint(p,lines));
-  if(colors){
-    if(points.some(p=>!p.action&&p.preset!=='badge'))throw Error('Move geographic labels to map/geography.geojson');
-    points.push(...places.map(compilePlace));
-  }
+  points.push(...places.map(compilePlace));
   const ids=new Set([...lines.keys(),...areas.map(f=>f.properties.id)]);
   const labels=[],dayLabels=[],features=[],anchors=new Map();
   for(const p of points){
@@ -209,23 +200,20 @@ export async function readProject(dir){
         (s==='related-subpage'&&pages.some(c=>c.lines.includes(line)))))throw Error('Unknown scope for '+id);
     if(typeof id!=='string'||!/^[a-z0-9_-]+$/.test(id)||ids.has(id))throw Error('Invalid or duplicate point '+id);
     ids.add(id);
-    if(action?.type==='subpage'||action?.type==='chapter'){
-      if(action.type!==(subpages?'subpage':'chapter')||!pages.some(c=>c.id===action.target&&c.lines.includes(line))||anchors.has(action.target))throw Error('Invalid chapter target for '+id);
+    if(action?.type==='subpage'){
+      if(!pages.some(c=>c.id===action.target&&c.lines.includes(line))||anchors.has(action.target))throw Error('Invalid chapter target for '+id);
       anchors.set(action.target,p);
       if(preset==='badge'){
-        if(!colors)throw Error('Badge requires atlas '+id);
         dayLabels.push({id,position,priority,scope,line,zoom,label,offset:p.offset,tolerance:p.tolerance,target:action.target});
         continue;
       }
-      if(preset==='chapter')continue;
     }
     const geometry={type:'Point',coordinates:position};
     const common={id,priority,scope,zoom};
     if(!action){
       if(!label?.full)throw Error('Missing map label '+id);
-      if(colors)labels.push({...common,point:position,text:label.full,elevationFt:p.elevationFt,short:label.short,kind:preset,angle:label.rotation,
+      labels.push({...common,point:position,text:label.full,elevationFt:p.elevationFt,short:label.short,kind:preset,angle:label.rotation,
         curve:label.curve,compact:label.compact,tolerance:p.tolerance,placement:p.placement,color:label.color,size:label.size,icon,...zoom});
-      else features.push({type:'Feature',properties:{...common,kind:'label',text:label.full,style:preset},geometry});
       continue;
     }
     const card=action.type==='card'?(action.target??id):undefined;
@@ -233,24 +221,24 @@ export async function readProject(dir){
     const title=p.title??label?.full;
     if(!title||!['card','subpage'].includes(action.type))throw Error('Invalid marker '+id);
     const properties={...common,kind:'marker',title,card,category:p.category,period:p.period,location_note:p.location_note,icon,connector,label};
-    if(p.display==='thumbnail'||preset==='photo')properties.trail=line;
+    if(p.display==='thumbnail')properties.trail=line;
     else if(line)properties.route=line;
     if(preset==='subpage')properties.subpage=action.target;
-    if(preset==='photo'||preset==='poi'||preset==='marker'){
+    if(preset==='marker'){
       const image=photos.get(card);
-      if((!image&&(p.display==='thumbnail'||preset!=='marker'))||!icon?.symbol)throw Error('Missing photo or icon for '+id);
+      if((!image&&p.display==='thumbnail')||!icon?.symbol)throw Error('Missing photo or icon for '+id);
       if(p.capturedAt!==undefined){
         if(typeof p.capturedAt!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(p.capturedAt)||!Number.isFinite(Date.parse(p.capturedAt)))
           throw Error('Invalid photo timestamp for '+id);
         properties.capturedAt=p.capturedAt;
       }
-      const thumbnail=p.display==='thumbnail'||preset==='photo';
+      const thumbnail=p.display==='thumbnail';
       properties.photo=true;
       properties.image=image;
       properties.display=thumbnail?'thumbnail':'icon';
       properties.category=thumbnail?'Trail photograph':icon.symbol[0].toUpperCase()+icon.symbol.slice(1);
       // Timestamped stops also use small previews in the grouped popup.
-      if(image&&(thumbnail||p.capturedAt||preset==='poi'))properties.thumbnail=image.replace('images/','images/thumb_');
+      if(image&&(thumbnail||p.capturedAt))properties.thumbnail=image.replace('images/','images/thumb_');
       else properties.symbolOnly=true;
     }
     features.push({type:'Feature',properties,geometry});
@@ -261,42 +249,34 @@ export async function readProject(dir){
     const p=anchors.get(page.id);
     if(!p?.label?.full||!page.lines.every(id=>lines.has(id)))throw Error('Missing page label or line for '+page.id);
     const {id,storyTitle,summary,date}=page;
-    const card=subpages?(page.card??id):undefined;
-    if(subpages&&!cards[card])throw Error('Missing page card '+card);
-    if(page.regions?.some(region=>!areas.some(f=>f.properties.id===region)))throw Error('Unknown region in '+id);
+    const card=id;
     if(date&&(!/^\d{4}-\d\d-\d\d$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date))throw Error('Invalid date for '+id);
-    const title=page.title??p.label.full;
+    const title=page.title;
     const period=page.period??(date?new Date(date).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}):p.label.subtitle);
-    const subtitle=page.subtitle??p.label.subtitle;
-    const profile=views?page.profile:profiles.has(page.lines[0]);
-    if(subpages&&profile&&(!date||!subtitle?.includes(' · ')))throw Error('Profile needs date and distance · gain for '+id);
+    const subtitle=p.label.subtitle;
+    if(page.profile&&(!date||!subtitle?.includes(' · ')))throw Error('Profile needs date and distance · gain for '+id);
     if(p.preset==='badge'){
       const badge=dayLabels.find(b=>b.target===id);
-      if(page.preferredSide!==undefined){
-        if(!page.focus||!['north','south'].includes(page.preferredSide))throw Error('Invalid preferredSide for '+id);
-        badge.preferredSide=page.preferredSide;
-      }
-      if(page.focus||map.numberedLabels)badge.number=++stage;
+      if(page.preferredSide!==undefined)badge.preferredSide=page.preferredSide;
+      if(page.focus)badge.number=++stage;
       Object.assign(badge,{title,storyTitle,card,period,date,trailStats:subtitle,features:page.lines,focus:page.focus===true});
       continue;
     }
     detailPages.push({id,title,anchor:p.position,priority:p.priority,
       ...(summary&&{summary}),...(storyTitle&&{storyTitle}),...(date&&{date}),
-      ...(period&&{period}),...(card&&{card}),
-      ...(subpages&&subtitle&&{trailStats:subtitle}),
-      features:[...page.lines,...(page.regions??[])],places:subpages?[p.id]:page.places});
+      ...(period&&{period}),card,
+      ...(subtitle&&{trailStats:subtitle}),
+      features:page.lines,places:[p.id]});
   }
   if(detailPages.length)map.chapters=detailPages;
   // Context lines never expand the initial camera. On detail pages include
   // the actual stops as well, even when the historical route is approximate.
-  if(views){
-    const locations=new Map(features.map(f=>[f.properties.id,f.geometry.coordinates]));
-    for(const view of Object.values(views)){
-      if(!view.parent)continue;
-      const coords=view.active.flatMap(id=>lines.get(id).geometry.coordinates);
-      if(view.detail)for(const id of view.markers)coords.push(locations.get(id));
-      view.bounds=[Math.min,Math.max].map(limit=>[0,1].map(axis=>coords.reduce((v,p)=>limit(v,p[axis]),coords[0][axis])));
-    }
+  const locations=new Map(features.map(f=>[f.properties.id,f.geometry.coordinates]));
+  for(const view of Object.values(views)){
+    if(!view.parent)continue;
+    const coords=view.active.flatMap(id=>lines.get(id).geometry.coordinates);
+    if(view.detail)for(const id of view.markers)coords.push(locations.get(id));
+    view.bounds=[Math.min,Math.max].map(limit=>[0,1].map(axis=>coords.reduce((v,p)=>limit(v,p[axis]),coords[0][axis])));
   }
   // Standalone story images share their event card's attribution.
   const notes=markdown(content.notes,project.id).replace(/<p>(<img src="([^"]+)"[^>]*>)<\/p>/g,(original,image,src)=>{
@@ -305,6 +285,5 @@ export async function readProject(dir){
     return creditedPhoto(image,credit);
   });
   const sharedRoad={gap:lineStyles.shared.gap,gapColor:color(lineStyles.shared.gapColor)};
-  return {project,map,views,legend,basemap,redirects,labels,dayLabels,profiles,colors,sharedRoad,features:[...features,...routes,...areas],cards,
-    notes,timeline:{events:content.events??[]}};
+  return {project,map,views,legend,basemap,redirects,labels,dayLabels,profiles,colors,sharedRoad,features:[...features,...routes,...areas],cards,notes};
 }
