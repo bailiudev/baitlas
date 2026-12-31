@@ -948,7 +948,7 @@ test('hiking map loads local typefaces and separates geographic and trip labels'
   expect(loaded).toEqual(expect.arrayContaining(['Source Serif 4 400','Inter 600','Inter 400']));
 });
 
-test('hiking Back clears trail and marker ink until the next interaction',async({page,isMobile})=>{
+test('hiking Back clears trail and marker highlights until the next interaction',async({page,isMobile})=>{
   await openCanvas(page,bigBend);
   const trail=page.locator('.page-label.route[data-page-id="lost_mine"]');
   const marker=page.locator('.map-marker[aria-label="Open Maverick Junction"]');
@@ -965,7 +965,8 @@ test('hiking Back clears trail and marker ink until the next interaction',async(
   await expect(marker.locator('path')).toHaveCSS('fill',day);
   if(!isMobile){
     await trail.hover();
-    await expect(trail.locator('strong')).toHaveCSS('color',ink);
+    await expect(trail.locator('strong')).toHaveCSS('color',day);
+    await expect(trail.locator('strong')).toHaveCSS('-webkit-text-stroke-width','4px');
     await page.mouse.move(0,0);
   }
   await activate(marker);
@@ -977,7 +978,7 @@ test('hiking Back clears trail and marker ink until the next interaction',async(
   await expect(page.locator('.trip-note')).toBeVisible();
 });
 
-test('hiking leaders, icons and trail text share hover ink without changing geometry',async({page})=>{
+test('trail labels keep route colors while markers use hover ink without changing geometry',async({page})=>{
   await openCanvas(page,bigBend);
   const trail=page.locator('.page-label.route[data-page-id="lost_mine"]');
   const marker=page.locator('.map-marker[aria-label="Open Maverick Junction"]');
@@ -990,14 +991,15 @@ test('hiking leaders, icons and trail text share hover ink without changing geom
   const before=await trail.boundingBox();
   for(const target of [trail,page.locator('.map-labels .leader-hit').nth(1)]){
     await target.hover();
-    await expect(trail.locator('strong')).toHaveCSS('color',ink);
-    await expect(trail.locator('span')).toHaveCSS('color',ink);
+    await expect(trail.locator('strong')).toHaveCSS('color',day);
+    await expect(trail.locator('strong')).toHaveCSS('-webkit-text-stroke-width','4px');
+    await expect(trail.locator('span')).toHaveCSS('color',day);
     await expect(trail).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
-    await expect(line).toHaveCSS('stroke',ink);
-    await expect(line).toHaveCSS('stroke-width','1px');
+    await expect(line).toHaveCSS('stroke',day);
+    await expect(line).toHaveCSS('stroke-width','2px');
     expect(await trail.boundingBox()).toEqual(before);
     await page.mouse.move(0,0);
-    await expect(line).toHaveCSS('stroke',day);
+    await expect(line).toHaveCSS('stroke-width','1px');
   }
   // Axis-aligned SVG leaders have a zero-width or zero-height bounding box.
   // Move over the actual stroke, beyond the icon, even in those layouts.
@@ -1026,12 +1028,14 @@ test('day labels use route colors, follow the overview and leave trail pages cle
   await expect(labels.first()).toHaveCSS('background-color','rgb(191, 129, 114)');
   await expect(labels.last()).toHaveCSS('background-color','rgb(114, 145, 170)');
   await labels.first().hover();
-  await expect(labels.first()).toHaveCSS('background-color','rgb(53, 75, 64)');
-  await expect(labels.first()).toHaveCSS('outline-style','none');
+  await expect(labels.first()).toHaveCSS('background-color','rgb(191, 129, 114)');
+  await expect(labels.first()).toHaveCSS('box-shadow',/1.5px/);
   await page.mouse.down();
-  await expect(labels.first()).toHaveCSS('background-color','rgb(53, 75, 64)');
+  await expect(labels.first()).toHaveCSS('background-color','rgb(191, 129, 114)');
+  await expect(labels.first()).toHaveCSS('box-shadow',/1.5px/);
   await page.mouse.move(1,1);
   await page.mouse.up();
+  await expect(labels.first()).toHaveCSS('box-shadow','none');
   await expect(labels.first()).toHaveCSS('background-color','rgb(191, 129, 114)');
   for(const [name,value] of Object.entries({
     color:'rgb(255, 255, 255)','font-weight':'600','line-height':'15px',
@@ -1509,6 +1513,7 @@ test('one dated badge selects the three return routes and keeps old stage links 
     await badge.hover();
     await expect(page.locator('.badge-leader.highlighted')).toHaveCount(1);
     await expect(badge).toHaveClass(/highlighted/);
+    await expect(badge).toHaveCSS('box-shadow',/1.5px/);
   }
   await badge.click();
   await expect(page).toHaveURL(lewis+'divided_return/');
@@ -1526,11 +1531,12 @@ test('Big Bend labels emphasize their routes and restore the other day on exit',
     const stroke=CanvasRenderingContext2D.prototype.stroke;
     window.routeInk={};
     CanvasRenderingContext2D.prototype.stroke=function(...args){
-      window.routeInk[this.strokeStyle]=this.globalAlpha;
+      window.routeInk[this.strokeStyle]={opacity:this.globalAlpha,width:this.lineWidth};
       return stroke.apply(this,args);
     };
   });
-  const blue=()=>page.evaluate(()=>window.routeInk['#7291aa']);
+  const blue=()=>page.evaluate(()=>window.routeInk['#7291aa']?.opacity);
+  const redWidth=()=>page.evaluate(()=>window.routeInk['#bf8172']?.width);
   const day=page.locator('.page-label:is(.badge,.numbered)').first();
   const trail=page.locator('[data-page-id="emory_peak"]');
   await day.hover();
@@ -1538,11 +1544,14 @@ test('Big Bend labels emphasize their routes and restore the other day on exit',
   await expect.poll(blue).toBeCloseTo(.45);
   await page.mouse.move(0,0);
   await expect.poll(blue).toBe(1);
+  const normal=await redWidth();
   await trail.focus();
   await expect.poll(blue).toBeCloseTo(.45);
-  await expect.poll(()=>page.evaluate(()=>window.routeInk['#354b40'])).toBe(1);
+  await expect.poll(redWidth).toBeGreaterThan(normal);
+  expect(await page.evaluate(()=>window.routeInk['#354b40'])).toBeUndefined();
   await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
   await expect.poll(blue).toBe(1);
+  await expect.poll(redWidth).toBe(normal);
   await expect(trail).not.toHaveClass(/highlighted/);
 });
 

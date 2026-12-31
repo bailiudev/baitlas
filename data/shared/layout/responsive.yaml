@@ -45,7 +45,6 @@ content:
     drive: [2.2, 2.6, 3]         # Per day, including each lane of a shared road
     outline: [0.6, 0.7, 0.8]     # Outer white casing on EACH side
     gap: [0.6, 0.7, 0.8]         # Single white separator between adjacent lanes
-    hoverOutline: [1.3, 1.5, 1.7] # Replaces outline on each side of a hovered hike
 
 # Regional overview stroke widths in CSS pixels.
 regional:

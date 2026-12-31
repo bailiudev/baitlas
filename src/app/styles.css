@@ -213,8 +213,8 @@ body[data-page="home"] main{max-width:none;padding:0}
 .page-label:has(small)::before{content:"";position:absolute;inset:-4px -1px}
 .map-labels .badge-leader path{stroke:currentColor;stroke-width:1;opacity:.8}
 .map-labels .badge-leader circle{fill:currentColor;r:2.5;stroke:white;stroke-width:1}
-.map-labels .badge-leader.highlighted path{stroke-width:2;opacity:1}
-.map-labels .page-label:is(.badge,.numbered).highlighted{background:var(--label-color);box-shadow:0 0 0 1.5px white}
+.map-labels .badge-leader.highlighted path,.map-labels .trail-leader.highlighted{stroke-width:2;opacity:1}
+.page-label:is(.badge,.numbered).highlighted{box-shadow:0 0 0 1.5px white}
 .atlas-label.territory.sized span[data-priority="1"]{font-size:var(--label-size);letter-spacing:.09em;--label-gap:.4;opacity:.84}
 @media(max-width:679px){
   .page-label:has(small){font-size:10px;line-height:12px}
@@ -234,7 +234,6 @@ body[data-page="home"] main{max-width:none;padding:0}
   .page-label.numbered .stage-number{left:4px;width:11px;height:11px;font-size:9px;line-height:11px}
 }
 .event-count{position:absolute;top:-6px;right:-6px;color:white;font:600 10px/14px Inter,sans-serif;text-align:center;min-width:14px;border:1px solid white;border-radius:50%}
-.map-labels .page-label.badge:is(.pointer-hover :hover,:active,:focus-visible,.highlighted){background:var(--atlas-interactiveHover);outline:none}
 .trail-anchor{pointer-events:visibleFill;cursor:pointer}
 .map-marker:is(.pointer-hover :hover,:focus-visible,.selected) svg{color:var(--atlas-interactiveHover,var(--canvas-ink))}
 /* Separate pointer tolerance from the painted one-pixel line. */
@@ -242,7 +241,7 @@ body[data-page="home"] main{max-width:none;padding:0}
 .map-labels .map-leader,.map-marker .map-leader{
   stroke:var(--leader-color,currentColor);stroke-width:var(--leader-width,1px);pointer-events:none
 }
-.map-labels .map-leader.highlighted,.map-marker:is(.pointer-hover :hover,:focus-visible,.selected) .map-leader{
+.map-marker:is(.pointer-hover :hover,:focus-visible,.selected) .map-leader{
   stroke:var(--atlas-interactiveHover,var(--canvas-ink))
 }
 .page-label.route{
@@ -256,10 +255,7 @@ body[data-page="home"] main{max-width:none;padding:0}
   color:inherit;paint-order:stroke fill;-webkit-text-stroke:2px var(--atlas-routeCasing)
 }
 .page-label.route span{margin-top:2px;font-size:var(--map-stats);font-weight:400;-webkit-text-stroke-width:1.5px}
-.page-label.route.highlighted{
-  color:var(--atlas-interactiveHover);text-shadow:0 0 2px white,0 0 4px #fffef5,0 0 6px #fffef5
-}
-.page-label.route.highlighted :is(strong,span){-webkit-text-stroke-width:0}
+.page-label.route.highlighted :is(strong,span){-webkit-text-stroke-width:4px}
 
 .leaflet-marker-icon.map-marker{display:grid;place-items:center}
 .map-marker svg{overflow:visible}

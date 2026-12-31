@@ -67,29 +67,26 @@ export function createMap(element,data,{onPage,onMarker}) {
   const areaRenderer=L.canvas({tolerance:7});
   // Keep original styles for an exact restore after hover, focus or Back.
   let routeMetrics,highlighted=[];
-  const strokes=[],lanesByRoute=[];
+  const strokes=[];
   const emphasis=L.layerGroup().addTo(map);
   function registerStroke(layer,ids,outline=false){
-    const {color,weight,opacity}=layer.options;
-    strokes.push({layer,ids,outline,color,weight,opacity});
+    strokes.push({layer,ids,outline,opacity:layer.options.opacity});
   }
   function highlightRoutes(ids){
     highlighted=ids;
     emphasis.clearLayers();
-    for(const {layer,ids:owners,outline,color,weight,opacity} of strokes){
+    const selected=[];
+    for(const {layer,ids:owners,outline,opacity} of strokes){
       const active=owners.some(id=>ids.includes(id));
-      layer.setStyle({
-        color:active&&!outline?config.colors.interactiveHover:color,
-        weight:active&&outline?weight+2*(routeMetrics.hoverOutline-routeMetrics.outline):weight,
-        opacity:ids.length&&!active?Math.min(.45,opacity):opacity
-      });
+      layer.setStyle({opacity:ids.length&&!active?Math.min(.45,opacity):opacity});
+      if(active&&!outline)selected.push(layer);
     }
-    // Draw selected lanes last, including overlapping outbound and return tracks.
-    const selected=lanesByRoute.filter(lane=>ids.includes(lane.route.id));
-    for(const casing of [true,false])for(const {path,route,offset,axis} of selected){
-      new LaneLine(path.map(latLng),{
-        renderer:areaRenderer,interactive:false,simplify:separate,offset,axis,smoothFactor:0,
-        color:casing?config.colors.routeCasing:route.color,weight:route.style.width+(casing?6:1)
+    // Reuse each stroke's geometry and lane offsets. Paint all casings below the colors.
+    for(const casing of [true,false])for(const layer of selected){
+      const {options}=layer;
+      new layer.constructor(layer.getLatLngs(),{
+        ...options,interactive:false,color:casing?config.colors.routeCasing:options.color,
+        weight:options.weight+(casing?6:1)
       }).addTo(emphasis);
     }
   }
@@ -109,7 +106,6 @@ export function createMap(element,data,{onPage,onMarker}) {
     layer.on('click',()=>onPage(target));
   }
   const renderAreas=()=>{
-    lanesByRoute.length=0;
     emphasis.clearLayers();
     strokes.length=0;
     areas.clearLayers();
@@ -139,7 +135,6 @@ export function createMap(element,data,{onPage,onMarker}) {
         const layer=laneLine(path,{...routeStyle(route),axis},offset);
         if(route.link)bindRoute(layer,route);
         registerStroke(layer,[route.id]);
-        lanesByRoute.push({path,route,offset,axis});
       }
     }
     // River wash covers the coincident park boundary, below trip tracks.
