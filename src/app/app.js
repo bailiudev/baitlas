@@ -1,3 +1,5 @@
+import strings from '../../data/shared/i18n.yaml';
+import {t,setLanguage,preferredLanguage,rememberLanguage} from './i18n.js';
 import {startAnalytics} from './analytics.js';
 import {enablePhotos} from './photo-view.js';
 import './styles.css';
@@ -8,11 +10,11 @@ import {escapeHTML as h} from './escape.js';
 import {renderProject} from './project-view.js';
 import {renderCollection,projectURL} from './pages-view.js';
 
+setLanguage(strings,'en');
 const main=document.querySelector('#main');
 const params=new URLSearchParams(location.search);
 const page=document.body.dataset.page;
 const projectId=document.body.dataset.project;
-document.querySelector('.skip-link').href=`${location.pathname}${location.search}#main`;
 for(const link of document.querySelectorAll('[data-page-link]'))if(link.dataset.pageLink===page){link.classList.add('active');link.setAttribute('aria-current','page');}
 
 function legacyURL(catalog){
@@ -37,8 +39,25 @@ try {
     const data=await loadProject(projectId);
     if(data.redirect)location.replace(new URL(data.redirect,document.baseURI));
     else{
-      renderProject(main,data);
-      document.title=`${data.page.title} · Baitlas`;
+      const button=document.querySelector('#language');
+      const english=main.querySelector('.project-canvas').cloneNode(true);
+      const chinese=main.querySelector('#zh-page')?.content.firstElementChild;
+      let dispose;
+      function show(lang){
+        const state=dispose?.();
+        setLanguage(strings,lang);
+        const model=data.resolve(lang);
+        if(state||lang==='zh')main.replaceChildren((lang==='zh'?chinese:english).cloneNode(true));
+        dispose=renderProject(main,model,state);
+        document.title=`${model.page.title} · Baitlas`;
+        button.onclick=()=>{
+          const next=lang==='en'?'zh':'en';
+          rememberLanguage(next);
+          show(next);
+        };
+      }
+      button.disabled=!data.languages.includes('zh');
+      show(button.disabled?'en':preferredLanguage());
       startAnalytics();
     }
   }else if(page==='home'){
@@ -57,7 +76,7 @@ try {
     const message=document.createElement('p');
     message.className='map-error';
     message.setAttribute('role','alert');
-    message.textContent='Map unavailable. Reload to try again.';
+    message.textContent=t('mapError');
     main.append(message);
   }else main.innerHTML=`<section class="error-state" role="alert"><p class="eyebrow">A SMALL DETOUR</p><h1>Let’s find our way back.</h1><p>${h(error.message)}</p><a class="underlined-link" href="./">Back to Home ↗</a></section>`;
 }

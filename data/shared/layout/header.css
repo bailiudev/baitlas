@@ -32,3 +32,16 @@
 .site-header .brand{min-height:44px}
 .site-header .brand img{display:block;width:var(--header-logo-width);height:auto}
 .site-header .nav-link{padding:1px 2px 0}
+
+.site-header nav{gap:clamp(12px,4vw,22px)}
+#language{
+  font:inherit;
+  color:inherit;
+  background:none;
+  border:0;
+  min-width:2.1em;
+  pointer-events:auto;
+  cursor:pointer;
+}
+#language:disabled{opacity:.42;cursor:default}
+#language:enabled:hover{text-decoration:underline;text-underline-offset:4px}

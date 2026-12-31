@@ -47,11 +47,11 @@ test('Big Bend uses wider solid hiking tracks with muted inactive layers',async(
   }
 });
 
-test('Big Bend has 15 roadside stops, 29 hiking photos and two closed drives with parallel lanes',async()=>{
+test('Big Bend has 16 roadside stops, 30 hiking photos and two closed drives with parallel lanes',async()=>{
   const data=JSON.parse(await readFile(new URL('../dist/resources/projects/202602_big_bend/project.json',import.meta.url)));
   const photos=Object.values(data.markers);
-  assert.equal(photos.length,44);
-  assert.equal(photos.filter(p=>p.display==='icon').length,15);
+  assert.equal(photos.length,46);
+  assert.equal(photos.filter(p=>p.display==='icon').length,16);
   const drives=Object.entries(data.lines).map(([id,p])=>({id,...p})).filter(p=>p.mode==='secondary-route');
   for(const {path} of drives)assert.deepEqual(path,[...path].reverse());
   const sections=sharedSections(drives);

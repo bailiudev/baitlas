@@ -1,3 +1,4 @@
+import {t} from './i18n.js';
 import {tripSymbol} from './trip-symbol.js';
 import {displayStyle,lineStyle,sharedSections,lineLanes,combinedWidth,laneAxis,offsetLane,rankMarkers} from './lines.js';
 import L from 'leaflet';
@@ -38,7 +39,7 @@ export function createMap(element,data,{onPage,onMarker}) {
     maxBounds:extent,maxBoundsViscosity:1,scrollWheelZoom:true});
   element.style.setProperty('--atlas-exterior',config.colors.exteriorPaper);
   element.style.background='var(--atlas-exterior)';
-  L.control.zoom({position:'topright'}).addTo(map);
+  L.control.zoom({position:'topright',zoomInTitle:t('zoomIn'),zoomOutTitle:t('zoomOut')}).addTo(map);
   const basePane=map.createPane('project-basemap');
   basePane.style.zIndex='199';
   const baseRenderer=L.canvas({padding:0.5,pane:'project-basemap'});
@@ -259,7 +260,7 @@ export function createMap(element,data,{onPage,onMarker}) {
         marker.setLatLng(location);
         if(marker.options.icon.options.html!==icon.options.html)marker.setIcon(icon);
       }else{
-        marker=L.marker(location,{alt:`Open ${p.title}`,keyboard:true,icon}).addTo(markerLayer);
+        marker=L.marker(location,{alt:`${t('open')} ${p.title}`,keyboard:true,icon}).addTo(markerLayer);
         marker.on('click',()=>onMarker(id));
         markerLayers.set(id,marker);
       }
@@ -339,8 +340,15 @@ export function createMap(element,data,{onPage,onMarker}) {
   const bounds=L.latLngBounds(page.bounds.map(latLng));
   map.setView(bounds.getCenter(),zoom.min,{animate:false});
   map.on('zoomend',updateBounds);
-  new ResizeObserver(()=>map.invalidateSize({pan:false})).observe(element);
+  const resize=new ResizeObserver(()=>map.invalidateSize({pan:false}));
+  resize.observe(element);
+  map.on('unload',()=>resize.disconnect());
   return {
+    dispose(){
+      // Leaflet finishes an animated zoom with a deferred pane update.
+      if(zooming)map.once('moveend',()=>map.remove());
+      else map.remove();
+    },
     map,layoutInput,renderMarkers,highlightRoutes,setRouteMetrics,fit,updateBounds,
     setPadding(next){
       padding=next;
@@ -353,7 +361,7 @@ export function createMap(element,data,{onPage,onMarker}) {
       const minimum=Math.max(zoom.min,Math.ceil(Math.log2(scale)/step)*step);
       // setMinZoom otherwise queues an animated zoom on the next frame,
       // overwriting the fit calculated for the new viewport.
-      if(fitRoutes&&map.getZoom()<minimum)map.setZoom(minimum,{animate:false});
+      if(map.getZoom()<minimum)map.setZoom(minimum,{animate:false});
       map.setMinZoom(minimum);
     },
     markerElement(id){return markerLayers.get(id)?.getElement();},

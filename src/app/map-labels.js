@@ -175,6 +175,10 @@ export function createMapLabels(container, view, pages, getArea, onSelect, pageU
   }
 
   document.fonts.addEventListener('loadingdone',schedule);
+  map.on('unload',()=>{
+    document.fonts.removeEventListener('loadingdone',schedule);
+    cancelAnimationFrame(frame);
+  });
   map.on('move zoom resize zoomend moveend', schedule);
   for(const page of pages){
     const link=document.createElement('a');

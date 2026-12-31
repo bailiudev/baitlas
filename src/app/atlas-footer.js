@@ -1,3 +1,4 @@
+import {t} from './i18n.js';
 import {escapeHTML as h} from './escape.js';
 import {closeIcon} from './toolbar-icon.js';
 import './atlas-footer.css';
@@ -9,14 +10,14 @@ function creditPanel(credits,note){
     layers.get(layer).push(`<a href="${h(url)}" title="${h(title)}" target="_blank" rel="noopener noreferrer">${h(label)}</a>`);
   }
   const notices=[...new Set(credits.map(s=>s.notice).filter(Boolean))];
-  return `<button class="credits-toggle" aria-label="Map credits" title="Map credits" aria-controls="map-credits" aria-expanded="false"><span aria-hidden="true">i</span></button>
-    <section id="map-credits" aria-label="Map credits" hidden>
-      <button aria-label="Close map credits">${closeIcon}</button>
-      <h2>Data sources</h2>
+  return `<button class="credits-toggle" aria-label="${t('credits')}" title="${t('credits')}" aria-controls="map-credits" aria-expanded="false"><span aria-hidden="true">i</span></button>
+    <section id="map-credits" aria-label="${t('credits')}" hidden>
+      <button aria-label="${t('closeCredits')}">${closeIcon}</button>
+      <h2>${t('sources')}</h2>
       <div class="credits-body">
         ${note?`<p>${h(note)}</p>`:''}
         <dl>${[...layers].map(([layer,links])=>`<dt>${h(layer)}</dt><dd>${links.join('')}</dd>`).join('')}</dl>
-        ${notices.length?`<h2>Copyright</h2>${notices.map(text=>`<small>${h(text)}</small>`).join('')}`:''}
+        ${notices.length?`<h2>${t('copyright')}</h2>${notices.map(text=>`<small>${h(text)}</small>`).join('')}`:''}
       </div>
     </section>`;
 }
@@ -33,12 +34,12 @@ export function createAtlasFooter(root,{map:{colors,legend=[],note,sources=[]}},
   footer.className='atlas-footer';
   const legendMarkup=legend.length?`
     <button class="legend-open" aria-controls="terrain-key" aria-expanded="false">
-      <span>${legend.filter(item=>!item.symbol).slice(-3).map(swatch).join('')}</span>Legend
+      <span>${legend.filter(item=>!item.symbol).slice(-3).map(swatch).join('')}</span>${t('legend')}
     </button>
-    <div id="terrain-key" role="group" aria-label="Map legend">
+    <div id="terrain-key" role="group" aria-label="${t('mapLegend')}">
       ${legend.map(({role,label,symbol},index)=>`<span class="terrain-item">
         ${symbol==='river'?river(role):swatch({role})}${h(label)}
-        ${index===legend.length-1?'<button class="legend-close" aria-label="Collapse legend" aria-expanded="true"></button>':''}
+        ${index===legend.length-1?`<button class="legend-close" aria-label="${t('collapseLegend')}" aria-expanded="true"></button>`:''}
       </span>`).join('')}
     </div>`:'';
   footer.innerHTML=legendMarkup+(credits.length?creditPanel(credits,note):'');
@@ -78,6 +79,10 @@ export function createAtlasFooter(root,{map:{colors,legend=[],note,sources=[]}},
   document.addEventListener('keydown',escape);
 
   return {
+    dispose(){
+      document.removeEventListener('pointerdown',dismiss);
+      document.removeEventListener('keydown',escape);
+    },
     layout(height){
       footer.style.setProperty('--footer-room',Math.max(60,height-56)+'px');
       // Measure the uncollapsed key after reserving the credits hit area.

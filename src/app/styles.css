@@ -367,3 +367,11 @@ body[data-page="home"] main{max-width:none;padding:0}
   background:var(--atlas-interactiveHover,var(--canvas-ink));color:white;
   font:600 10px/15px var(--sans);text-align:center
 }
+
+:lang(zh) :is(.trip-note,.marker-body .trip-photo){
+  font-family:var(--sans),"PingFang SC","Microsoft YaHei",sans-serif;
+  line-height:1.8;
+  line-break:strict;
+}
+:lang(zh) .trip-note em{font-style:normal;font-size:12px;color:var(--canvas-muted)}
+:lang(zh) .atlas-label span[data-priority="1"]{letter-spacing:.08em}

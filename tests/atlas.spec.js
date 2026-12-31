@@ -97,7 +97,7 @@ async function tapChapterGeometry(page,id){
 }
 
 test('project navigation floats over map and canvas surfaces stay translucent',async({page})=>{
-  for(const [url,title] of [[lewis,'Lewis and Clark Expedition'],[bigBend,'Big Bend National Park (Feb 2026)']]){
+  for(const [url,title] of [[lewis,'Lewis and Clark Expedition'],[bigBend,'Big Bend National Park (2026.02)']]){
     await openCanvas(page,url);
     await expect(page.locator('.note-title')).toHaveText(title);
     await expect(page.locator('.canvas-header')).toHaveCount(0);
@@ -114,7 +114,7 @@ test('project navigation floats over map and canvas surfaces stay translucent',a
       await expect(page.locator('img[src*="maps/atlas/"]').first()).toBeVisible();
       await expect(page.locator('.map-labels .trail-anchor')).toHaveCount(3);
       await expect(page.locator('.map-labels .page-label.route span')).toHaveText([
-        '16.7 mi · 3,241 ft','5.1 mi · 1,150 ft','2.5 mi · 400 ft'
+        '16.7 mi · 3,241 ft','5.1 mi · 1,132 ft','2.5 mi · 427 ft'
       ]);
     }
     const styles=await page.evaluate(()=>{
@@ -153,7 +153,7 @@ test('Home opens the project directory and the shared navigation links to Home a
   await expect(page).toHaveURL('/');
   await page.locator('.directory-card[href="202602_big_bend/"]').click();
   await expect(page).toHaveURL(bigBend);
-  await expect(page.locator('.note-title')).toHaveText('Big Bend National Park (Feb 2026)');
+  await expect(page.locator('.note-title')).toHaveText('Big Bend National Park (2026.02)');
   const logo=page.locator('.brand img');
   const projectWidth=await logo.evaluate(img=>img.getBoundingClientRect().width);
   await page.getByRole('link',{name:'About',exact:true}).click();
@@ -282,7 +282,7 @@ test('mobile story defaults to one-third and the map refits to the available spa
   await openCanvas(page,bigBend);
   await page.getByRole('link',{name:/Emory Peak Loop/}).tap();
   expect(await heightRatio()).toBeCloseTo(1/3,2);
-  await expect(page.locator('.trip-note')).toContainText('Overall a super nice trail!');
+  await expect(page.locator('.trip-note')).toContainText('Our first hike of the day was');
   const defaultScale=await reliefWidth(page);
   await decrease.tap();
   await expect.poll(()=>reliefWidth(page)).toBeGreaterThan(defaultScale*1.15);
@@ -349,7 +349,7 @@ test('Big Bend keeps context in the overview and loads trail relief on demand',a
     await tapChapterGeometry(page,chapter);
     await expect(page).toHaveURL(bigBend+chapter+'/');
     await page.reload();
-    await expect(page.locator('.trip-note img')).toHaveCount(0);
+    await expect(page.locator('.trip-note img')).toHaveCount({emory_peak:5,lost_mine:1,santa_elena_canyon:2}[chapter]);
     await expect(tiles.first()).toBeVisible();
     const count=await tiles.count();
     expect(count).toBeLessThan(20);
@@ -418,7 +418,7 @@ test('Big Bend zoom keeps photo markers separated and restores the overview',asy
     };
   });
   const before=await layout();
-  if(testInfo.project.name==='desktop')expect(overview.length).toBe(15);
+  if(testInfo.project.name==='desktop')expect(overview.length).toBe(16);
   else expect(overview.length).toBe(9); // Larger labels leave nine clear stops at 390 × 844.
   expect(before.gap).toBeGreaterThan(23);
   expect(before.lengths).toHaveLength(overview.length);
@@ -436,7 +436,7 @@ test('Big Bend zoom keeps photo markers separated and restores the overview',asy
   await expect(page.locator('.leaflet-zoom-anim')).toHaveCount(0);
   // Seven western anchors leave the desktop viewport at this zoom.
   if(testInfo.project.name==='desktop'){
-    await expect(dots).toHaveCount(8);
+    await expect(dots).toHaveCount(9);
     await expect(page.locator('.atlas-label.peak .triangle').first()).toHaveCSS('color','rgb(131, 121, 105)');
     const summit=page.locator('.atlas-label.peak span[data-priority="3"]').filter({hasText:'Emory Peak'});
     const loop=page.locator('.page-label.route[data-page-id="emory_peak"]');
@@ -528,7 +528,7 @@ test('Big Bend marker popups preserve the story on overview and trail pages',asy
   const dots=page.locator('.map-marker');
   const initial=await dots.count();
   expect(initial).toBeGreaterThan(0);
-  expect(initial).toBeLessThanOrEqual(15);
+  expect(initial).toBeLessThanOrEqual(16);
   await expect(dots.locator('svg [fill-rule="evenodd"]')).toHaveCount(initial);
   await expect(page.locator('.trail-anchor circle,.map-marker circle')).toHaveCount(0);
   const glyph=dots.first().locator('path[fill-rule="evenodd"]');
@@ -541,7 +541,7 @@ test('Big Bend marker popups preserve the story on overview and trail pages',asy
   await expect(page.locator('.map-marker[title]')).toHaveCount(0);
   const colors=await dots.locator('svg').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('color').toLowerCase()));
   expect(colors).toEqual(expect.arrayContaining(['#bf8172','#7291aa']));
-  await expect(page.locator('.trip-note img').first()).toHaveAttribute('src',/day2_afternoon_drive_01/);
+  await expect(page.locator('.trip-note img').first()).toHaveAttribute('src',/day2_07/);
   const checkLayout=async()=>{
     const bar=await page.locator('.note-toolbar').boundingBox();
     const content=await page.locator('.note-content').boundingBox();
@@ -551,7 +551,7 @@ test('Big Bend marker popups preserve the story on overview and trail pages',asy
   await checkLayout();
   await page.screenshot({path:testInfo.outputPath('bend.png')});
   const title=page.locator('.note-title');
-  await expect(title).toHaveText('Big Bend National Park (Feb 2026)');
+  await expect(title).toHaveText('Big Bend National Park (2026.02)');
   await expect(page.locator('.trip-days')).toHaveCount(0);
   await expect(page.locator('.note-toolbar')).toHaveCSS('border-bottom-width','0px');
   await page.locator('.note-collapse').click();
@@ -569,14 +569,14 @@ test('Big Bend marker popups preserve the story on overview and trail pages',asy
   const popup=page.locator('.marker-popup');
   const close=popup.getByRole('button',{name:'Close marker'});
   await expect(popup.locator('h2')).toHaveText('Maverick Junction');
-  await expect(popup.locator('.photo-open img')).toHaveAttribute('src',/day1_morning_drive_01/);
+  await expect(popup.locator('.photo-open img')).toHaveAttribute('src',/day1_01/);
   await expect(popup).toContainText('entrance sign');
   await expect(page.locator('.trip-note')).toBeVisible();
-  await expect(title).toHaveText('Big Bend National Park (Feb 2026)');
+  await expect(title).toHaveText('Big Bend National Park (2026.02)');
   await expect(page).toHaveURL(bigBend);
   await close.click();
   await page.locator('[data-page-id="emory_peak"]').first().click();
-  await expect(title).toHaveText('Emory Peak');
+  await expect(title).toHaveText('Emory Peak via South Rim Trail and Boot Springs Trail');
   await expect(close).toBeHidden();
   for(const index of [0,1]){
     const dot=dots.nth(index);
@@ -591,11 +591,11 @@ test('Big Bend marker popups preserve the story on overview and trail pages',asy
   await expect(close).toBeVisible();
   await close.click();
   await expect(close).toBeHidden();
-  await expect(title).toHaveText('Emory Peak');
+  await expect(title).toHaveText('Emory Peak via South Rim Trail and Boot Springs Trail');
   await expect(page).toHaveURL(bigBend+'emory_peak/');
   await dots.nth(1).click();
   await dots.nth(1).click();
-  await expect(title).toHaveText('Emory Peak');
+  await expect(title).toHaveText('Emory Peak via South Rim Trail and Boot Springs Trail');
   await expect(page.locator('.map-marker.selected')).toHaveCount(0);
   await expect(page.locator('.trip-note')).toBeVisible();
 });
@@ -849,7 +849,7 @@ test('a compact trail keeps its link and restores stats when space returns',asyn
   await expect(trail.locator('span')).toBeHidden();
   await page.setViewportSize({width:820,height:1180});
   await expect(trail.locator('span')).toBeVisible();
-  await expect(trail.locator('span')).toHaveText('5.1 mi · 1,150 ft');
+  await expect(trail.locator('span')).toHaveText('5.1 mi · 1,132 ft');
   await page.setViewportSize({width:320,height:568});
   await expect(trail.locator('span')).toBeHidden();
   await trail.click();
@@ -874,7 +874,7 @@ test('the story and preview work before the map, originals require activation',a
   await cover.click();
   const viewer=page.getByRole('dialog');
   await expect(viewer).toBeVisible();
-  await expect(viewer.locator('img')).toHaveAttribute('src',/day2_afternoon_drive_01\.jpg\?v=/);
+  await expect(viewer.locator('img')).toHaveAttribute('src',/day2_07\.jpg\?v=/);
   await page.keyboard.press('Escape');
   await expect(viewer).toHaveCount(0);
   release();
@@ -1040,7 +1040,7 @@ test('day labels use route colors, follow the overview and leave trail pages cle
   await page.locator('.note-collapse').click();
   await expect(labels).toHaveCount(2);
   await page.locator('[data-page-id="emory_peak"]').click();
-  await expect(page.locator('.note-title')).toHaveText('Emory Peak');
+  await expect(page.locator('.note-title')).toHaveText('Emory Peak via South Rim Trail and Boot Springs Trail');
   await expect(page.locator('.page-label:is(.badge,.numbered)')).toHaveCount(0);
 });
 
@@ -1127,11 +1127,11 @@ test('day links fit the daily journey and connect only its hikes',async({page},t
   const fullWidth=await reliefWidth(page);
   const images=page.locator('.trip-note img');
   await expect(images).toHaveCount(3);
-  await expect(images.nth(1)).toHaveAttribute('src',/day2_morning_drive_02/);
-  await expect(images.last()).toHaveAttribute('src',/day2_elena_06/);
+  await expect(images.nth(1)).toHaveAttribute('src',/day2_03/);
+  await expect(images.last()).toHaveAttribute('src',/santa_elena_canyon_06/);
   for(const [day,title,trails,count,caption] of [
-    [1,'Basin in the Middle',['emory_peak','lost_mine'],5,'Textbook-level basin.'],
-    [2,'Canyon in the South',['santa_elena_canyon'],1,'The great photo credited to Tommy']
+    [1,'Basin in the Middle',['emory_peak','lost_mine'],10,'A textbook example of a basin'],
+    [2,'Canyon in the South',['santa_elena_canyon'],6,'That neat notch in the distance']
   ]){
     const url=bigBend+'day'+day+'/';
     const label=page.getByRole('link',{name:'Day '+day,exact:true});
@@ -1200,7 +1200,7 @@ test('individually placed photos without extras open without paging',async({page
     else await dot.click();
     await expect(popup).toBeVisible();
     await expect(popup.locator('.marker-navigation')).toBeHidden();
-    await expect(popup.locator('.photo-open img')).toHaveAttribute('src',new RegExp('day1_emory_'+number));
+    await expect(popup.locator('.photo-open img')).toHaveAttribute('src',new RegExp('emory_peak_'+number));
     await popup.getByRole('button',{name:'Close marker'}).click();
   }
 });
@@ -1280,7 +1280,7 @@ test('photo overlays keep the story height and scroll position across screen siz
   await expect(panel.locator('.profile-plot')).toBeVisible();
   await page.locator('.map-marker').first().click();
   await expect(popup).toBeVisible();
-  await expect(panel.locator('.note-title')).toHaveText('Emory Peak');
+  await expect(panel.locator('.note-title')).toHaveText('Emory Peak via South Rim Trail and Boot Springs Trail');
   await page.getByRole('button',{name:'Close marker'}).click();
   for(const [width,height] of [[320,568],[667,375],[390,844]]){
     await page.setViewportSize({width,height});
@@ -1389,8 +1389,8 @@ test('decorative world markers and responsive cover insets leave cards clickable
   await expect(map.locator('.world-tile').first().locator('.world-point')).toHaveCount(2);
   const card=page.locator('.directory-card[data-project-id="202602_big_bend"]');
   await expect(card.locator('.directory-card-title')).toHaveText('#20 Big Bend');
-  await expect(card.locator('.directory-card-meta')).toHaveText('Feb 2026');
-  await expect(card.locator('.directory-cover')).toHaveAttribute('src',/day1_emory_06/);
+  await expect(card.locator('.directory-card-meta')).toHaveText('2026.02');
+  await expect(card.locator('.directory-cover')).toHaveAttribute('src',/emory_peak_06/);
   await card.focus();
   await expect(card).toHaveCSS('outline-color','rgb(56, 94, 89)');
   const inset=card.locator('.directory-inset');

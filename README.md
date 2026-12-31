@@ -16,6 +16,14 @@ Open **http://127.0.0.1:8000/** to browse projects and `/about/` for site inform
 
 Both projects use locally bundled Leaflet, shaded relief and vector linework. No API key or CDN is needed at runtime.
 
+## Languages and photography
+
+Big Bend opens in English. Use the header switch or append `?lang=zh` or `?lang=en` to a project URL. The switch saves the selection locally. English-only pages disable the control and leave the preference intact.
+
+Declare `languages: [en, zh]` in the overview YAML. Children inherit it and can opt out with `languages: [en]`. Write shared text as a string. For translations, use an object with `en` and `zh` strings on the same field, including GeoJSON point names and short labels. In the source Google Doc, a standalone `=====` separates English from Chinese inside a section or table cell. Keep photo IDs identical in both languages. UI strings live in `data/shared/i18n.yaml`.
+
+The build validates each language, compiles Markdown for each story and packages translated map and marker text with the project. Both languages share geometry and photos. Of the 49 Big Bend photos, three appear only in the story (`day1_07`, `day2_01`, `day2_12`). The location of `day1_03` is estimated along the road using the adjacent photo timestamps.
+
 ## Build and test
 
 The normal build packages prepared geography and photographs without GIS dependencies or network access. The optional GIS preparation command only processes projects with a `preparation` recipe in `map/map.yaml`.
@@ -120,7 +128,7 @@ Select a route badge to open its story and map. The expedition overview pairs th
 
 The homepage links each project card to its project page and overlays a square map on each cover. The decorative world map and project markers drift left at 10 CSS pixels per second and stay still when reduced motion is enabled. The checked-in `data/shared/maps/world.webp` uses Natural Earth 1:50m cross-blended relief and 1:10m land outlines. To regenerate it after changing the projection or palette, follow the commands in `src/build/world.js`.
 
-The homepage shows History with Lewis & Clark and Bai's Journey: National Parks with Big Bend. The homepage has no footer. The logo and About link float above the project rows. References remain in the Project Note. Big Bend's three hike lines are simplified from personal AllTrails GPX activity recordings. The map reveals the 15 roadside photos and 29 trail photos as screen space permits. Short leaders connect symbols to their original coordinates. Stops that still collide reappear as the map zooms in. Photos too close to separate even at maximum zoom share a card. Select another symbol to switch photos or select the same symbol again to close the popup. Two driving routes are inferred from photo stops and National Park Service public road centerlines. The Hike map fades terrain beyond the National Park Service boundary.
+The homepage shows History with Lewis & Clark and Bai's Journey: National Parks with Big Bend. The homepage has no footer. The logo and About link float above the project rows. References remain in the Project Note. Big Bend's three hike lines are simplified from personal AllTrails GPX activity recordings. The map reveals the 16 roadside photos and 30 trail photos as screen space permits. Short leaders connect symbols to their original coordinates. Stops that still collide reappear as the map zooms in. Photos too close to separate even at maximum zoom share a card. Select another symbol to switch photos or select the same symbol again to close the popup. Two driving routes are inferred from photo stops and National Park Service public road centerlines. The Hike map fades terrain beyond the National Park Service boundary.
 
 Each stage has a reloadable URL such as `/lewis_and_clark_expedition/pacific/`. The back arrow returns to the parent when arriving from that page, or to the overview otherwise. On GitHub Pages directory routes use a trailing slash.
 

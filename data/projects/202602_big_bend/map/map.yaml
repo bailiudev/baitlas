@@ -1,42 +1,60 @@
 extent: [[-103.782242, 28.9718876], [-102.839989, 29.6950912]]
 zoom: {min: 7, max: 16}
 
-note: Generalized landscape colors and shaded relief for storytelling. All views share the same illustrative landscape boundaries. Not for navigation.
+note:
+  en: Generalized landscape colors and shaded relief for storytelling. All views share the same illustrative landscape boundaries. Not for navigation.
+  zh: 地图以概化的地貌色块和地形阴影呈现沿途景观。所有视图共用示意性地貌边界，请勿用于导航。
 
 sources:
-  - layer: Park boundary
+  - layer:
+      en: Park boundary
+      zh: 公园边界
     title: Big Bend National Park boundary data — National Park Service
     label: National Park Service
     url: https://catalog.data.gov/dataset/big-bend-national-park-tract-and-boundary-data
-  - layer: Trails
+  - layer:
+      en: Trails
+      zh: 步道
     title: National Park Service public trails
     label: National Park Service
     url: https://mapservices.nps.gov/arcgis/rest/services/NationalDatasets/NPS_Public_Trails_Geographic/MapServer
-  - layer: Roads
+  - layer:
+      en: Roads
+      zh: 公路
     title: U.S. Census Bureau TIGER/Line 2025 · Brewster County roads
     label: U.S. Census Bureau
     url: https://www2.census.gov/geo/tiger/TIGER2025/ROADS/
-  - layer: River
+  - layer:
+      en: River
+      zh: 河流
     title: USGS National Hydrography Dataset · Rio Grande
     label: USGS NHD
     url: https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/6
-  - layer: Place names
+  - layer:
+      en: Place names
+      zh: 地名
     title: USGS Geographic Names Information System · Texas
     label: USGS GNIS
     url: https://www.usgs.gov/us-board-on-geographic-names/download-gnis-data
-  - layer: Relief
+  - layer:
+      en: Relief
+      zh: 地形
     title: USGS 3DEP · 1/3 arc-second elevation model
     label: USGS 3DEP
     url: https://www.usgs.gov/3d-elevation-program
     license: USGS public domain
-  - layer: Relief
+  - layer:
+      en: Relief
+      zh: 地形
     title: Copernicus DEM GLO-30
     url: https://registry.opendata.aws/copernicus-dem/
     license: Copernicus DEM public licence
     notice: |-
       produced using Copernicus WorldDEM-30
       © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
-  - layer: Relief
+  - layer:
+      en: Relief
+      zh: 地形
     title: Copernicus DEM GLO-90
     url: https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM
     license: Copernicus DEM public licence
@@ -52,15 +70,25 @@ sources:
 
 legend:
   - role: plain
-    label: Desert plains
+    label:
+      en: Desert plains
+      zh: 沙漠平原
   - role: sand
-    label: Sandy lowlands
+    label:
+      en: Sandy lowlands
+      zh: 沙质低地
   - role: clay
-    label: Rocky desert
+    label:
+      en: Rocky desert
+      zh: 岩石荒漠
   - role: highland
-    label: Highlands
+    label:
+      en: Highlands
+      zh: 高地
   - role: riverWash
-    label: River
+    label:
+      en: River
+      zh: 河流
     symbol: river
 
 preparation:

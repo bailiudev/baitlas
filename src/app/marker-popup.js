@@ -1,3 +1,4 @@
+import {t} from './i18n.js';
 import {closeIcon} from './toolbar-icon.js';
 
 const clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
@@ -36,8 +37,8 @@ export function createMarkerPopup(root,view,markers){
   layer.className='marker-overlay';
   layer.hidden=true;
   layer.innerHTML=`<section class="marker-popup" role="dialog" aria-labelledby="marker-heading">
-    <header><h2 id="marker-heading"></h2><button type="button" aria-label="Close marker">${closeIcon}</button></header>
-    <div class="marker-navigation" role="group" aria-label="Choose photo" hidden></div>
+    <header><h2 id="marker-heading"></h2><button type="button" aria-label="${t('closeMarker')}">${closeIcon}</button></header>
+    <div class="marker-navigation" role="group" aria-label="${t('choose')}" hidden></div>
     <div class="marker-body"><time></time><div class="trip-photo"></div></div>
   </section>`;
   root.append(layer);
@@ -177,6 +178,19 @@ export function createMarkerPopup(root,view,markers){
   view.map.on('click',close);
   window.addEventListener('keydown',escape);
   return {
+    current:()=>active&&group[index],
+    restore(id){
+      const cover=view.markerCover(id);
+      if(!cover)return;
+      active=cover;
+      setGroup(view.markerGroup(cover));
+      view.highlightMarkers([cover]);
+      show(group.indexOf(id));
+    },
+    dispose(){
+      observer.disconnect();
+      window.removeEventListener('keydown',escape);
+    },
     toggle(id){
       if(active===id){close();return false;}
       active=id;

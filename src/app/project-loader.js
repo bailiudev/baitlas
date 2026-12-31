@@ -15,12 +15,26 @@ export async function loadProject(id) {
   const [content,basemap]=await Promise.all([
     fetchData(base+'project.json'),fetchData(base+'maps/basemap.geojson')
   ]);
-  const {map,pages,markers,lines}=content;
+  const {pages}=content;
   const pageId=document.body.dataset.pageId;
   if(!Object.hasOwn(pages,pageId))throw Error('Unknown project page');
-  const page=pages[pageId];
+
   const chapter=new URLSearchParams(location.hash.slice(1)).get('chapter');
   if(chapter&&chapter!==id&&Object.hasOwn(pages,chapter))return {redirect:id+'/'+chapter+'/'};
+  return {languages:pages[pageId].languages,resolve(language){
+    const {zh,...base}=content;
+    const localized=zh?structuredClone(base):base;
+    if(language==='zh')for(const [path,value] of zh){
+      let node=localized;
+      for(const key of path.slice(0,-1))node=node[key];
+      node[path.at(-1)]=value;
+    }
+    return projectData(id,pageId,localized,basemap);
+  }};
+}
+
+function projectData(id,pageId,{map,pages,markers,lines},basemap){
+  const page=pages[pageId];
   const scope=page.parent?pageId:'overview';
   map.places=map.places.filter(p=>!p.scope||[p.scope].flat().some(s=>s==='all'||s===scope));
 

@@ -18,7 +18,7 @@ const unusedLeafletIcons={name:'unused-leaflet-icons',setup(build){
 }};
 await build({entryPoints:[root+'src/app/app.js'],bundle:true,minify:true,format:'esm',target:['es2022'],outdir,
   loader:{'.woff2':'file'},assetNames:'fonts/[name]-[hash]',plugins:[unusedLeafletIcons,{name:'layout-settings',setup(builder){
-    builder.onLoad({filter:/layout[/\\]responsive\.yaml$/},async({path})=>({
+    builder.onLoad({filter:/(?:layout[/\\]responsive|i18n)\.yaml$/},async({path})=>({
       contents:JSON.stringify(yaml(await readFile(path,'utf8'))),loader:'json'
     }));
   }}],legalComments:'eof'});

@@ -1,9 +1,8 @@
+import {t,language,elevation} from './i18n.js';
 import L from 'leaflet';
 import {escapeHTML as h} from './escape.js';
 import './trail-profile.css';
 
-const feet=m=>Math.round(m/.3048).toLocaleString('en-US')+' ft';
-const miles=m=>(m/1609.344).toFixed(1)+' mi';
 const pad=n=>String(n).padStart(2,'0');
 function clock(seconds){
   const minutes=Math.floor(seconds/60);
@@ -14,12 +13,12 @@ function summary(chart,start,end){
   chart.querySelector('time span').textContent=` ${clock(start)}~${clock(end)}`;
   const [length,gain]=chart.dataset.stats.split(' · ');
   const elapsed=Math.round((end-start)/60);
-  const value=s=>h(s).replace(/ (mi|ft)$/,' <small>$1</small>');
+  const value=s=>h(s).replace(/ (mi|ft|公里|米)$/,' <small>$1</small>');
   const stat=(label,icon,number)=>`<span title="${label}"><svg viewBox="0 0 24 24" role="img" aria-label="${label}">${icon}</svg><b>${number}</b></span>`;
   return `<div class="profile-stats">
-    ${stat('Distance','<circle cx="5" cy="18" r="2.4"/><circle cx="19" cy="6" r="2.4"/><path d="M7.4 18H16a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8.6"/>',value(length))}
-    ${stat('Elevation gain','<path d="M2 19 9 6l4 7 3-5 6 11H2Z M6.8 10.2 9 12l2.1-1.9"/>',value(gain))}
-    ${stat('Elapsed time','<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',`${Math.floor(elapsed/60)}<small>h</small> ${pad(elapsed%60)}<small>m</small>`)}
+    ${stat(t('distance'),'<circle cx="5" cy="18" r="2.4"/><circle cx="19" cy="6" r="2.4"/><path d="M7.4 18H16a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8.6"/>',value(length))}
+    ${stat(t('gain'),'<path d="M2 19 9 6l4 7 3-5 6 11H2Z M6.8 10.2 9 12l2.1-1.9"/>',value(gain))}
+    ${stat(t('elapsed'),'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',`${Math.floor(elapsed/60)}<small>${t('hours')}</small> ${pad(elapsed%60)}<small>${t('minutes')}</small>`)}
   </div>`;
 }
 
@@ -51,32 +50,34 @@ export function createProfile(chart,map,route){
   const samples=JSON.parse(chart.dataset.samples);
   const coords=route.path;
   const [total,,end]=samples.at(-1);
-  const elevations=samples.map(p=>p[1]/.3048);
+  const vertical=language==='zh'?1:.3048;
+  const horizontal=language==='zh'?1000:1609.344;
+  const elevations=samples.map(p=>p[1]/vertical);
   const min=Math.min(...elevations),max=Math.max(...elevations);
   const step=[50,100,200,500,1000].find(n=>max-min<=6*n)||2000;
   const low=Math.floor(min/step)*step,high=Math.max(low+step,Math.ceil(max/step)*step);
-  const y=z=>(high-z/.3048)/(high-low);
+  const y=z=>(high-z/vertical)/(high-low);
   const points=samples.map(([d,z])=>[d/total,y(z)]);
   const path=points.map(([x,y])=>(1000*x).toFixed(2)+','+(100*y).toFixed(2)).join(' ');
-  const distance=total/1609.344;
+  const distance=total/horizontal;
   const interval=[.5,1,2,4,5,10].find(n=>distance<=5.5*n)||20;
   let grid='';
   for(let v=low;v<=high;v+=step){
-    grid+=`<div class="profile-level" style="top:${100*(high-v)/(high-low)}%"><span>${v.toLocaleString('en-US')}${v===high?' ft':''}</span></div>`;
+    grid+=`<div class="profile-level" style="top:${100*(high-v)/(high-low)}%"><span>${v.toLocaleString('en-US')}${v===high?' '+t('heightUnit'):''}</span></div>`;
   }
   for(let v=0;v<=distance;v+=interval){
-    grid+=`<div class="profile-mile" style="left:${100*v/distance}%"><span>${v}${v===0?' mi':''}</span></div>`;
+    grid+=`<div class="profile-mile" style="left:${100*v/distance}%"><span>${v}${v===0?' '+t('distanceUnit'):''}</span></div>`;
   }
   chart.style.setProperty('--trail',route.color);
   chart.insertAdjacentHTML('beforeend',summary(chart,samples[0][2],end)+`
-    <div class="profile-plot" tabindex="0" role="slider" aria-label="Distance along trail" aria-valuemin="0" aria-valuemax="${total}">
+    <div class="profile-plot" tabindex="0" role="slider" aria-label="${t('along')}" aria-valuemin="0" aria-valuemax="${total}">
       ${grid}
       <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
         <polygon points="0,100 ${path} 1000,100" fill="var(--trail)" opacity=".24"/>
         <polyline points="${path}" fill="none" stroke="var(--curve)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
       </svg>
       <div class="profile-guide"><i></i></div>
-      <div class="profile-tip" aria-hidden="true" hidden>Dist.<b></b>Elev.<b></b>Grade<b></b>Time<b></b></div>
+      <div class="profile-tip" aria-hidden="true" hidden>${t('dist')}<b></b>${t('elev')}<b></b>${t('grade')}<b></b>${t('time')}<b></b></div>
     </div>`);
   const plot=chart.querySelector('.profile-plot');
   const guide=plot.querySelector('.profile-guide');
@@ -103,9 +104,9 @@ export function createProfile(chart,map,route){
     // Estimate grade across 100 m to avoid point-to-point GPS noise.
     const a=Math.max(0,current-50),b=Math.min(total,current+50);
     const grade=Math.round(100*(sample(b).height-sample(a).height)/(b-a));
-    const readings=[miles(current),feet(height),`${grade>0?'+':''}${grade}%`,clock(time)];
+    const readings=[(current/horizontal).toFixed(1)+' '+t('distanceUnit'),elevation(height),`${grade>0?'+':''}${grade}%`,clock(time)];
     plot.setAttribute('aria-valuenow',current);
-    plot.setAttribute('aria-valuetext',`${readings[0]} · ${readings[1]} · Grade ${readings[2]} · Time ${readings[3]}`);
+    plot.setAttribute('aria-valuetext',`${readings[0]} · ${readings[1]} · ${t('grade')} ${readings[2]} · ${t('time')} ${readings[3]}`);
     guide.style.left=current/total*100+'%';
     guide.firstElementChild.style.top=y(height)*100+'%';
     marker.setLatLng(point);
@@ -157,5 +158,8 @@ export function createProfile(chart,map,route){
   plot.onblur=clear;
   const escape=e=>{if(e.key==='Escape')clear();};
   document.addEventListener('keydown',escape);
-  return {clear};
+  return {clear,dispose(){
+    resize.disconnect();
+    document.removeEventListener('keydown',escape);
+  }};
 }

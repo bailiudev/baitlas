@@ -1,3 +1,4 @@
+import {t} from './i18n.js';
 export function enablePhotos(container){
   document.addEventListener('pointerdown',event=>{
     for(const panel of document.querySelectorAll('.photo-credit[open]')){
@@ -21,8 +22,8 @@ export function enablePhotos(container){
     dialog.className='photo-view';
     const ratio=Number(thumb.getAttribute('width'))/Number(thumb.getAttribute('height'));
     dialog.style.setProperty('--photo-ratio',ratio);
-    dialog.setAttribute('aria-label',thumb.alt||'Photo');
-    dialog.innerHTML='<button type="button" aria-label="Close photo" autofocus>×</button>';
+    dialog.setAttribute('aria-label',thumb.alt||t('photo'));
+    dialog.innerHTML=`<button type="button" aria-label="${t('closePhoto')}" autofocus>×</button>`;
     const preview=new Image();
     preview.src=thumb.currentSrc||thumb.src;
     preview.alt=thumb.alt;

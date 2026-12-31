@@ -60,7 +60,11 @@ def refresh_places(archive, bounds, paths, existing):
     elevations(features, paths)
     authored = [p for p in existing if 'featureClass' not in p['properties']]
 
+    names_by_id = {p['id']: p['properties']['name'] for p in existing}
+
     def key(text):
+        if isinstance(text, dict):
+            text = text['en']
         return ' '.join(text.lower().split())
 
     def matches(point, candidate):
@@ -80,6 +84,9 @@ def refresh_places(archive, bounds, paths, existing):
         if any(matches(p, feature) for p in authored):
             continue
         props = feature['properties']
+        old = names_by_id.get(feature['id'])
+        if isinstance(old, dict) and old['en'] == props['name']:
+            props['name'] = old
         kind = props.pop('preset')
         feature['properties'] = dict(kind=kind, **props, priority=3)
         if kind != 'peak':

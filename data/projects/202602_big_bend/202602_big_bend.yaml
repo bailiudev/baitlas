@@ -1,36 +1,66 @@
-title: Big Bend
-subtitle: Three trails between the Chisos and the Rio Grande.
-description: Three recorded trails, 44 field photographs, and inferred drives from Terlingua into Big Bend National Park in February 2026.
-period: February 2026
+title:
+  en: Big Bend
+  zh: 大弯曲
+subtitle:
+  en: Three trails between the Chisos and the Rio Grande.
+  zh: 奇索斯山脉与格兰德河之间的三条步道。
+description:
+  en: Three trails, 49 photographs and two drives in Big Bend National Park in February 2026.
+  zh: 2026 年 2 月，大弯曲国家公园的三条步道、49 张照片和两天车程。
+period:
+  en: February 2026
+  zh: 2026 年 2 月
 category: Hike
-region: Big Bend National Park, Texas
+region:
+  en: Big Bend National Park, Texas
+  zh: 得克萨斯州大弯曲国家公园
 published: 2026-02-22
 featured: true
-
 home:
-  title: "#20 Big Bend"
-  subtitle: Feb 2026
-  photo: day1_emory_06
-  anchor: [-103.31, 29.33]
-
+  title:
+    en: "#20 Big Bend"
+    zh: "#20 大弯曲"
+  subtitle: "2026.02"
+  photo: emory_peak_06
+  anchor:
+    - -103.31
+    - 29.33
 info:
-  title: Big Bend National Park (Feb 2026)
-  body: |
-    I've visited quite a few national parks since last March, but I hadn't done any substantial hiking, which always left me feeling a bit unfulfilled. This time at Big Bend, logging 33 miles over three days felt incredibly satisfying.
+  title:
+    en: Big Bend National Park (2026.02)
+    zh: 大弯曲国家公园 (2026.02)
+  body:
+    en: |
+      I've visited quite a few national parks since last March, but I hadn't done any substantial hiking, which always left me feeling a bit unfulfilled. This time at Big Bend, logging 33 miles over three days felt incredibly satisfying.
 
-    ![Santa Elena Canyon Overlook](images/day2_afternoon_drive_01.jpg)
+      ![Santa Elena Canyon Overlook](images/day2_07.jpg)
 
-    The name "Big Bend" is straightforward, coming from the massive curve the Rio Grande takes along the US-Mexico border. This park is unbelievably remote—even after catching a connecting flight to El Paso, it’s still another five-hour drive. The vibe is also very Texas: sheer cliffs, dusty wastelands, and massive pickup trucks speeding past on the empty Highway 118.
+      The name "Big Bend" is straightforward, coming from the massive curve the Rio Grande takes along the US-Mexico border. This park is unbelievably remote—even after catching a connecting flight to El Paso, it’s still another five-hour drive. The vibe is also very Texas: sheer cliffs, dusty wastelands, and massive pickup trucks speeding past on the empty Highway 118.
 
-    ![Ross Maxwell Scenic Drive](images/day2_morning_drive_02.jpg)
+      ![Ross Maxwell Scenic Drive](images/day2_03.jpg)
 
-    It has two main claims to fame: it's reputed to be the most biodiverse national park in the US, and the absolute best for [stargazing](https://www.nps.gov/bibe/planyourvisit/stargazing.htm). As for the wildlife, I only managed to spot a single roadrunner this time. The stargazing lived up to the hype, though. Even in the not-completely-dark environment around the hotel, the Milky Way was faintly visible to the naked eye.
+      It has two main claims to fame: it's reputed to be the most biodiverse national park in the US, and the absolute best for [stargazing](https://www.nps.gov/bibe/planyourvisit/stargazing.htm). As for the wildlife, I only managed to spot a single roadrunner this time. The stargazing lived up to the hype, though. Even in the not-completely-dark environment around the hotel, the Milky Way was faintly visible to the naked eye.
 
-    ![Santa Elena Canyon](images/day2_elena_06.jpg)
+      ![Santa Elena Canyon · 06](images/santa_elena_canyon_06.jpg)
+    zh: |
+      去年三月以来，我去了不少国家公园，但是没有很充分地徒步，总有点不尽兴。这次去大弯国家公园，三天下来走了 53 公里，心里舒坦不少。
 
+      ![圣埃莱娜峡谷观景台](images/day2_07.jpg)
+
+      大弯，命名简单粗暴，源于美墨国境的格兰德河在此处拐了一个大弯。这个国家公园偏僻到匪夷所思的地步，转机到埃尔帕索后还要再开五个小时的车。风格也很德州：刀砍斧削的峭壁，沙尘弥漫的荒原，空旷的 118 号公路上迎面疾驰而过的大皮卡。
+
+      ![罗斯·麦克斯韦景观公路](images/day2_03.jpg)
+
+      特色有两点：号称全美物种最丰富的国家公园，也是最适合[观星](https://www.nps.gov/bibe/planyourvisit/stargazing.htm)的国家公园。物种的话这次只见到一只走鹃。观星倒很不错，即使在旅馆周围非全暗的环境下，也能肉眼隐隐约约看到银河。
+
+      ![圣埃莱娜峡谷 · 06](images/santa_elena_canyon_06.jpg)
 pages:
   - day1
   - day2
-
 view:
-  routeNote: Recorded GPS track
+  routeNote:
+    en: Recorded GPS track
+    zh: GPS 实测轨迹
+languages:
+  - en
+  - zh

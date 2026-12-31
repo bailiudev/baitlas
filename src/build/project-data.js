@@ -1,3 +1,4 @@
+import {localized} from './localize.js';
 import {readGeography} from './build-map.js';
 import {readPages,checkFields} from './page-files.js';
 import {readFile} from 'node:fs/promises';
@@ -201,13 +202,15 @@ function ordered(ids,index){
   return Object.keys(index).filter(id=>visible.has(id));
 }
 
-export async function readProject(dir){
-  const load=name=>read(path.join(dir,name+'.yaml'));
+export async function readProject(dir,language='en'){
+  const load=async name=>localized(await read(path.join(dir,name+'.yaml')),language);
   const {project,pages,map:config,markers:points,lines:rawLines,redirects}=await readPages(dir,load);
   const {legend=[],...map}=config;
   const {bounds}=pages[project.id];
   validateSchema(project,{...map,bounds});
   const {regions,places,basemap}=await readGeography(dir);
+  localized(places,language);
+  localized(regions,language);
   validateRegions(regions);
   const ids=new Set();
   for(const {id} of [...rawLines,...points,...places,...regions.map(f=>f.properties)]){

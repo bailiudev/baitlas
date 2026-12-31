@@ -1,3 +1,4 @@
+import {t} from './i18n.js';
 import {track} from './analytics.js';
 import {createProfile} from './trail-profile.js';
 import {mapMetrics,panelLayout,panelWidthFor} from './responsive.js';
@@ -7,7 +8,7 @@ import {createMap} from './map-view.js';
 import {createMapLabels} from './map-labels.js';
 import {createMarkerPopup} from './marker-popup.js';
 
-export function renderProject(container,data) {
+export function renderProject(container,data,state) {
   const {projectId,page}=data;
 
   const root=container.querySelector('.project-canvas');
@@ -24,18 +25,31 @@ export function renderProject(container,data) {
   const collapse=root.querySelector('.note-collapse');
   const parentURL=new URL(projectId+'/',document.baseURI);
   const {parent}=page;
-  const pageURL=id=>new URL(id+'/',parentURL);
+  const query=new URL(location.href).searchParams.get('lang');
+  function pageURL(id){
+    const url=new URL(id?id+'/':'./',parentURL);
+    if(query==='zh'||query==='en')url.searchParams.set('lang',query);
+    return url;
+  }
+  overviewLink.href=pageURL();
+  root.setAttribute('aria-label',page.title+' · '+t('canvas'));
+  element.setAttribute('aria-label',t('map')+' · '+page.title);
+  labelLayer.setAttribute('aria-label',t('pages'));
+  reset.setAttribute('aria-label',t('fit'));
+  reset.title=t('fitTitle');
+  overviewLink.title=t('overview');
+  overviewLink.setAttribute('aria-label',overviewLink.title);
   overviewLink.hidden=!parent;
   if(parent?.label&&document.referrer){
     const referrer=new URL(document.referrer);
     const parentPageURL=pageURL(parent.id);
     if(referrer.origin===parentPageURL.origin&&referrer.pathname===parentPageURL.pathname){
       overviewLink.href=parentPageURL;
-      overviewLink.title='Back to '+parent.label.text;
+      overviewLink.title=t('back')+' '+parent.label.text;
       overviewLink.setAttribute('aria-label',overviewLink.title);
     }
   }
-  let sheetMode='default';
+  let sheetMode=state?.sheetMode??'default';
   let layoutMode='';
   let cameraMode='fit';
 
@@ -108,9 +122,9 @@ export function renderProject(container,data) {
     element.inert=full;
     labelLayer.inert=full;
     expand.hidden=full||(layoutMode==='side'&&!hidden);
-    expand.setAttribute('aria-label',hidden?'Show story':'Expand story');
+    expand.setAttribute('aria-label',hidden?t('show'):t('expand'));
     collapse.hidden=hidden;
-    collapse.setAttribute('aria-label',full?'Restore default story height':'Hide story');
+    collapse.setAttribute('aria-label',full?t('restore'):t('hide'));
   }
 
   function setSheet(next){
@@ -173,5 +187,28 @@ export function renderProject(container,data) {
   const resize=new ResizeObserver(layout);
   resize.observe(root);
   layout();
+  let restoreFrame;
+  if(state){
+    // The translated labels may fit differently. Keep the reader's exact
+    // view until the next explicit reset.
+    cameraMode='free';
+    map.map.setView(state.center,state.zoom,{animate:false});
+    labels.place();
+    noteContent.scrollTop=state.progress*Math.max(0,noteContent.scrollHeight-noteContent.clientHeight);
+    if(state.marker)restoreFrame=requestAnimationFrame(()=>popup.restore(state.marker));
+  }
   root.removeAttribute('data-pending');
+  return ()=>{
+    const snapshot={sheetMode,center:map.map.getCenter(),zoom:map.map.getZoom(),
+      marker:popup.current(),progress:noteContent.scrollTop/Math.max(1,noteContent.scrollHeight-noteContent.clientHeight)};
+    cancelAnimationFrame(restoreFrame);
+    resize.disconnect();
+    window.removeEventListener('pagehide',clearHover);
+    window.removeEventListener('pageshow',restoreMap);
+    popup.dispose();
+    profile?.dispose();
+    footer?.dispose();
+    map.dispose();
+    return snapshot;
+  };
 }

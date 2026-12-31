@@ -1,0 +1,44 @@
+language: {en: 中文, zh: EN}
+switchLanguage: {en: Switch to Chinese, zh: 切换到英文}
+about: {en: About, zh: 关于}
+home: {en: BAItlas home, zh: BAItlas 首页}
+navigation: {en: Main navigation, zh: 主导航}
+skip: {en: Skip to content, zh: 跳至正文}
+canvas: {en: Project canvas, zh: 项目视图}
+map: {en: Interactive map, zh: 互动地图}
+pages: {en: Map pages, zh: 地图页面}
+fit: {en: Fit complete project map, zh: 显示完整地图}
+fitTitle: {en: Fit map, zh: 重置地图}
+zoomIn: {en: Zoom in, zh: 放大}
+zoomOut: {en: Zoom out, zh: 缩小}
+overview: {en: Back to overview, zh: 返回概览}
+back: {en: Back to, zh: 返回}
+show: {en: Show story, zh: 显示游记}
+expand: {en: Expand story, zh: 展开游记}
+hide: {en: Hide story, zh: 隐藏游记}
+restore: {en: Restore default story height, zh: 恢复默认高度}
+open: {en: Open, zh: 打开}
+closeMarker: {en: Close marker, zh: 关闭地点卡片}
+choose: {en: Choose photo, zh: 选择照片}
+photo: {en: Photo, zh: 照片}
+closePhoto: {en: Close photo, zh: 关闭照片}
+credits: {en: Map credits, zh: 地图来源}
+closeCredits: {en: Close map credits, zh: 关闭地图来源}
+sources: {en: Data sources, zh: 数据来源}
+copyright: {en: Copyright, zh: 版权}
+legend: {en: Legend, zh: 图例}
+mapLegend: {en: Map legend, zh: 地图图例}
+collapseLegend: {en: Collapse legend, zh: 收起图例}
+distance: {en: Distance, zh: 距离}
+gain: {en: Elevation gain, zh: 累计爬升}
+elapsed: {en: Elapsed time, zh: 用时}
+along: {en: Distance along trail, zh: 沿途距离}
+dist: {en: Dist., zh: 距离}
+elev: {en: Elev., zh: 海拔}
+grade: {en: Grade, zh: 坡度}
+time: {en: Time, zh: 时间}
+hours: {en: h, zh: 时}
+minutes: {en: m, zh: 分}
+heightUnit: {en: ft, zh: 米}
+distanceUnit: {en: mi, zh: 公里}
+mapError: {en: Map unavailable. Reload to try again., zh: 地图暂时无法加载，请刷新页面重试。}

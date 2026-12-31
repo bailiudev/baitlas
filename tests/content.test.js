@@ -51,7 +51,7 @@ test('both collections compile inline paths and aligned profile samples',async()
   const files=(await readdir(dir)).filter(n=>n.endsWith('.yaml'));
   const pages=await Promise.all(files.map(async name=>yaml(await readFile(path.join(dir,name),'utf8'))));
   assert.deepEqual(files.sort(),[id,...pages.flatMap(p=>p.pages??[])].map(slug=>slug+'.yaml').sort());
-  assert.ok(pages.every(p=>!Object.hasOwn(p,'id')&&p.info.body.trim()));
+  assert.ok(pages.every(p=>!Object.hasOwn(p,'id')&&(p.info.body.en??p.info.body).trim()));
   const {lines,markers,map,pages:compiled}=await readProject(dir);
   const labels=map.places;
   assert.ok(compiled[id].info.body.length&&map.sources.length);
@@ -339,14 +339,14 @@ test('day stories publish in document order with local previews and matching map
   const {pages}=await json('dist/resources/projects/202602_big_bend/project.json');
   assert.deepEqual(pages['202602_big_bend'].labels.filter(id=>pages[id].label.preset==='badge'),['day1','day2']);
   const stories=[
-    ['',['day2_afternoon_drive_01','day2_morning_drive_02','day2_elena_06']],
-    ['day1/',['day1_morning_drive_01','day1_emory_07','day1_emory_06','day1_emory_11','day1_mine_04']],
-    ['day2/',['day2_afternoon_drive_01']]
+    ['',['day2_07','day2_03','santa_elena_canyon_06']],
+    ['day1/',['day1_01','day1_05','emory_peak_03','emory_peak_06','emory_peak_07','emory_peak_11','emory_peak_15','lost_mine_04','day1_06','day1_07']],
+    ['day2/',['day2_01','day2_02','day2_12','santa_elena_canyon_05','santa_elena_canyon_08','day2_09']]
   ];
   for(const [folder,expected] of stories){
     const html=await readFile(new URL('dist/202602_big_bend/'+folder+'index.html',root),'utf8');
-    const images=[...html.matchAll(/<img src="[^"]*\/previews\/(day\w+)\.jpg-\d+\.webp/g)];
-    assert.deepEqual(images.map(m=>m[1]),expected);
+    const images=[...html.matchAll(/<img src="[^"]*\/previews\/(\w+)\.jpg-\d+\.webp/g)];
+    assert.deepEqual(images.map(m=>m[1]),[...expected,...expected]);
     assert.match(html,/<div class="project-note trip-note prose"><p>[^<]+<\/p>/);
     assert.doesNotMatch(html,/\[day\w+\]|Caption:|<p>Markers/);
   }
@@ -489,9 +489,9 @@ test('the overview and day pages share trail links without repeating track geome
    ['day1',['emory','lost','drive-day1']],['day2',['santa','drive-day2']]
  ]);
  assert.deepEqual(ids.filter(id=>pages[id].label.preset==='route'),['emory_peak','lost_mine','santa_elena_canyon']);
- const marker=markers.day1_emory_01;
+ const marker=markers.emory_peak_01;
  assert.equal(marker.line,'emory');
- assert.match(marker.body,/day1_emory_01\.jpg" alt="Emory Peak · 01"/);
+ assert.match(marker.body,/emory_peak_01\.jpg" alt="Emory Peak · 01"/);
 });
 
 test('page files enforce tree ownership and resolve inline and reused cards',async t=>{
@@ -580,7 +580,7 @@ test('page defaults and overrides resolve visibility independently of context',a
 test('published page maps keep navigation, foreground and background separate',async()=>{
  const get=async id=>(await json('dist/resources/projects/'+id+'/project.json')).pages;
  const big=await get('202602_big_bend');
- assert.equal(big['202602_big_bend'].markers.length,15);
+ assert.equal(big['202602_big_bend'].markers.length,16);
  assert.deepEqual(big.day1.lines,['emory','lost','drive-day1']);
  assert.deepEqual(big.day1.contextLines,[]);
  assert.deepEqual(big.day1.labels,['emory_peak','lost_mine']);
@@ -617,4 +617,28 @@ test('terrain compilation derives browser XYZ and rejects duplicate or misplaced
   await put('5-7-9',sheet(tile));
   await put('1-0-0',background('core','10 30 20 50'));
   await assert.rejects(buildTerrain(dir),/Invalid terrain sheet/);
+});
+
+test('Big Bend languages share all photos, point IDs and route geometry',async()=>{
+  const dir=fileURLToPath(new URL('data/projects/202602_big_bend/',root));
+  const en=await readProject(dir),zh=await readProject(dir,'zh');
+  const ids=new Set(Object.keys(en.markers));
+  assert.equal(ids.size,46);
+  assert.deepEqual(Object.keys(zh.markers),[...ids]);
+  for(const [id,line] of Object.entries(en.lines))assert.deepEqual(line.path,zh.lines[id].path);
+  assert.deepEqual(en.map.places.map(p=>p.id),zh.map.places.map(p=>p.id));
+  assert.ok(zh.map.places.every(p=>/\p{Script=Han}/u.test(p.text)));
+  const photos=body=>[...body.matchAll(/images\/(\w+)\.jpg/g)].map(m=>m[1]);
+  for(const [id,page] of Object.entries(en.pages)){
+    assert.deepEqual(page.languages,['en','zh']);
+    const translated=zh.pages[id].info.body;
+    assert.match(translated,/\p{Script=Han}/u);
+    assert.deepEqual(photos(page.info.body),photos(translated));
+    for(const name of photos(translated))ids.add(name);
+  }
+  assert.equal(ids.size,49);
+  assert.ok(ids.has(en.project.home.photo));
+  const files=await readdir(path.join(dir,'images'));
+  assert.deepEqual(files.filter(f=>f.endsWith('.jpg')).sort(),
+    [...ids].flatMap(id=>[id+'.jpg','thumb_'+id+'.jpg']).sort());
 });

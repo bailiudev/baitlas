@@ -1,3 +1,4 @@
+import {translations} from './localize.js';
 import {buildTerrain} from './terrain.js';
 import {preparePhotos} from './photo-previews.js';
 import {projectPage} from './project-page.js';
@@ -46,7 +47,12 @@ async function writePage(relative,page,item,pageId) {
     hints.push(`<link rel="preload" as="image" href="${basePath}maps/atlas/${level}.webp?v=${version}">`);
     html=html.replace('<body ', `<body class="project-page" data-page-id="${pageId}" `)
       .replace('</head>',hints.join('\n  ')+'\n</head>')
-      .replace(loading,()=>projectPage(item.project,item.pages[pageId]));
+      .replace(loading,()=>{
+        const english=projectPage(item.project,item.pages[pageId]);
+        if(!item.pages[pageId].languages.includes('zh'))return english;
+        const chinese=projectPage(item.zh.project,item.zh.pages[pageId]);
+        return english+'<template id="zh-page">'+chinese+'</template>';
+      });
   }
   const destination=path.join(dist,relative);
   await mkdir(path.dirname(destination),{recursive:true});
@@ -58,6 +64,7 @@ for(const entry of (await readdir(projectsDir,{withFileTypes:true})).sort((a,b)=
   const id=entry.name, dir=path.join(projectsDir,id);
   const item=await readProject(dir);
   const {project,map,markers,pages}=item;
+  if(pages[id].languages.includes('zh'))item.zh=await readProject(dir,'zh');
   if(project.id!==id || !projectIdPattern.test(id)) throw new Error(`Project ID must match its folder: ${id}`);
   if(reservedProjectIds.has(id)) throw new Error(`Project ID conflicts with a site path: ${id}`);
   const runtimeAssets=new Set();
@@ -69,7 +76,9 @@ for(const entry of (await readdir(projectsDir,{withFileTypes:true})).sort((a,b)=
   const {atlas,assets:artwork}=await buildTerrain(path.join(dir,'map'));
   map.terrain=atlas;
   for(const marker of Object.values(markers))if(marker.thumbnail)runtimeAssets.add(marker.thumbnail);
-  const bodies=[...Object.values(markers),...Object.values(pages).map(page=>page.info)];
+  const bodies=[item,item.zh].filter(Boolean).flatMap(data=>[
+    ...Object.values(data.markers),...Object.values(data.pages).map(page=>page.info)
+  ]);
   for(const {body=''} of bodies)for(const m of body.matchAll(/src="([^"]+)"/g)){
     const prefix=`resources/projects/${id}/`;
     if(!m[1].startsWith(prefix))throw new Error(`Invalid image path: ${m[1]}`);
@@ -108,7 +117,12 @@ for(const item of published) {
   await preparePhotos(item,dest,version);
   const {map,markers,lines}=item;
   const pages=Object.fromEntries(Object.entries(item.pages).map(([id,{info,...page}])=>[id,page]));
-  await writeFile(path.join(dest,'project.json'),JSON.stringify({map,pages,markers,lines})+'\n');
+  const content={map,pages,markers,lines};
+  if(item.zh){
+    const zhPages=Object.fromEntries(Object.entries(item.zh.pages).map(([id,{info,...page}])=>[id,page]));
+    content.zh=translations(content,{map:item.zh.map,pages:zhPages,markers:item.zh.markers,lines:item.zh.lines});
+  }
+  await writeFile(path.join(dest,'project.json'),JSON.stringify(content)+'\n');
   const thumbnail=await atlasThumbnail(map,pages[item.id].bounds,item.basemap.features,item.artwork.get('overview.webp'));
   await writeFile(path.join(dest,'thumbnail.svg'),thumbnail);
   await mkdir(path.join(dest,'maps'),{recursive:true});

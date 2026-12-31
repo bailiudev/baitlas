@@ -31,8 +31,10 @@ export async function readPages(dir,load){
   async function visit(id,ancestors,inherited,parent){
     if(typeof id!=='string'||!/^[a-z0-9_-]+$/.test(id)||!files.delete(id))
       throw Error('Missing or repeated page '+id);
-    const {pages:children=[],markers:points=[],lines=[],info,label,defaults={},contextLines,...meta}=await load(id);
+    const {pages:children=[],markers:points=[],lines=[],info,label,defaults={},contextLines,languages=parent?pages[parent].languages:['en'],...meta}=await load(id);
     const depth=ancestors.length;
+    if(!Array.isArray(languages)||languages[0]!=='en'||languages.some(lang=>!['en','zh'].includes(lang)||
+      (parent&&!pages[parent].languages.includes(lang))))throw Error('Invalid languages for '+id);
     const settings=pageDefaults(inherited,defaults,id);
     const mode=contextLines===undefined?settings.page:contextLines;
     if(!contexts.includes(mode))throw Error('Invalid contextLines in '+id);
@@ -45,7 +47,7 @@ export async function readPages(dir,load){
       if(!info.samples)throw Error('Unknown profile in '+id);
     }
     if(id==='overview'||redirects.has(id))throw Error('Reserved or aliased page id '+id);
-    const page=pages[id]={title:meta.title,info,parent,lines:own.slice(),contextLines:[],
+    const page=pages[id]={languages,title:meta.title,info,parent,lines:own.slice(),contextLines:[],
       markers:points.map(p=>p.id),labels:[],profile:info.profile,detail:depth>0&&!children.length};
     function visible(item,kind){
       const value=item.visibleOnAncestors;
